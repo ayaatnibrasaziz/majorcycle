@@ -57,9 +57,10 @@ test.describe('peso prices', () => {
 // ── The browser pixel ────────────────────────────────────────────────────────────
 test.describe('Meta pixel (browser)', () => {
   test('Meta hears the milestones, and nothing else', () => {
-    expect(metaEventFor('sign_up', { method: 'google' })).toEqual({
-      name: 'CompleteRegistration', custom: false, params: { content_name: 'free_account', status: 'google' },
-    });
+    // The registration is sent from the SERVER only, at the first completed sign-in:
+    // a browser copy at form submit counted unconfirmed emails as results (2026-12-02).
+    expect(metaEventFor('sign_up', { method: 'google' })).toBeNull();
+    expect(metaEventFor('sign_up', { method: 'email' })).toBeNull();
     expect(metaEventFor('view_item', { items: [{ item_id: 'AAPL', item_name: 'AAPL', item_category: 'us' }] })).toEqual({
       name: 'ViewContent', custom: false, params: { content_type: 'stock', content_ids: ['AAPL'], content_category: 'us' },
     });

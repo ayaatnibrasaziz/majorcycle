@@ -95,9 +95,9 @@ export async function acknowledgeDisclaimer(): Promise<{ ok: boolean }> {
     after(() => sendWelcomeEmail({ to: email, name: existing?.display_name ?? null, userId: user.id }));
   }
 
-  // Meta: the server copy of the registration (Meta's "redundant setup"). This write
-  // happens once per account, and `reg_<user id>` is the same id the browser sent with
-  // its CompleteRegistration, so Meta keeps one of the two (lib/metaPixel.ts). A no-op
+  // Meta: THE registration — the only copy Meta gets (lib/metaPixel.ts). It fires here,
+  // once per account, so it counts only people who finished signing up (email confirmed
+  // or Google-verified, welcome screen accepted), never a bare form submit. A no-op
   // until META_CAPI_TOKEN is set.
   const h = await headers();
   const registration = metaWebsiteEvent({
