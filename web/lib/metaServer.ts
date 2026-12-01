@@ -33,6 +33,11 @@ import { SITE_ORIGIN } from '@/lib/url';
  * reach Meta), and only while META_CAPI_TOKEN and NEXT_PUBLIC_META_PIXEL_ID are set.
  * META_TEST_EVENT_CODE, when set, sends to Events Manager's "Test events" tab instead
  * of the real dataset — for checking the setup, then removed.
+ * ⚠️ While it is set in production EVERY real registration, trial and payment goes to
+ * the test tab and none counts for the ads. Removing the variable is not enough on its
+ * own: Vercel reads it at build time and vercel.json's `ignoreCommand` skips a
+ * redeploy that changes no code, so the live site keeps the old value until a build
+ * with a code change runs (found 2026-12-02, after the sign-up sandbox test).
  */
 
 /** Graph API version. Each lives about two years; bump deliberately, with a test send. */
