@@ -133,9 +133,8 @@ export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' 
       // is a return. (Email sign-ups are `sign_up` in SignupForm.)
       const created = Date.parse(data.user?.created_at ?? '');
       const isNew = Date.now() - created < 120_000;
-      const id = data.user?.id;
-      // A new account's `reg_<user id>` pairs with the server's copy (lib/metaPixel.ts).
-      track(isNew ? 'sign_up' : 'login', { method: 'google' }, isNew && id ? { metaEventId: `reg_${id}` } : {});
+      // GA only; Meta's registration comes from the server (lib/metaPixel.ts).
+      track(isNew ? 'sign_up' : 'login', { method: 'google' });
       // A fresh interactive login is never a confined recovery session — clear any
       // lingering marker (httpOnly, so it must be cleared server-side) before we
       // navigate, otherwise a stale marker would trap this login on the

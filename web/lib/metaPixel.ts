@@ -89,10 +89,14 @@ export interface MetaEvent {
  * Which of our events Meta hears. Standard names where Meta has one (it optimises on
  * those), our own for the two retargeting signals. Everything else stays in GA only.
  *
- * Meta's own guidance (Conversions API best practices, read 2026-11-27) is to send the
- * important events from BOTH the browser and the server, paired by `event_id`:
- *   - CompleteRegistration: browser here, server at the first sign-in
- *     (app/(app)/actions.ts), both `reg_<user id>`.
+ * Which channel sends each milestone:
+ *   - CompleteRegistration: SERVER ONLY, at the first completed sign-in
+ *     (app/(app)/actions.ts, `reg_<user id>`) — the email is confirmed (or Google
+ *     verified it) and the welcome screen accepted. Until 2026-12-02 the browser also
+ *     sent it when the sign-up FORM was submitted; Meta keeps the first of a pair, so a
+ *     typo'd, fake or never-confirmed email counted as a result and the ads learned to
+ *     find more of them (owner: pay only for completed sign-ups). GA still records the
+ *     form submit as `sign_up`.
  *   - InitiateCheckout: SERVER ONLY (app/api/checkout/route.ts). The browser leaves for
  *     Stripe the instant the session exists, so a browser hit there is the one most
  *     likely to be lost, and the server copy carries everything Meta matches on.
@@ -101,12 +105,6 @@ export interface MetaEvent {
 export function metaEventFor(event: AnalyticsEvent, params: Record<string, unknown>): MetaEvent | null {
   const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
   switch (event) {
-    case 'sign_up':
-      return {
-        name: 'CompleteRegistration',
-        custom: false,
-        params: { content_name: 'free_account', status: str(params['method']) ?? 'unknown' },
-      };
     case 'view_item': {
       const item = (Array.isArray(params['items']) ? params['items'][0] : null) as Record<string, unknown> | null;
       const ticker = str(item?.['item_id']);

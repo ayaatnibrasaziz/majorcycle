@@ -89,10 +89,9 @@ export function SignupForm() {
       track('form_error', { form: 'signup', reason: formErrorReason(message) });
       setLoading(false);
     } else {
-      // `reg_<user id>` pairs this with the server's copy at first sign-in, so Meta
-      // counts the registration once (lib/metaPixel.ts). Google never sees the id.
-      const id = data.user?.id;
-      track('sign_up', { method: 'email' }, id ? { metaEventId: `reg_${id}` } : {});
+      // GA only. Meta hears the registration from the server at the first completed
+      // sign-in, never at the form (lib/metaPixel.ts, metaEventFor).
+      track('sign_up', { method: 'email' });
       setSent(true);
     }
   }
