@@ -284,6 +284,12 @@ jobs:
       - name: Build the offline report bundle (next dev does not)
         run: pnpm build:report-bundle
 
+      # The head tag boot (lib/tagBoot.ts) is built by `pnpm build` too, and for the
+      # same reason: without the file the layout emits no <script>, and the suite
+      # would never load the page the way production does.
+      - name: Build the head tag boot (next dev does not)
+        run: pnpm build:tag-boot
+
       # ⚠️ The dev server is started HERE, not by Playwright's `webServer`. On
       # 2026-09-22 two runs passed every test and then hung for 20+ minutes: Playwright
       # force-kills the server's process group and then waits for its output pipe to

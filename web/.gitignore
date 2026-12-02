@@ -69,3 +69,6 @@ gates.log
 e2e-rerun.log
 # Playwright output from a hand-run suite (pnpm e2e > e2e.log)
 e2e*.log
+
+# generated head tag boot (scripts/build-tag-boot.mjs, from lib/tagBoot.ts)
+/public/tag-boot.js

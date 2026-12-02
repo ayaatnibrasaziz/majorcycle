@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { preload } from 'react-dom';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { preinit, preload } from 'react-dom';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { FunnelTracker } from '@/components/FunnelTracker';
 import { GoogleAnalytics } from '@/components/GoogleAnalytics';
@@ -12,6 +14,18 @@ import './globals.css';
  * `globals.css` — see the note there for why they are committed files now).
  */
 const FONT_FILES = ['/fonts/sora-latin-v1.woff2', '/fonts/jetbrains-mono-latin-v1.woff2'];
+
+/**
+ * The tag boot (lib/tagBoot.ts → public/tag-boot.js): starts Meta's pixel from <head>,
+ * where Meta says it belongs, instead of after the page has loaded (~4 s sooner on a slow
+ * phone, measured 2026-12-02). Google's tag deliberately stays after `load`: starting it
+ * here too made the sign-up form ~2 s slower. Its privacy gates are the app's own,
+ * compiled in. Emitted only when the file was built — `pnpm build` always
+ * builds it; a bare `next dev` may not, and a <script> that 404s would put an error
+ * in every page's console.
+ */
+const TAG_BOOT_SRC = '/tag-boot.js';
+const TAG_BOOT_BUILT = existsSync(path.join(process.cwd(), 'public', 'tag-boot.js'));
 
 /**
  * Google Search Console ownership proof. Renders
@@ -57,6 +71,8 @@ export default function RootLayout({
   for (const href of FONT_FILES) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   }
+  // `preinit` writes <script async src> into <head>, ahead of the app's own chunks.
+  if (TAG_BOOT_BUILT) preinit(TAG_BOOT_SRC, { as: 'script', fetchPriority: 'high' });
   return (
     <html lang="en">
       <body>
@@ -89,7 +105,9 @@ export default function RootLayout({
           (11u), so the prerendered pages need no change either.
         */}
         <SpeedInsights />
-        {/* Google Analytics: live host only, after load, page addresses stripped of
+        {/* Google Analytics: live host only, after load (the Meta pixel is started early by
+            the tag boot above; this component is its fallback and its page-view sender
+            for client-side moves), page addresses stripped of
             their query strings (lib/analytics.ts). Owner decision 15 Nov 2026, no banner. */}
         <GoogleAnalytics />
         {/* The funnel steps no single component owns: stock views, sign-up/pricing
