@@ -2,15 +2,15 @@
   "ticker": "AAPL",
   "name": "Apple",
   "currency": "USD",
-  "price": 349.925,
-  "currentDrawdownPct": -3.0222,
+  "price": 350.95,
+  "currentDrawdownPct": -2.7381,
   "typicalDrawdownPct": -24.5544,
   "deepestDrawdownPct": -81.3799,
   "pullbackEvents": 614,
-  "currentProfitPct": 44.2544,
+  "currentProfitPct": 44.677,
   "typicalRecoveryPct": 78.2354,
   "largestRecoveryPct": 470.4564,
   "recoveryEvents": 633,
-  "asOf": "2026-12-01",
-  "generatedAt": "2026-12-01T18:27:53+00:00"
+  "asOf": "2026-12-02",
+  "generatedAt": "2026-12-02T23:34:39+00:00"
 }
