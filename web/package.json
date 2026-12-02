@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/build-tor-exits.mjs && node scripts/build-report-bundle.mjs && next build",
+    "build": "node scripts/build-tor-exits.mjs && node scripts/build-report-bundle.mjs && node scripts/build-tag-boot.mjs && next build",
     "build:report-bundle": "node scripts/build-report-bundle.mjs",
+    "build:tag-boot": "node scripts/build-tag-boot.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "check:report-sections": "node scripts/check-report-sections.mjs",
     "check:entitlement-gates": "node scripts/check-entitlement-gates.mjs",

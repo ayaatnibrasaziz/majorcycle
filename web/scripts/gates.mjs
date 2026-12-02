@@ -59,7 +59,7 @@ const GATES = [
   { name: 'check:data-integrity', cmd: 'pnpm check:data-integrity',       cwd: WEB,  covers: ['pnpm check:data-integrity'] },
   { name: 'check:seo',            cmd: 'pnpm check:seo',                  cwd: WEB,  covers: ['pnpm check:seo'] },
   { name: 'check:tier-palette',   cmd: 'pnpm check:tier-palette',         cwd: WEB,  covers: ['pnpm check:tier-palette'] },
-  { name: 'build',                cmd: 'pnpm build',                      cwd: WEB,  covers: ['pnpm build', 'pnpm build:report-bundle'] },
+  { name: 'build',                cmd: 'pnpm build',                      cwd: WEB,  covers: ['pnpm build', 'pnpm build:report-bundle', 'pnpm build:tag-boot'] },
   { name: 'check:render-modes',   cmd: 'pnpm check:render-modes',         cwd: WEB,  covers: ['pnpm check:render-modes'] },
   { name: 'e2e',                  cmd: 'pnpm e2e',                        cwd: WEB,  covers: ['pnpm e2e', 'pnpm exec playwright test'], slow: true },
 ];

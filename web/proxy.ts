@@ -379,6 +379,9 @@ export const config = {
     // `woff2` with the images: the committed font files in /public/fonts are public
     // assets, and without this a signed-out reader's font request is bounced to /login.
     // `mp4` / `webm` for the same reason: the landing film in /public/film is public.
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2|mp4|webm)$).*)',
+    // `tag-boot.js` (lib/tagBoot.ts) for the same reason, and by NAME, not `.js`: an ad
+    // visitor is signed out, and a bounce to /login would mean the tags never start.
+    // Other .js under /public (the paid report bundle) stays behind the proxy.
+    '/((?!_next/static|_next/image|favicon.ico|tag-boot\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2|mp4|webm)$).*)',
   ],
 };
