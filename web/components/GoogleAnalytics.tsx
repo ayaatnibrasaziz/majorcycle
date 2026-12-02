@@ -33,10 +33,18 @@ export function GoogleAnalytics() {
     applyOptOutFromHash(window.location.hash);
     const start = () => {
       loaded.current = true;
+      // ⚠️ `timeout`: without one, "idle" on a slow phone meant "after the page has
+      // finished all its work" — measured at ~10 s on /signup (slow-4G, 2026-12-02),
+      // so a visitor from an ad who left sooner was never counted by either tag and
+      // Meta reported 1 landing-page view for 33 clicks. One second is enough to keep
+      // the tags behind the page's own first paint and hydration.
       const idle =
-        (window as Window & { requestIdleCallback?: (cb: () => void) => number })
-          .requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1));
-      idle(() => {
+        (window as Window & {
+          requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+        }).requestIdleCallback;
+      const soon = (cb: () => void) =>
+        idle ? idle(cb, { timeout: 1000 }) : window.setTimeout(cb, 1);
+      soon(() => {
         // The install sends this page's view itself (lib/analytics.ts, `config`).
         if (!ready.current && installAnalytics()) ready.current = true;
         // The install sends this page's PageView itself.

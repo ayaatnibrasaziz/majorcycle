@@ -131,6 +131,50 @@ test.describe('the widget, in a browser, with the always-pass test key', () => {
     expect(refused, 'the CSP refused something on /login').toEqual([]);
   });
 
+  // 2026-12-02: the check is the heaviest thing on /signup (~1.7 MB live) and used to
+  // start at hydration, competing with the page itself on a slow phone. It now waits
+  // for `load` — or for the reader to touch the form, whichever is first.
+  test('the check waits for the PAGE: Cloudflare is not asked for anything before load', async ({ page }) => {
+    // Hold the fonts back so `load` lands well AFTER hydration, as it does on a slow
+    // phone. Without this, hydration already follows `load` on a fast machine and a
+    // check started at hydration would pass too — proven by sabotage, 2026-12-02.
+    await page.route('**/fonts/*.woff2', async (route) => {
+      await new Promise((r) => setTimeout(r, 5000));
+      await route.continue();
+    });
+    await page.goto('/signup', { waitUntil: 'commit' });
+    await expect(page.getByRole('button', { name: /^create free account$/i })).toBeEnabled({ timeout: 30_000 });
+    // ⚠️ Read the timings only once `load` has really happened: before it,
+    // `loadEventStart` is 0 and every request compares as "after load" — which is how
+    // the first version of this test passed the sabotage.
+    await page.waitForFunction(() => {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      return !!nav && nav.loadEventStart > 0;
+    });
+    const t = await page.evaluate((origin) => {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      const cf = performance
+        .getEntriesByType('resource')
+        .filter((e) => e.name.startsWith(origin))
+        .map((e) => e.startTime);
+      return { loadStart: nav.loadEventStart, first: cf.length ? Math.min(...cf) : null };
+    }, TURNSTILE_ORIGIN);
+    // CONTROL: the check did run, or "nothing before load" would pass vacuously.
+    expect(t.first, 'Cloudflare was never asked at all').not.toBeNull();
+    expect(t.first!, 'the check started before the page had loaded').toBeGreaterThanOrEqual(t.loadStart);
+  });
+
+  test('a reader who touches the form brings the check forward', () => {
+    // A tap, a key, a focused box or a password manager's fill must each start it, so
+    // the button is unlocked by the time anyone has typed an email and a password.
+    const src = code(join(ROOT, 'components', 'Turnstile.tsx'));
+    for (const ev of ['pointerdown', 'keydown', 'focusin', 'input']) {
+      expect(src, `${ev} does not start the check`).toContain(`'${ev}'`);
+    }
+    expect(src, 'the widget no longer waits for whenArmed()').toMatch(/whenArmed\(\)\s*\.then\(loadTurnstile\)/);
+    expect(src, 'a busy page could postpone the check forever').toMatch(/timeout:\s*1000/);
+  });
+
   test('reached by CLICKING a link, the form still gets its check — the 2026-09-25 defect', async ({ page }) => {
     // The owner's report, verbatim in shape: land on the home page, press "Sign in",
     // and the form said "We couldn't run our quick security check" with Sign In

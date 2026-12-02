@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { preconnect } from 'react-dom';
 
-import { CAPTCHA_REQUIRED, TURNSTILE_SCRIPT, TURNSTILE_SITE_KEY } from '@/lib/turnstile';
+import { CAPTCHA_REQUIRED, TURNSTILE_ORIGIN, TURNSTILE_SCRIPT, TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 
 /**
  * The Turnstile widget and the one hook every auth form uses to drive it.
@@ -20,6 +21,49 @@ declare global {
   interface Window {
     turnstile?: TurnstileApi;
   }
+}
+
+/**
+ * WHEN the check may start: once the page has finished loading, or the moment the
+ * reader touches anything, whichever comes first (2026-12-02).
+ *
+ * ⚠️ Why it waits. Cloudflare's challenge is the heaviest thing on the page — about
+ * 1.7 MB, measured on the live `/signup` — against ~1 MB for everything of ours.
+ * Started at hydration it competed with the page itself on a slow phone, and the
+ * analytics tags (which wait for an idle moment) were pushed out to ~10 s on
+ * Lighthouse's slow-4G profile, so a visitor from an ad who left sooner was never
+ * counted. Started after `load`, the page and the counting go first.
+ *
+ * ⚠️ Why the reader can bring it forward. Focusing the email box, tapping, or a
+ * password manager filling the form all count, so anyone who means to submit has a
+ * check already running; typing an email and a password takes longer than the
+ * check. NOTHING about the protection changes: the button still waits for a token,
+ * and Supabase still verifies every token server-side (lib/turnstile.ts).
+ */
+let armed: Promise<void> | null = null;
+function whenArmed(): Promise<void> {
+  armed ??= new Promise<void>((resolve) => {
+    const events = ['pointerdown', 'keydown', 'focusin', 'input'] as const;
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      for (const e of events) document.removeEventListener(e, go, true);
+      resolve();
+    };
+    for (const e of events) document.addEventListener(e, go, { capture: true, passive: true });
+    const afterLoad = () => {
+      const idle = (window as Window & {
+        requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      }).requestIdleCallback;
+      // `timeout`: a busy page must not postpone the check indefinitely.
+      if (idle) idle(go, { timeout: 1000 });
+      else window.setTimeout(go, 200);
+    };
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true });
+  });
+  return armed;
 }
 
 /**
@@ -58,11 +102,16 @@ function TurnstileWidget({
 }) {
   const slot = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  // Open the connection to Cloudflare now, while the script itself waits for
+  // `whenArmed()`: the handshake is a few kilobytes, and on a slow phone it is
+  // most of what the first request would otherwise wait for.
+  preconnect(TURNSTILE_ORIGIN);
 
   useEffect(() => {
     let widgetId: string | null = null;
     let cancelled = false;
-    loadTurnstile()
+    whenArmed()
+      .then(loadTurnstile)
       .then((api) => {
         if (cancelled || !slot.current) return;
         widgetId = api.render(slot.current, {
