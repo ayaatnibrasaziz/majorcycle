@@ -416,6 +416,7 @@ export function StockBrowser({ stocks }: { stocks: UniverseStock[] }) {
             onChange={(e) => search(e.target.value)}
             placeholder="Search ticker or company…"
             aria-label="Search by ticker or company name"
+            id="browse-search"
             className="border-none outline-none bg-transparent text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] w-full"
           />
         </div>

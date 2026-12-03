@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 
+import { StartHereCard } from '@/components/stocks/StartHere';
 import { StockBrowser } from '@/components/stocks/StockBrowser';
+import { getViewerEntitlement } from '@/lib/entitlement.server';
 import { fetchUniverseIndex } from '@/lib/universe.server';
 
 export const metadata: Metadata = {
@@ -16,7 +18,8 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function StocksBrowsePage() {
-  const stocks = await fetchUniverseIndex();
+  // The viewer read is memoised and already done by the (app) layout: no extra query.
+  const [stocks, viewer] = await Promise.all([fetchUniverseIndex(), getViewerEntitlement()]);
 
   return (
     <div>
@@ -24,6 +27,10 @@ export default async function StocksBrowsePage() {
         Search by ticker or company name, or filter by market and sector. Select
         a stock to open its full Major Cycle breakdown.
       </p>
+      {/* Accounts that have never subscribed: a subscriber, or a former one, is not new. */}
+      {!viewer.entitled && viewer.subscriptionStatus === null && viewer.userId && (
+        <StartHereCard userId={viewer.userId} />
+      )}
       <StockBrowser stocks={stocks} />
     </div>
   );

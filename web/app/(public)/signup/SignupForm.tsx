@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, Mail, Check, Sparkles } from 'lucide-react';
+import { AlertCircle, Mail, Check, Sparkles, ExternalLink, UserCheck } from 'lucide-react';
 import { AuthCard } from '@/components/AuthCard';
 import { AuthDivider } from '@/components/AuthDivider';
 import { GoogleSignIn } from '@/components/GoogleSignIn';
@@ -12,11 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formErrorReason, track } from '@/lib/analytics';
-import { createBrowserClient } from '@/lib/supabase/client';
-import { friendlyAuthError } from '@/lib/authErrors';
+import { createBrowserClient, takeSignUpReplyUser } from '@/lib/supabase/client';
+import { friendlyAuthError, signUpFoundExistingAccount } from '@/lib/authErrors';
 import { getSiteURL, safeNextPath } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
 import { useCaptcha } from '@/components/Turnstile';
+import { RESEND_COOLDOWN_S, elsewhereFolders, inboxFor, inboxProvider } from '@/lib/emailInbox';
 
 // Signing up has never actually started a trial — `supabase.auth.signUp` just
 // creates the account, and the 7-day trial begins at checkout, where the card is
@@ -60,7 +61,62 @@ export function SignupForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // The address already has an account: Supabase sent nothing (see authErrors.ts).
+  const [existing, setExisting] = useState(false);
   const captcha = useCaptcha('signup');
+  // The "Check your email" screen's own human check: the sign-up token is spent, and
+  // Supabase asks for a fresh one on a resend too (architecture.md §7.6).
+  const resendCaptcha = useCaptcha('resend');
+  const [cooldown, setCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
+  const [resendNote, setResendNote] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
+
+  // One tick a second while a cooldown runs; nothing at all otherwise.
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [cooldown]);
+
+  const redirectTo = `${getSiteURL()}/auth/callback?next=${encodeURIComponent(next)}`;
+
+  async function handleResend() {
+    setResending(true);
+    setResendError(null);
+    setResendNote(null);
+    const supabase = createBrowserClient();
+    const { error: resendErr } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: redirectTo, ...resendCaptcha.options },
+    });
+    // Spent either way; the next press needs a fresh token.
+    resendCaptcha.renew();
+    setResending(false);
+    if (resendErr) {
+      const message = friendlyAuthError(resendErr.message);
+      setResendError(message);
+      track('form_error', { form: 'resend_confirmation', reason: formErrorReason(message) });
+      track('check_email', { step: 'resend_failed', provider: inboxProvider(email) });
+      return;
+    }
+    track('check_email', { step: 'resend', provider: inboxProvider(email) });
+    setResendNote('Sent again. It can take a minute to arrive.');
+    setCooldown(RESEND_COOLDOWN_S);
+  }
+
+  /** Back to the form with the address kept, to correct a typo and sign up again. */
+  function changeAddress() {
+    track('check_email', { step: 'change_address', provider: inboxProvider(email) });
+    captcha.renew();
+    setPassword('');
+    // The successful submit left the form "loading"; going back must re-arm it.
+    setLoading(false);
+    setResendNote(null);
+    setResendError(null);
+    setSent(false);
+  }
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -76,7 +132,7 @@ export function SignupForm() {
       email,
       password,
       options: {
-        emailRedirectTo: `${getSiteURL()}/auth/callback?next=${encodeURIComponent(next)}`,
+        emailRedirectTo: redirectTo,
         ...captcha.options,
       },
     });
@@ -88,32 +144,164 @@ export function SignupForm() {
       setError(message);
       track('form_error', { form: 'signup', reason: formErrorReason(message) });
       setLoading(false);
+    } else if (signUpFoundExistingAccount(data.user ?? takeSignUpReplyUser())) {
+      // No account was made and no email went out. Say so, and point to sign-in.
+      captcha.renew();
+      setPassword('');
+      setLoading(false);
+      track('form_error', { form: 'signup', reason: 'account_exists' });
+      setExisting(true);
+      window.scrollTo({ top: 0 });
     } else {
       // GA only. Meta hears the registration from the server at the first completed
       // sign-in, never at the form (lib/metaPixel.ts, metaEventFor).
       track('sign_up', { method: 'email' });
+      track('check_email', { step: 'shown', provider: inboxProvider(email) });
+      // The email just went out; Supabase refuses another inside a minute.
+      setCooldown(RESEND_COOLDOWN_S);
       setSent(true);
+      // The form is taller than this screen: on a phone the reader would otherwise
+      // land part-way down, below the "Check your email" heading.
+      window.scrollTo({ top: 0 });
     }
   }
 
+  if (existing) {
+    const loginHref = next === '/stocks' ? '/login' : `/login?next=${encodeURIComponent(next)}`;
+    return (
+      <AuthCard title="You already have an account">
+        <div
+          data-testid="account-exists"
+          data-cta-place="account_exists"
+          className="bg-gradient-to-br from-white to-[var(--brand-light)] border border-[var(--brand-light-border)] rounded-[var(--radius)] p-6 text-center"
+        >
+          <div className="w-14 h-14 mx-auto rounded-full bg-white shadow-[var(--shadow-md)] flex items-center justify-center mb-4">
+            <UserCheck className="w-7 h-7 text-[var(--brand-mid)]" strokeWidth={2} aria-hidden />
+          </div>
+          <p className="text-[14px] text-[var(--text-primary)] leading-relaxed">
+            There&apos;s already a MajorCycle account for{' '}
+            <strong className="text-[var(--brand-deep)] break-words">{email}</strong>, so we
+            didn&apos;t send an email.
+          </p>
+          <Button asChild variant="primary" size="lg" className="mt-4 w-full">
+            <Link href={loginHref}>Sign in instead</Link>
+          </Button>
+        </div>
+
+        <ul className="mt-5 list-disc pl-5 text-[12.5px] leading-relaxed text-[var(--text-secondary)] space-y-1">
+          <li>
+            Joined with Google? Sign in with <strong className="text-[var(--text-primary)]">Continue with Google</strong>.
+          </li>
+          <li>
+            Forgotten your password?{' '}
+            <Link href="/reset-password" className="font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)]">
+              Reset it
+            </Link>
+            .
+          </li>
+        </ul>
+
+        <p className="mt-5 pt-6 border-t border-[var(--border)] text-center text-[13px] text-[var(--text-secondary)]">
+          Meant a different email?{' '}
+          <button
+            type="button"
+            onClick={() => setExisting(false)}
+            className="font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)] transition-colors"
+          >
+            Use another address
+          </button>
+        </p>
+      </AuthCard>
+    );
+  }
+
   if (sent) {
+    // Owner-approved design, 2026-12-03 (reference/qa-philippines/design-2026-12-03.html):
+    // a button straight to the inbox for the big providers, and for EVERY address the
+    // sender, the subject, where else to look, a resend and a way to fix a typo.
+    const inbox = inboxFor(email);
+    const waiting = cooldown > 0;
     return (
       <AuthCard title="Check your email">
-        <div className="bg-gradient-to-br from-white to-[var(--brand-light)] border border-[var(--brand-light-border)] rounded-[var(--radius)] p-6 text-center">
+        <div
+          data-cta-place="check_email"
+          className="bg-gradient-to-br from-white to-[var(--brand-light)] border border-[var(--brand-light-border)] rounded-[var(--radius)] p-6 text-center"
+        >
           <div className="w-14 h-14 mx-auto rounded-full bg-white shadow-[var(--shadow-md)] flex items-center justify-center mb-4">
             <Mail className="w-7 h-7 text-[var(--brand-mid)]" strokeWidth={2} />
           </div>
           <p className="text-[14px] text-[var(--text-primary)] leading-relaxed">
             We sent a confirmation link to{' '}
-            <strong className="text-[var(--brand-deep)]">{email}</strong>.
+            <strong className="text-[var(--brand-deep)] break-words">{email}</strong>.
           </p>
           <p className="text-[12.5px] text-[var(--text-secondary)] mt-2 leading-relaxed">
             {startingTrial
-              ? 'Click it and we’ll take you straight back to start your 7-day free trial.'
-              : 'Click it to activate your free account.'}
+              ? 'Tap it and we’ll take you straight back to start your 7-day free trial.'
+              : inbox
+                ? 'Tap it and you’re in.'
+                : 'Open your email app and tap the link.'}
           </p>
+          {inbox && (
+            <Button asChild variant="primary" size="lg" className="mt-4 w-full">
+              <a
+                href={inbox.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="open-inbox"
+                onClick={() => track('check_email', { step: 'open_inbox', provider: inbox.id })}
+              >
+                {inbox.label}
+                <ExternalLink className="h-4 w-4" aria-hidden />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </Button>
+          )}
         </div>
-        <p className="mt-7 pt-6 border-t border-[var(--border)] text-center text-[13px] text-[var(--text-secondary)]">
+
+        <ol className="mt-5 list-decimal pl-5 text-[12.5px] leading-relaxed text-[var(--text-secondary)] space-y-1">
+          <li>
+            It&apos;s from <strong className="text-[var(--text-primary)]">MajorCycle</strong>, with the subject
+            &ldquo;Confirm your MajorCycle email&rdquo;.
+          </li>
+          <li>
+            Not there in a minute? Check{' '}
+            <strong className="text-[var(--text-primary)]">{elsewhereFolders(inbox)}</strong>.
+          </li>
+        </ol>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px]">
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={waiting || resending || !resendCaptcha.ready}
+            className="font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)] disabled:cursor-not-allowed disabled:text-[var(--text-muted)] transition-colors"
+          >
+            {resending
+              ? 'Sending…'
+              : waiting
+                ? `Resend the email (in ${cooldown}s)`
+                : 'Resend the email'}
+          </button>
+          <button
+            type="button"
+            onClick={changeAddress}
+            className="font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)] transition-colors"
+          >
+            Wrong address?
+          </button>
+        </div>
+        {resendCaptcha.widget}
+        <div aria-live="polite" className="mt-2 min-h-[18px] text-[12.5px]">
+          {resendNote && <p className="text-[var(--status-success-ink)]">{resendNote}</p>}
+          {resendError && (
+            <p className="flex items-start gap-1.5 text-[var(--status-danger-ink)]">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden />
+              {resendError}
+            </p>
+          )}
+        </div>
+
+        <p className="mt-5 pt-6 border-t border-[var(--border)] text-center text-[13px] text-[var(--text-secondary)]">
           Already confirmed?{' '}
           <Link href="/login" className="text-[var(--brand-mid)] font-semibold hover:text-[var(--brand-deep)] transition-colors">
             Sign in

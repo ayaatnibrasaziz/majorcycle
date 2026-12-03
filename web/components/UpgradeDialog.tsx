@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Lock, Check, Loader2 } from 'lucide-react';
 
 import { track } from '@/lib/analytics';
@@ -22,6 +22,8 @@ import { PREMIUM_UNLOCKS } from '@/lib/pricing';
 import { DENIAL_COPY, DISPUTE_ENDED_COPY } from '@/lib/denialCopy';
 import type { AccessDenialReason } from '@/lib/entitlement';
 import { RATING_SUMMARY } from '@/lib/ratingDefinition';
+import { exampleFor } from '@/lib/upgradeExample';
+import { UpgradeExample } from '@/components/UpgradeExample';
 
 /**
  * The one place a locked feature explains itself (F3 Step 10, owner-requested).
@@ -131,11 +133,14 @@ export function UpgradeDialog({
   open,
   onOpenChange,
   feature,
+  source = 'lock',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Key into FEATURES — what the reader just clicked. */
   feature: string;
+  /** What opened it, for Analytics: a lock ('lock') or the Browse card ('start_here'). */
+  source?: 'lock' | 'start_here';
 }) {
   const [ctx, setCtx] = useState<BillingContext | null>(null);
   const [failed, setFailed] = useState(false);
@@ -143,9 +148,28 @@ export function UpgradeDialog({
   const [supportOpen, setSupportOpen] = useState(false);
 
   // Which locked feature a reader reached for — the paywall's own funnel step.
+  // `example` says which worked example the window showed (2026-12-04), `source` whether
+  // a lock or the Browse "start here" card opened it.
+  //
+  // ONCE per opening: a dialog that MOUNTS already open (the Browse card mounts it on
+  // demand) runs this effect twice in development (React's strict mode), and that would
+  // count one look as two. The ref survives that re-run and resets when it closes.
+  const counted = useRef(false);
   useEffect(() => {
-    if (open) track('view_paywall', { feature, location: 'dialog' });
-  }, [open, feature]);
+    if (!open) {
+      counted.current = false;
+      return;
+    }
+    if (!counted.current) {
+      counted.current = true;
+      track('view_paywall', {
+        feature,
+        location: 'dialog',
+        source,
+        example: exampleFor(feature) ?? 'none',
+      });
+    }
+  }, [open, feature, source]);
 
   // Loaded when the dialog opens, so the CTA is already correct by the time they
   // reach for it. Fetched once per mount; billing state can't change underneath a
@@ -201,6 +225,9 @@ export function UpgradeDialog({
   // upsell body is a claim about this reader ("you could subscribe") and it is the
   // wrong claim for a disputed account, so it must not be the placeholder.
   const loading = ctx === null && !failed;
+
+  // A real worked example of what this lock opens (owner-approved, 2026-12-04).
+  const example = exampleFor(feature);
 
   function handleContinue() {
     onOpenChange(false);
@@ -266,6 +293,7 @@ export function UpgradeDialog({
                   <strong>{denial.title}.</strong> {denial.body}
                 </div>
               )}
+              {example && <UpgradeExample kind={example} />}
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.6px] text-[var(--text-muted)]">
                 {listTitle}
               </p>
@@ -294,7 +322,9 @@ export function UpgradeDialog({
             </div>
           )}
 
-          <DialogFooter className="flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
+          {/* Sticky: the example makes this window taller than a small phone, and the
+              one button that matters must stay in reach without scrolling for it. */}
+          <DialogFooter className="sticky bottom-0 z-10 flex-col items-stretch gap-2 bg-[var(--bg-surface)] sm:flex-row sm:items-center sm:justify-end">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               Not now
             </Button>

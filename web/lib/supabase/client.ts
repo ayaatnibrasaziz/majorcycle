@@ -16,6 +16,45 @@ function requireEnv(name: string, value: string | undefined): string {
 // load, so each navigation still starts from the current cookies.
 let _browserClient: SupabaseClient | null = null;
 
+/*
+ * THE LAST SIGN-UP REPLY, as Supabase sent it (2026-12-04).
+ *
+ * When an email needs confirming, Supabase's sign-up endpoint answers with the bare
+ * user record — and auth-js 2.106 reads only `body.user`, so `signUp()` hands us
+ * `user: null` and drops the one field that says "this address already has an
+ * account" (an EMPTY `identities` list; see `signUpFoundExistingAccount`). Measured:
+ * with the library alone, an existing address and a brand-new one look identical.
+ *
+ * So this client's fetch keeps a COPY of the sign-up reply body. It changes nothing
+ * the library sees, holds no session or token (the reply carries none when
+ * confirmation is required), and is read and cleared once by the sign-up form.
+ */
+let lastSignUpReply: unknown = null;
+
+const SIGNUP_PATH = /\/auth\/v1\/signup(?:\?|$)/;
+
+async function fetchKeepingSignUpReply(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const res = await globalThis.fetch(input, init);
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (SIGNUP_PATH.test(url)) {
+    try {
+      lastSignUpReply = res.ok ? await res.clone().json() : null;
+    } catch {
+      lastSignUpReply = null;
+    }
+  }
+  return res;
+}
+
+/** The user record from the last sign-up reply, once, then forgotten. */
+export function takeSignUpReplyUser(): { identities?: unknown[] | null } | null {
+  const body = lastSignUpReply as { user?: unknown } | null;
+  lastSignUpReply = null;
+  if (!body || typeof body !== 'object') return null;
+  const user = (body.user ?? body) as { identities?: unknown[] | null };
+  return typeof user === 'object' && user !== null ? user : null;
+}
+
 /** Browser singleton — safe to use in Client Components. */
 export function createBrowserClient(): SupabaseClient {
   if (_browserClient) return _browserClient;
@@ -27,7 +66,8 @@ export function createBrowserClient(): SupabaseClient {
     requireEnv(
       'NEXT_PUBLIC_SUPABASE_ANON_KEY',
       process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY']
-    )
+    ),
+    { global: { fetch: fetchKeepingSignUpReply } }
   );
   return _browserClient;
 }

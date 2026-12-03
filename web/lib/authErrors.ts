@@ -67,3 +67,23 @@ export function friendlyAuthError(message: string): string {
 
   return message;
 }
+
+/**
+ * Did a sign-up find an account that ALREADY EXISTS? (owner, 2026-12-04: "fix it".)
+ *
+ * Supabase answers a sign-up for an address that already has a confirmed account with
+ * SUCCESS — no error, a user object whose `identities` list is EMPTY — and sends no
+ * email. It does that on purpose, so nobody can test which addresses have accounts.
+ * Our "Check your email" screen then promised an email that never came. The owner
+ * chose to say so plainly instead.
+ *
+ * Only an EMPTY list means "exists": a brand-new account carries its email identity,
+ * and an existing but UNCONFIRMED one is sent a fresh confirmation (so "check your
+ * email" is true for it). A missing user or a missing list is NOT read as "exists" —
+ * we cannot tell, so the ordinary screen stays. Pure, for `e2e/auth-contracts.spec.ts`.
+ */
+export function signUpFoundExistingAccount(
+  user: { identities?: unknown[] | null } | null | undefined,
+): boolean {
+  return Array.isArray(user?.identities) && user.identities.length === 0;
+}

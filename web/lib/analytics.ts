@@ -112,8 +112,16 @@ export const GA_CSP = {
  * screener horizon (`?preset=long` is a setting, not a person), and `checkout`
  * (`success` / `cancelled` — how a trial sign-up is counted, see GA_SETUP below).
  */
-const KEPT_PARAMS = [
-  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+/**
+ * The campaign tags we keep — the five standard ones, and no other `utm_*`. Exported so
+ * `proxy.ts` lifts exactly these onto the sign-in page: lifting any other (`utm_id`,
+ * which ad platforms add) would make that page an address this gate refuses, and the
+ * tag would not load there at all.
+ */
+export const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const;
+
+const KEPT_PARAMS: readonly string[] = [
+  ...UTM_KEYS,
   'checkout', 'preset', 'pullback', 'profit', 'lookback',
 ];
 
@@ -229,7 +237,18 @@ export type AnalyticsEvent =
   | 'read_article'
   | 'view_section'
   | 'ui_click'
-  | 'form_error';
+  | 'form_error'
+  // Added 2026-12-04 so the pieces built for the Philippines funnel can be read on
+  // their own (owner: "know what the user did with the new elements"). Each carries a
+  // `step` from a fixed list we wrote — never anything a reader typed:
+  //   start_here   the Browse "New here?" card: shown / search / example / close /
+  //                completed (the eighth stock opened)
+  //   check_email  the screen after an email sign-up: shown / open_inbox / resend /
+  //                resend_failed / change_address, with `provider` = which inbox button
+  //                (gmail, yahoo, outlook, icloud, proton) or 'other' — the
+  //                provider's name only, never the address
+  | 'start_here'
+  | 'check_email';
 
 /**
  * A form error as a short, safe label for `form_error`: the message WE show (our own

@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { DELETION_NOTICE_COOKIE, DELETION_NOTICE_PATH } from '@/lib/account';
 import { PW_RECOVERY_COOKIE, PW_RECOVERY_ALLOWED_PATHS } from '@/lib/authRecovery';
-import { GA_CSP } from '@/lib/analytics';
+import { GA_CSP, UTM_KEYS } from '@/lib/analytics';
 import { META_CSP, META_PIXEL_ID, metaPixelIdValid } from '@/lib/metaPixel';
 import { contentSecurityPolicy, createNonce, usesNonce } from '@/lib/csp';
 import { PREFERRED_SOURCE, usesPreferredSource } from '@/lib/preferredSource';
@@ -253,6 +253,16 @@ export async function proxy(request: NextRequest) {
     // still only a suggestion: every reader of `next` passes it through
     // `safeNextPath` (lib/url.ts), which refuses anything that leaves this site.
     loginUrl.searchParams.set('next', returnPath(pathname, request.nextUrl.search));
+    // Campaign tags ALSO at the top level (2026-12-03, welcome-email measuring): inside
+    // `next` they are invisible to Analytics, so a signed-out reader arriving from a
+    // tagged link would be counted as "direct". utm_* is the one query Analytics'
+    // address gate lets through (lib/analytics.ts), and it carries no reader data.
+    // ONLY the five standard tags: any other key (utm_id…) would make this an address
+    // the gate refuses, and the sign-in page would then not be counted at all.
+    for (const k of UTM_KEYS) {
+      const v = request.nextUrl.searchParams.get(k);
+      if (v) loginUrl.searchParams.set(k, v);
+    }
     // Same rule as the 401/402 below, and for the same reason: whether this bounce
     // happens at all depends on the caller's session, so it is a per-viewer answer.
     // Found while closing live-check Session 3's finding A — the two billing routes

@@ -6,6 +6,7 @@ import { reportIssue } from '@/lib/observability';
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
 import { getSiteURL } from '@/lib/url';
 import { hasUsedTrial } from '@/lib/trialGuard';
+import { PH_CARD_TIP } from '@/lib/pricing';
 import {
   getStripe,
   resolvePriceId,
@@ -230,10 +231,7 @@ export async function POST(request: Request) {
       ...(currency === 'php'
         ? {
             custom_text: {
-              submit: {
-                message:
-                  'Using a debit card, or your GCash or Maya card? Turn on online and international payments in your bank or wallet app first, and approve the one-time code if your bank sends one.',
-              },
+              submit: { message: PH_CARD_TIP },
             },
           }
         : {}),

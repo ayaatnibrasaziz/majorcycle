@@ -259,7 +259,11 @@ test.describe('sign-up — the edge cases', () => {
           updated_at: new Date().toISOString(),
           app_metadata: {},
           user_metadata: {},
-          identities: [],
+          identities: [
+          // A NEW account carries its email identity. An EMPTY list is Supabase's
+          // "this address already has an account" answer (signUpFoundExistingAccount).
+          { id: '00000000-0000-0000-0000-000000000000', provider: 'email', identity_data: {} },
+        ],
         }),
       });
     });

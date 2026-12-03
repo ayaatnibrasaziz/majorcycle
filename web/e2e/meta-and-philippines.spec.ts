@@ -15,11 +15,27 @@ import {
   sendToMeta,
 } from '@/lib/metaServer';
 import { formErrorReason } from '@/lib/analytics';
-import { CURRENCY_SYMBOL, PRICE_TABLE, formatCharge } from '@/lib/pricing';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import {
+  CURRENCY_SYMBOL,
+  PH_CARD_TIP,
+  PH_CARD_TIP_BODY,
+  PH_CARD_TIP_LEAD,
+  PRICE_TABLE,
+  formatCharge,
+} from '@/lib/pricing';
 import { currencyForCountry } from '@/lib/stripe';
 import { LEARN_ARTICLES } from '@/lib/learn';
 import { SITE } from '@/lib/email/format';
-import { WELCOME_START_HERE, buildWelcomeEmail, welcomeEmailAllowed } from '@/lib/email/welcomeEmail';
+import {
+  WELCOME_START_HERE,
+  WELCOME_UTM,
+  buildWelcomeEmail,
+  welcomeEmailAllowed,
+  welcomeLink,
+} from '@/lib/email/welcomeEmail';
 import { ctaTarget, uiLabel } from '@/components/FunnelTracker';
 
 /**
@@ -52,6 +68,27 @@ test.describe('peso prices', () => {
     expect(currencyForCountry('NZ')).toBe('usd');
     expect(PRICE_TABLE.usd).toEqual({ monthly: 15, annual: 126 });
   });
+
+  // The card tip is ONE string shown in two places: our trial window (before the reader
+  // leaves for Stripe) and Stripe's note under its pay button. Each must read the shared
+  // constant, gated on pesos, and neither may hold a private copy of the words (11c).
+  test('the GCash / Maya card tip comes from one string, for peso readers only', () => {
+    const read = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8');
+    const modal = read('components/account/StartTrialModal.tsx');
+    const route = read('app/api/checkout/route.ts');
+    expect(PH_CARD_TIP).toMatch(/GCash/);
+    expect(PH_CARD_TIP).toMatch(/Maya/);
+    // Stripe's note and the window's say the same thing: the window's two halves ARE the note.
+    expect(PH_CARD_TIP).toBe(`${PH_CARD_TIP_LEAD} ${PH_CARD_TIP_BODY}`);
+    expect(modal, 'trial window shows the tip, peso only').toMatch(
+      /currency === 'php' && \([\s\S]{0,1200}\{PH_CARD_TIP_LEAD\}<\/strong> \{PH_CARD_TIP_BODY\}/,
+    );
+    expect(route, 'Stripe note reads the constant').toMatch(/message: PH_CARD_TIP/);
+    expect(route, "Stripe note is peso only").toMatch(/currency === 'php'[\s\S]{0,200}PH_CARD_TIP/);
+    for (const [name, src] of [['modal', modal], ['route', route]] as const) {
+      expect(src.includes('Turn on online and international payments'), `${name} holds a private copy`).toBe(false);
+    }
+  });
 });
 
 // ── The browser pixel ────────────────────────────────────────────────────────────
@@ -69,10 +106,15 @@ test.describe('Meta pixel (browser)', () => {
     expect(metaEventFor('view_paywall', { feature: 'verdict' })).toEqual({
       name: 'ViewPaywall', custom: true, params: { feature: 'verdict' },
     });
+    // The paywall's own details (which example, what opened it) stay with Google.
+    expect(metaEventFor('view_paywall', { feature: 'Overall Rating', source: 'start_here', example: 'overall' })).toEqual({
+      name: 'ViewPaywall', custom: true, params: { feature: 'Overall Rating' },
+    });
     expect(metaEventFor('run_screen', { tickers: 50 })).toEqual({ name: 'RunScreen', custom: true, params: {} });
     // Everything else stays in Google Analytics only.
     for (const e of ['login', 'search', 'filter_results', 'read_article', 'select_content', 'generate_lead',
-      'account_deletion_requested', 'refer_friend', 'export_results', 'ui_click', 'view_section', 'form_error'] as const) {
+      'account_deletion_requested', 'refer_friend', 'export_results', 'ui_click', 'view_section', 'form_error',
+      'start_here', 'check_email'] as const) {
       expect(metaEventFor(e, {}), e).toBeNull();
     }
   });
@@ -328,6 +370,33 @@ test.describe('the one welcome email', () => {
     expect(text).toContain(`${SITE}/contact`);
     // noreply@ is unmonitored: the email must never ask for a reply.
     expect(text.toLowerCase()).not.toMatch(/reply to this|just reply|hit reply/);
+  });
+
+  // Measuring (owner, 2026-12-03): every link the reader can follow carries the campaign
+  // tags, in BOTH halves, and every tagged address still passes Analytics' own gate —
+  // a tag the gate refused would switch Analytics OFF on exactly the visit we want.
+  test('every link is tagged as the welcome email, and Analytics still loads on it', () => {
+    const { bodyHtml, text } = buildWelcomeEmail('Maria');
+    const links = (s: string) =>
+      [...s.matchAll(/https?:\/\/[^\s"'<>)]+/g)]
+        .map((m) => m[0].replace(/&amp;/g, '&').replace(/[.,]$/, ''))
+        .filter((u) => !/\/email-[a-z]+\.png$/.test(u));
+    for (const [half, body] of [['html', bodyHtml], ['text', text]] as const) {
+      const found = links(body);
+      // Control: the articles, the trial and the contact page — not an empty sweep.
+      expect(found.length, `${half}: links found`).toBeGreaterThanOrEqual(LEARN_ARTICLES.length + 2);
+      for (const u of found) {
+        const q = new URL(u).searchParams;
+        expect(q.get('utm_source'), `${half}: ${u}`).toBe(WELCOME_UTM.utm_source);
+        expect(q.get('utm_medium'), `${half}: ${u}`).toBe(WELCOME_UTM.utm_medium);
+        expect(q.get('utm_campaign'), `${half}: ${u}`).toBe(WELCOME_UTM.utm_campaign);
+        expect(q.get('utm_content'), `${half}: ${u}`).toBeTruthy();
+        expect(isShareableAddress(u), `${half}: Analytics gate refuses ${u}`).toBe(true);
+      }
+    }
+    expect(welcomeLink(`${SITE}/account`, 'trial')).toContain('utm_content=trial');
+    // Control on the gate itself: a non-utm query is still refused.
+    expect(isShareableAddress(`${SITE}/account?token=abc`)).toBe(false);
   });
 
   test('it sends only from production, and never to a test address', () => {
