@@ -41,6 +41,20 @@ export const PREMIUM_UNLOCKS = [
   'Downloadable interactive reports',
 ] as const;
 
+/**
+ * The Philippines card tip (owner, 2026-11-27 and 2026-12-03). The commonest failure for
+ * a Filipino card at a foreign merchant is the bank's or wallet's own switch for online
+ * or international payments being off, and only the reader can turn it on. Shown in TWO
+ * places from this one string: our trial window (before they leave for Stripe — the two
+ * readers who reached Stripe on 2 Dec left at the card form) and Stripe's note under its
+ * pay button (`app/api/checkout/route.ts`). Peso sessions only.
+ */
+export const PH_CARD_TIP_LEAD = 'Paying with GCash, Maya or a debit card?';
+export const PH_CARD_TIP_BODY =
+  'Turn on online and international payments in your bank or wallet app first, and approve the one-time code if your bank sends one.';
+/** The whole note as one sentence pair — Stripe's own note under its pay button. */
+export const PH_CARD_TIP = `${PH_CARD_TIP_LEAD} ${PH_CARD_TIP_BODY}`;
+
 /** Per-currency sticker prices. Keys match `BillingCurrency` from stripe.ts. */
 export const PRICE_TABLE: Record<BillingCurrency, PlanPrices> = {
   usd: { monthly: 15, annual: 126 },

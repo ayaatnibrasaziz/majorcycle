@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, Check, AlertCircle, Loader2 } from 'lucide-react';
+import { Sparkles, Check, AlertCircle, Loader2, CreditCard } from 'lucide-react';
 
 import {
   Dialog,
@@ -18,6 +18,8 @@ import {
   CURRENCY_SYMBOL,
   CURRENCY_CODE_LABEL,
   PREMIUM_UNLOCKS,
+  PH_CARD_TIP_BODY,
+  PH_CARD_TIP_LEAD,
   annualPerMonth,
   annualSavingPercent,
   type PlanPrices,
@@ -234,6 +236,25 @@ export function StartTrialModal({
                 'Start 7-day free trial'
               )}
             </Button>
+
+            {/* Philippines: how to make a local card work, read BEFORE the reader leaves
+                for Stripe's card form (lib/pricing.ts, PH_CARD_TIP — the same words Stripe
+                shows under its pay button). Under OUR button too, so on a phone the button
+                stays on screen (above it, the note pushed the button below the fold at
+                390x844). Peso readers only. */}
+            {currency === 'php' && (
+              <div
+                data-testid="ph-card-tip"
+                // The site's blue "helpful tip" style (owner-approved, 2026-12-04): seen,
+                // without reading as a warning just before the card form.
+                className="mt-3 flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--brand-light-border)] bg-[var(--brand-light)] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--brand-deep)]"
+              >
+                <CreditCard className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--brand-mid)]" strokeWidth={2} aria-hidden />
+                <p>
+                  <strong>{PH_CARD_TIP_LEAD}</strong> {PH_CARD_TIP_BODY}
+                </p>
+              </div>
+            )}
 
             {error && (
               <div className="mt-3 flex items-start gap-2 text-[12.5px] text-[var(--status-danger-ink)]">

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { isShareableAddress } from '@/lib/analytics';
+
 import { HAVE_E2E_CREDENTIALS, signIn } from './lib/session';
 
 /**
@@ -14,6 +16,30 @@ test.describe('signing in comes back to the WHOLE link', () => {
     await page.goto('/stocks/us/AAPL?preset=long');
     await expect(page).toHaveURL(/\/login/);
     expect(new URL(page.url()).searchParams.get('next')).toBe('/stocks/us/AAPL?preset=long');
+  });
+
+  // A tagged link from an email (2026-12-03): the campaign tags must reach the sign-in
+  // page's OWN address, or Analytics counts the visit as "direct". Nothing else is lifted.
+  test('campaign tags on a gated link reach the sign-in page itself', async ({ request }) => {
+    const res = await request.get(
+      '/account?utm_source=welcome_email&utm_medium=email&utm_campaign=welcome&utm_content=trial&utm_id=123&preset=long',
+      { maxRedirects: 0 },
+    );
+    expect(res.status()).toBeGreaterThanOrEqual(300);
+    expect(res.status()).toBeLessThan(400);
+    const to = new URL(res.headers()['location'] ?? '', 'http://x');
+    expect(to.pathname).toBe('/login');
+    expect(to.searchParams.get('utm_source')).toBe('welcome_email');
+    expect(to.searchParams.get('utm_medium')).toBe('email');
+    expect(to.searchParams.get('utm_campaign')).toBe('welcome');
+    expect(to.searchParams.get('utm_content')).toBe('trial');
+    // Control: anything that is not a campaign tag stays inside `next` only.
+    expect(to.searchParams.get('preset')).toBeNull();
+    // Only the five standard tags: one the Analytics gate does not allow (utm_id, which
+    // ad platforms add) would stop the tag loading on the sign-in page altogether.
+    expect(to.searchParams.get('utm_id')).toBeNull();
+    expect(isShareableAddress(to.toString())).toBe(true);
+    expect(to.searchParams.get('next')).toContain('/account?utm_source=welcome_email');
   });
 
   test('someone already signed in follows a sign-in link to where it was going', async ({ page }) => {

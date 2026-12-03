@@ -27,6 +27,21 @@ export const WELCOME_START_HERE = ['how-to-read-a-majorcycle-rating', 'what-majo
 /** Sent this long after the first sign-in, so it never lands on top of the confirmation email. */
 export const WELCOME_DELAY_HOURS = 24;
 
+/**
+ * Campaign tags on every link (owner, 2026-12-03: "Measuring is approved"). Without
+ * them a reader who comes back from this email is counted as "direct", so we could not
+ * tell whether the email brings anyone back. utm_* is the only query the Analytics
+ * gate lets through (lib/analytics.ts), so the tag still loads on these addresses.
+ * `utm_content` names which link was used. Pure and exported so the test reads the
+ * same rule. The `&` is written `&amp;` in the HTML half only (an attribute value).
+ */
+export const WELCOME_UTM = { utm_source: 'welcome_email', utm_medium: 'email', utm_campaign: 'welcome' } as const;
+export function welcomeLink(url: string, content: string): string {
+  const q = new URLSearchParams({ ...WELCOME_UTM, utm_content: content });
+  return `${url}?${q.toString()}`;
+}
+const htmlHref = (url: string) => url.replace(/&/g, '&amp;');
+
 const link = (href: string, label: string) =>
   `<a href="${href}" style="color:#1E5CB3;text-decoration:underline;">${escapeHtml(label)}</a>`;
 
@@ -47,7 +62,7 @@ export function buildWelcomeEmail(name: string | null): WelcomeEmail {
   const TRIAL_LINE = `Once you're ready, you can see a stock's full rating and Verdict, and run the screener across a whole market. Try it free for ${days}`;
 
   const item = (a: (typeof LEARN_ARTICLES)[number]) =>
-    `<li style="margin:0 0 8px;">${link(url(a.slug), a.title)} — ${escapeHtml(a.summary)}</li>`;
+    `<li style="margin:0 0 8px;">${link(htmlHref(welcomeLink(url(a.slug), a.slug)), a.title)} — ${escapeHtml(a.summary)}</li>`;
   const list = (items: string[]) =>
     `<ul style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.6;color:#0f1923;">${items.join('')}</ul>`;
 
@@ -64,23 +79,23 @@ export function buildWelcomeEmail(name: string | null): WelcomeEmail {
     // The one line rewritten at the owner's request (2026-11-27: the first version's
     // trial sentence "sounded AI"). Everything else is the first version's copy.
     p(`${TRIAL_LINE}.`),
-    button(`Try it free for ${days}`, `${SITE}/account`),
+    button(`Try it free for ${days}`, htmlHref(welcomeLink(`${SITE}/account`, 'trial'))),
     muted(
       `This is a one-off welcome email. MajorCycle is educational analysis, not financial advice. ` +
-        `Questions? Get in touch at ${link(`${SITE}/contact`, 'majorcycle.com/contact')}.`,
+        `Questions? Get in touch at ${link(htmlHref(welcomeLink(`${SITE}/contact`, 'contact')), 'majorcycle.com/contact')}.`,
     ),
   ].join('\n');
 
-  const textItem = (a: (typeof LEARN_ARTICLES)[number]) => `- ${a.title} — ${a.summary}\n  ${url(a.slug)}`;
+  const textItem = (a: (typeof LEARN_ARTICLES)[number]) => `- ${a.title} — ${a.summary}\n  ${welcomeLink(url(a.slug), a.slug)}`;
   const text =
     `${greetingText(name)}\n\n` +
     'Thanks for joining MajorCycle. Here is the short version of how to get the most out of it, ' +
     'and where to read more when you want the detail.\n\n' +
     `START HERE\n${start.map(textItem).join('\n')}\n\n` +
     `THE IDEAS BEHIND THE RATINGS\n${ideas.map(textItem).join('\n')}\n\n` +
-    `${TRIAL_LINE}: ${SITE}/account\n\n` +
+    `${TRIAL_LINE}: ${welcomeLink(`${SITE}/account`, 'trial')}\n\n` +
     `This is a one-off welcome email. MajorCycle is educational analysis, not financial advice. ` +
-    `Questions? Get in touch at ${SITE}/contact`;
+    `Questions? Get in touch at ${welcomeLink(`${SITE}/contact`, 'contact')}`;
 
   return {
     subject: 'Welcome to MajorCycle — where to start',

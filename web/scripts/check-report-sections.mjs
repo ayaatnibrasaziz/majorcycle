@@ -30,7 +30,17 @@ const REPORT = path.join(webRoot, 'components', 'stocks', 'ReportDocument.tsx');
 //
 // PriceHistoryProvider carries the price history to the charts below it (2026-09-26);
 // it draws nothing of its own.
-const PAGE_ONLY = new Set(['StockSubnav', 'PremiumLockCard', 'PremiumLockInlineCta', 'PriceHistoryProvider']);
+//
+// CountStockForStartHere (2026-12-04) draws nothing: it counts a free reader's page
+// visit toward the Browse "start here" card (lib/startHere.ts). A report has no reader
+// to count.
+const PAGE_ONLY = new Set([
+  'StockSubnav',
+  'PremiumLockCard',
+  'PremiumLockInlineCta',
+  'PriceHistoryProvider',
+  'CountStockForStartHere',
+]);
 
 // The page renders four charts through wrappers that hand them the price history as it
 // arrives (components/stocks/PriceHistory.tsx); the report renders the charts directly.

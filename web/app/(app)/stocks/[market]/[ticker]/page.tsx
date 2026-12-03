@@ -22,6 +22,7 @@ import {
   PriceHistoryProvider,
 } from '@/components/stocks/PriceHistory';
 import { PremiumLockCard, PremiumLockInlineCta } from '@/components/stocks/PremiumLock';
+import { CountStockForStartHere } from '@/components/stocks/StartHere';
 import { QuarterlyFinancials } from '@/components/stocks/QuarterlyFinancials';
 import { ShortInterest } from '@/components/stocks/ShortInterest';
 import { ThesisInsights } from '@/components/stocks/ThesisInsights';
@@ -385,6 +386,9 @@ export default async function StockDetailPage({
         reportTitle={reportTitle}
         entitled={entitled}
       />
+
+      {/* Counts toward the Browse "start here" card's eight stocks (lib/startHere.ts). */}
+      {!entitled && viewer.userId && <CountStockForStartHere userId={viewer.userId} ticker={stored} />}
 
       <PriceHistoryProvider
         ticker={stored}
