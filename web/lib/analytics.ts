@@ -463,9 +463,13 @@ export function installAnalytics(): boolean {
   // exactly one is sent: measured, `config` plus the tag's own collapse into one
   // hit, where `send_page_view: false` plus a manual event counted the page TWICE.
   // Every later page is `trackPageView()`, called on each path change.
+  // ⚠️ `user_properties` IN `config` as well as the `set` above. Measured live
+  // 2026-12-05: the global `set` reached every later event but NOT the tag's own first
+  // page view, so a reader who opened one page and left was never labelled.
   w.gtag('config', GA_MEASUREMENT_ID, {
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    ...(analyticsUser ? { user_properties: analyticsUser } : {}),
   });
   // Queued AFTER `config`, so they carry this page's cleaned address.
   for (const [event, params] of pending.splice(0)) w.gtag('event', event, params);
