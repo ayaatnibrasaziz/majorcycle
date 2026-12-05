@@ -87,3 +87,34 @@ test.describe('on the wire', () => {
     expect(signup.status()).toBe(403);
   });
 });
+
+test.describe('a signed-in reader never sees the landing page (owner, 2026-12-05)', () => {
+  // The app's own JavaScript is BLOCKED in both tests, so React never starts: the only
+  // thing left that can move the reader is the early script in the page itself.
+  const blockAppJs = (page: import('@playwright/test').Page) =>
+    page.route('**/_next/static/chunks/**', (route) => route.abort());
+
+  test('with a session cookie, / leaves before React has started', async ({ page, context, baseURL }) => {
+    const violations: string[] = [];
+    page.on('console', (m) => {
+      if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+    });
+    await blockAppJs(page);
+    // An invented session: /stocks then sends it on to sign in, which is fine — the
+    // point is that it left `/` without React.
+    await context.addCookies([{ name: 'sb-test-auth-token', value: 'x', url: baseURL! }]);
+    await page.goto('/', { waitUntil: 'commit' });
+    await page.waitForURL((u) => u.pathname !== '/', { timeout: 15_000 });
+    expect(['/stocks', '/login']).toContain(new URL(page.url()).pathname);
+    expect(violations, 'the inline script must be allowed by the page policy').toEqual([]);
+  });
+
+  test('CONTROL — with no session, / stays and shows the landing page', async ({ page }) => {
+    await blockAppJs(page);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(new URL(page.url()).pathname).toBe('/');
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).visibility)).toBe('visible');
+  });
+});

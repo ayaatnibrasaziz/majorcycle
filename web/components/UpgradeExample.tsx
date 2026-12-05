@@ -322,6 +322,21 @@ function ScorecardExample() {
   );
 }
 
+let reportExampleWarmed = false;
+
+/**
+ * Fetch the report example picture ahead of the click, so the locked window opens with
+ * it already in the browser's cache. 31 KB, once per page, only for a reader who will
+ * see the lock rather than download (StockSubnav decides when).
+ */
+export function warmReportExample() {
+  if (reportExampleWarmed || typeof window === 'undefined') return;
+  reportExampleWarmed = true;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = EXAMPLE_REPORT_IMAGE.src;
+}
+
 function ReportExample() {
   return (
     <div className="overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-surface)]">
@@ -334,7 +349,11 @@ function ReportExample() {
         src={EXAMPLE_REPORT_IMAGE.src}
         width={EXAMPLE_REPORT_IMAGE.width}
         height={EXAMPLE_REPORT_IMAGE.height}
-        loading="lazy"
+        // Eager, not lazy: this is only ever drawn inside an OPEN window, where lazy
+        // only delayed the request until after the window had appeared (owner,
+        // 2026-12-05). StockSubnav warms it before the click (warmReportExample).
+        loading="eager"
+        fetchPriority="high"
         decoding="async"
         alt={`Part of a downloaded MajorCycle report for ${EXAMPLE_STOCK.name}: price, rating and scores`}
         className="h-auto w-full"
