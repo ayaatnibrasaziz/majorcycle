@@ -45,7 +45,10 @@ export function PremiumLockPage({
   /** Prefill the support form so a held reader doesn't retype what we hold. */
   displayName = '',
   email = '',
+  freeUsed,
 }: {
+  /** Free screens this account has used (the /run lock only) — for analytics. */
+  freeUsed?: number;
   feature: string;
   blurb: string;
   reason: AccessDenialReason;
@@ -60,8 +63,13 @@ export function PremiumLockPage({
   // A whole page behind the paywall (the screener for a free reader). `reason` says
   // which kind of lock: never had a plan, trial over, payment failed, on hold.
   useEffect(() => {
-    track('view_paywall', { feature, location: 'page', reason });
-  }, [feature, reason]);
+    track('view_paywall', {
+      feature,
+      location: 'page',
+      reason,
+      ...(freeUsed != null ? { free_used: freeUsed } : {}),
+    });
+  }, [feature, reason, freeUsed]);
 
   // A hold isn't a sales situation: /api/checkout and /api/portal both refuse this
   // account, so an upgrade prompt would be an offer we decline at the till. Support is

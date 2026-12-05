@@ -21,6 +21,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 
+import { track } from '@/lib/analytics';
 import { toCamel } from '@/lib/case';
 import { FREE_RUN_HEADER, FREE_RUN_WINDOW_MINUTES, freeRunTicketValid } from '@/lib/freeRuns';
 import { PRESETS } from '@/lib/presets';
@@ -725,6 +726,7 @@ export function AnalysisProvider({
       setProgress({ ...EMPTY_PROGRESS, total: chunks.length, running: true, phase: 'analysing' });
 
       const allResults: RunResult[] = [];
+      let lapsedHere = false;
       // Genuine "not in our universe / insufficient history" — the server returns
       // these in a 200; they never succeed on retry, so they're final.
       const serverUnavailable: string[] = [];
@@ -783,6 +785,7 @@ export function AnalysisProvider({
           // chunk would fail identically. Abort the whole run and let the UI say so,
           // rather than retrying into a wall and calling the tickers "unavailable".
           if (err instanceof EntitlementLapsedError) {
+            lapsedHere = true;
             setLapsed(true);
             controller.abort();
             return;
@@ -914,6 +917,25 @@ export function AnalysisProvider({
       // A free screen that produced nothing is kept for the next Run (startFreeRun);
       // one that produced anything has been used, and any older kept ticket with it.
       if (freeTicket) keepSpareFreeTicket(allResults.length === 0 ? freeTicket : null);
+      // How the screen ENDED — `run_screen` only says it began. Counts and fixed labels;
+      // never the tickers. `lapsed` = the plan stopped mid-run (a 402), `cancelled` = the
+      // reader pressed Cancel or left, `empty` = finished with nothing scored.
+      track('screen_finished', {
+        outcome: lapsedHere
+          ? 'lapsed'
+          : aborted
+            ? 'cancelled'
+            : allResults.length === 0
+              ? 'empty'
+              : 'complete',
+        tickers: req.tickers.length,
+        results: allResults.length,
+        unavailable: finalUnavailable.length,
+        seconds: Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / 1000),
+        preset: req.preset,
+        free: freeTicket != null,
+      });
+      if (freeTicket && allResults.length === 0) track('free_screen', { step: 'kept_for_next' });
       try {
         sessionStorage.removeItem(RUNNING_KEY);
       } catch {

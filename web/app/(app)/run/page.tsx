@@ -37,6 +37,7 @@ export default async function RunPage() {
             : 'The screener runs the Major Cycle across a whole basket, your own list or the entire universe at once, instead of one stock at a time.'
         }
         reason={viewer.reason ?? 'no_subscription'}
+        freeUsed={free?.used}
         subscriptionStatus={viewer.subscriptionStatus}
         displayName={viewer.displayName ?? ''}
         email={viewer.email ?? ''}

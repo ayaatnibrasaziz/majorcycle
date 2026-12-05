@@ -124,7 +124,9 @@ export function metaEventFor(event: AnalyticsEvent, params: Record<string, unkno
       return { name: 'ViewPaywall', custom: true, params: feature ? { feature } : {} };
     }
     case 'run_screen':
-      return { name: 'RunScreen', custom: true, params: {} };
+      // `free` lets Meta build an audience of readers who used a free screen (2026-12-05)
+      // — a yes/no we set, nothing about what they screened.
+      return { name: 'RunScreen', custom: true, params: { free: params['free'] === true ? 'yes' : 'no' } };
     default:
       return null;
   }

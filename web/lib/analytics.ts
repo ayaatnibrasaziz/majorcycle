@@ -26,9 +26,11 @@ import { trackMeta } from './metaPixel';
  *   - Redact data: email, and the query keys next, error, error_description, code,
  *     token_hash, token, access_token, refresh_token, type, session_id, billing,
  *     reason, plan, mode, email, q, id (NOT `checkout`, which counts trial sign-ups).
- *   - Custom dimensions for our event parameters (method, plan, preset, market,
- *     ticker, feature, location, reason, format, purpose, payment_type, during_trial,
- *     form) and custom metrics (tickers, rows, attempt), or the reports cannot show them.
+ *   - Custom dimensions for our event parameters, or the reports cannot show them —
+ *     the full list is `EXPECTED["dimensions"]` in ga_insights.py (34 on 2026-12-05,
+ *     two of them USER-scoped: plan_state, free_screens_left) — and custom metrics
+ *     (tickers, rows, attempt, results, seconds, unavailable, opened). A NEW parameter
+ *     is invisible in every report until it is registered there AND added to that list.
  *   - Key events: sign_up, begin_checkout, trial_started, subscription_started,
  *     trial_converted, purchase.
  *   - Billing events (trial_started and everything after it) come from the SERVER —
@@ -207,6 +209,31 @@ export function cleanReferrer(href: string): string {
   }
 }
 
+/**
+ * Every parameter we send that Google must have REGISTERED to show it — the ONE list.
+ * `e2e/analytics.spec.ts` fails if a `track()` call sends a key that is in neither this
+ * list nor `GA_BUILT_IN_PARAMS`, and `ga_insights.py config` reads these arrays out of
+ * this file and fails if Google's custom definitions lack any of them. So a new
+ * parameter cannot ship invisible: add it here, then register it in GA Admin → Custom
+ * definitions (same name, same scope), then run the config check.
+ */
+export const GA_CUSTOM_DIMENSIONS = [
+  'method', 'plan', 'preset', 'market', 'ticker', 'feature', 'location', 'reason', 'format',
+  'purpose', 'payment_type', 'during_trial', 'form', 'place', 'page', 'label', 'section',
+  'article', 'depth', 'filter', 'step', 'provider', 'example', 'source', 'outcome', 'built_from',
+  'basket', 'sector', 'free', 'free_left', 'reused', 'free_used',
+] as const;
+/** User-scoped (Google "user properties"): see `AnalyticsUser`. */
+export const GA_USER_DIMENSIONS = ['plan_state', 'free_screens_left'] as const;
+export const GA_CUSTOM_METRICS = [
+  'tickers', 'rows', 'attempt', 'results', 'seconds', 'unavailable', 'opened',
+] as const;
+/** Google's own recommended-event parameters: reported without registering. */
+export const GA_BUILT_IN_PARAMS = [
+  'search_term', 'content_type', 'content_id', 'items', 'item_id', 'item_name', 'item_category',
+  'currency', 'value',
+] as const;
+
 /** The events we send ourselves. A closed list, so a typo is a type error. */
 export type AnalyticsEvent =
   | 'login'
@@ -251,7 +278,53 @@ export type AnalyticsEvent =
   //                (gmail, yahoo, outlook, icloud, proton) or 'other' — the
   //                provider's name only, never the address
   | 'start_here'
-  | 'check_email';
+  | 'check_email'
+  // Added 2026-12-05 before the re-engagement email (owner: "access to all data based on
+  // what the user will be doing"). Labels and counts we write — never a ticker list:
+  //   select_basket    a quick basket chip (`basket` = its id: all, sp500, mag7…), or
+  //                    `sector` (with the sector's name, OUR label) / `industry`
+  //   run_screen       now also carries `built_from` (how the selection was built:
+  //                    basket_all, sector, search, csv, rerun — joined with '+'),
+  //                    and for a free screen `free_left` (after this one) and `reused`
+  //   screen_finished  how a screen ENDED: `outcome` complete / empty / cancelled /
+  //                    lapsed, with tickers, results, unavailable, seconds, preset, free
+  //   free_screen      the free-screen moments that are not a run: used_up (the
+  //                    database refused a fourth), start_failed, kept_for_next (a free
+  //                    screen that scored nothing, kept for the next Run)
+  //   view_paywall     on /run now also carries `free_used` (how many free screens)
+  | 'select_basket'
+  | 'screen_finished'
+  | 'free_screen';
+
+/**
+ * Who the reader is, in the only two terms analytics may know: their PLAN STATE (the
+ * sidebar's own label, slugged — no_plan, trial_active, active, cancelling,
+ * payment_due, access_paused, on_hold, cancelled) and how many FREE SCREENS they have
+ * left ('0'–'3', or 'n/a' with a plan). Sent as Google user properties, so every event
+ * can be split by them — "what do free readers with screens left do?" — without a user
+ * id, an email or anything else that names a person.
+ */
+export interface AnalyticsUser {
+  plan_state: string;
+  free_screens_left: string;
+}
+
+let analyticsUser: AnalyticsUser | null = null;
+
+/** The sidebar label as a user-property value: "Trial active" → "trial_active". */
+export function planStateSlug(label: string): string {
+  return label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+}
+
+/** Called by the signed-in shell on each render of a new state; safe before the tag loads. */
+export function setAnalyticsUser(user: AnalyticsUser): void {
+  analyticsUser = user;
+  try {
+    gtag()?.('set', 'user_properties', user);
+  } catch {
+    // Analytics must never break the page.
+  }
+}
 
 /**
  * A form error as a short, safe label for `form_error`: the message WE show (our own
@@ -383,6 +456,8 @@ export function installAnalytics(): boolean {
     page_location: cleanLocation(window.location.href),
     page_referrer: cleanReferrer(document.referrer),
   });
+  // Before `config`, so the tag's own first page view already carries them.
+  if (analyticsUser) w.gtag('set', 'user_properties', analyticsUser);
   // The FIRST page view is the tag's own (it sends one on load whatever `config`
   // says — see `isShareableAddress`). Leaving `send_page_view` at its default means
   // exactly one is sent: measured, `config` plus the tag's own collapse into one

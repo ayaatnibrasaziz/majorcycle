@@ -12,6 +12,7 @@ import {
   mayUseFreeRuns,
 } from '@/lib/freeRuns';
 import { HAVE_SERVICE_ROLE, createThrowawayUser, type ThrowawayUser } from './lib/throwawayUser';
+import { captureEvents } from './lib/captureEvents';
 import { signInAs } from './lib/session';
 
 /**
@@ -93,6 +94,7 @@ test.describe('a free account, end to end', () => {
     page,
   }) => {
     test.setTimeout(420_000);
+    const events = await captureEvents(page);
     await signInAs(page, reader.email, reader.password);
 
     const card = page.getByTestId('start-here');
@@ -120,6 +122,19 @@ test.describe('a free account, end to end', () => {
       .select('id', { count: 'exact', head: true })
       .eq('user_id', reader.id);
     expect(count).toBe(1);
+
+    // What analytics heard (lib/analytics.ts, 2026-12-05): the basket picked, a FREE run
+    // built from it with two left, and how it ended. Counts and labels only.
+    const sent = await events();
+    const one = (name: string) => sent.filter(([n]) => n === name).map(([, p]) => p);
+    expect(one('select_basket')).toContainEqual({ basket: 'mag7' });
+    expect(one('run_screen')).toEqual([
+      { tickers: 7, preset: 'medium', built_from: 'basket_mag7', free: true, free_left: 2, reused: false },
+    ]);
+    const [finished] = one('screen_finished');
+    expect(finished).toMatchObject({ outcome: 'complete', tickers: 7, free: true, preset: 'medium' });
+    expect(finished!['results']).toBeGreaterThan(0);
+    expect(JSON.stringify(sent), 'no ticker list reaches analytics').not.toContain('"AAPL"');
 
     // The results page is open to a reader who has used a free screen.
     await page.goto('/results');
@@ -198,8 +213,12 @@ test.describe('a free account, end to end', () => {
       .update({ started_at: new Date(Date.now() - 2 * FREE_RUN_WINDOW_MINUTES * 60_000).toISOString() })
       .eq('user_id', reader.id);
     expect(ageError).toBeNull();
+    const events = await captureEvents(page);
     await page.goto('/run');
     await expect(page.getByText(`You have used your ${FREE_SCREENER_RUNS} free screens`)).toBeVisible();
+    await expect
+      .poll(async () => (await events()).filter(([n]) => n === 'view_paywall').map(([, p]) => p))
+      .toContainEqual({ feature: 'Run Analysis', location: 'page', reason: 'no_subscription', free_used: 3 });
     const nav = page.getByRole('navigation', { name: 'Product' }).first();
     await expect(nav.getByRole('button', { name: /Run Analysis/ }), 'Run is padlocked again').toBeVisible();
     await expect(nav.getByRole('link', { name: /Results/ }), 'their results stay reachable').toBeVisible();
@@ -220,6 +239,7 @@ test.describe('a free account, end to end', () => {
 
   test('a free screen that produced NOTHING is not counted against the reader', async ({ page }) => {
     test.setTimeout(420_000);
+    const events = await captureEvents(page);
     await signInAs(page, unlucky.email, unlucky.password);
     const count = async () =>
       (
@@ -247,6 +267,16 @@ test.describe('a free account, end to end', () => {
     expect(await count(), 'the retry must not take a second ticket').toBe(1);
     await expect(page.locator('[data-free-runs]')).toHaveAttribute('data-free-runs', '2');
     await expect(page.getByText(/Uses 1 of your 2 free screens/)).toBeVisible();
+
+    // Analytics saw the empty screen, the ticket kept, and the retry REUSING it.
+    const sent = await events();
+    const one = (name: string) => sent.filter(([n]) => n === name).map(([, p]) => p);
+    expect(one('screen_finished').map((p) => p['outcome'])).toEqual(['empty', 'complete']);
+    expect(one('free_screen')).toEqual([{ step: 'kept_for_next' }]);
+    expect(one('run_screen').map((p) => [p['free_left'], p['reused']])).toEqual([
+      [2, false],
+      [2, true],
+    ]);
   });
 
   test('an account on hold for a disputed payment gets no card and no free screens', async ({ page }) => {

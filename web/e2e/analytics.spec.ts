@@ -1,7 +1,13 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import {
+  GA_BUILT_IN_PARAMS,
   GA_CSP,
+  GA_CUSTOM_DIMENSIONS,
+  GA_CUSTOM_METRICS,
+  planStateSlug,
   analyticsEnabledFor,
   cleanLocation,
   cleanReferrer,
@@ -132,4 +138,52 @@ test('nothing is fetched from Google off the live host', async ({ page }) => {
   await expect(page.locator('[data-film]')).toBeVisible();
   expect(await page.evaluate(() => typeof (window as { gtag?: unknown }).gtag)).toBe('undefined');
   expect(google).toEqual([]);
+});
+
+/**
+ * Every key a `track()` call sends must be one Google can REPORT: registered as a custom
+ * dimension or metric (lib/analytics.ts — and `ga_insights.py config` checks Google holds
+ * them), or one of Google's own. Found 2026-12-05: eight parameters added the day before
+ * (`step`, `provider`, `free`…) were reaching Google and appearing in no report.
+ */
+test('every parameter sent to Google is one its reports can show', () => {
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.tsx?$/.test(name)) files.push(p);
+    }
+  };
+  for (const d of ['app', 'components', 'lib']) walk(d);
+  const known = new Set<string>([...GA_CUSTOM_DIMENSIONS, ...GA_CUSTOM_METRICS, ...GA_BUILT_IN_PARAMS]);
+  const sent = new Map<string, string>();
+  for (const f of files) {
+    // Comments stripped, so a sentence documenting a parameter cannot count as sending it.
+    const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    for (const m of src.matchAll(/\btrack\(\s*'[a-z_]+'\s*,\s*\{/g)) {
+      // The object literal, braces balanced.
+      let depth = 0;
+      let end = m.index! + m[0].length - 1;
+      for (; end < src.length; end++) {
+        if (src[end] === '{') depth++;
+        else if (src[end] === '}' && --depth === 0) break;
+      }
+      const body = src.slice(m.index! + m[0].length - 1, end + 1);
+      for (const k of body.matchAll(/([{,]\s*)([a-z_]+)\s*(?=[:,}])/g)) sent.set(k[2]!, f);
+    }
+  }
+  // Control: the scanner must SEE the parameters it exists to check, or it passes on nothing.
+  for (const k of ['outcome', 'built_from', 'free_used', 'step', 'search_term']) {
+    expect(sent.has(k), `scanner found ${k}`).toBe(true);
+  }
+  const unregistered = [...sent].filter(([k]) => !known.has(k)).map(([k, f]) => `${k} (${f})`);
+  expect(unregistered, 'register these in GA Admin, then list them in lib/analytics.ts').toEqual([]);
+});
+
+test('a plan state reaches Google as the sidebar label, slugged', () => {
+  expect(planStateSlug('Trial active')).toBe('trial_active');
+  expect(planStateSlug('No plan')).toBe('no_plan');
+  expect(planStateSlug('Access paused')).toBe('access_paused');
+  expect(planStateSlug('On hold')).toBe('on_hold');
 });
