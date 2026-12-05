@@ -110,11 +110,12 @@ test.describe('Meta pixel (browser)', () => {
     expect(metaEventFor('view_paywall', { feature: 'Overall Rating', source: 'start_here', example: 'overall' })).toEqual({
       name: 'ViewPaywall', custom: true, params: { feature: 'Overall Rating' },
     });
-    expect(metaEventFor('run_screen', { tickers: 50 })).toEqual({ name: 'RunScreen', custom: true, params: {} });
+    expect(metaEventFor('run_screen', { tickers: 50 })).toEqual({ name: 'RunScreen', custom: true, params: { free: 'no' } });
+    expect(metaEventFor('run_screen', { tickers: 50, free: true })).toEqual({ name: 'RunScreen', custom: true, params: { free: 'yes' } });
     // Everything else stays in Google Analytics only.
     for (const e of ['login', 'search', 'filter_results', 'read_article', 'select_content', 'generate_lead',
       'account_deletion_requested', 'refer_friend', 'export_results', 'ui_click', 'view_section', 'form_error',
-      'start_here', 'check_email'] as const) {
+      'start_here', 'check_email', 'select_basket', 'screen_finished', 'free_screen'] as const) {
       expect(metaEventFor(e, {}), e).toBeNull();
     }
   });

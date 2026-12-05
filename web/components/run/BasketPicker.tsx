@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 
+import { track } from '@/lib/analytics';
+
 import {
   buildQuickBaskets,
   industriesBySector,
@@ -25,7 +27,8 @@ export function BasketPicker({
 }: {
   universe: UniverseStock[];
   membership: IndexMembership;
-  onAdd: (tickers: string[]) => void;
+  /** `source` names where the stocks came from, for analytics only (never a ticker list). */
+  onAdd: (tickers: string[], source: string) => void;
 }) {
   const [sector, setSector] = useState('');
   const [industry, setIndustry] = useState('');
@@ -33,19 +36,29 @@ export function BasketPicker({
   const industryGroups = useMemo(() => industriesBySector(universe), [universe]);
   const quickBaskets = useMemo(() => buildQuickBaskets(membership), [membership]);
 
-  const addBasket = (basket: Basket) => onAdd(basket.resolve(universe));
+  const addBasket = (basket: Basket) => {
+    track('select_basket', { basket: basket.id });
+    onAdd(basket.resolve(universe), `basket_${basket.id}`);
+  };
 
   // One-shot "add" menus: after adding, reset back to the placeholder so the
   // control reads as an action (not a sticky filter) and the same sector/industry
   // can be picked again. The `sector`/`industry` state exists only to keep the
   // <select> controlled at the placeholder.
   const addSector = (value: string) => {
-    if (value) onAdd(tickersInSector(universe, value));
+    if (value) {
+      // A sector name is OUR label (from the stored universe), never something typed.
+      track('select_basket', { basket: 'sector', sector: value });
+      onAdd(tickersInSector(universe, value), 'sector');
+    }
     setSector('');
   };
 
   const addIndustry = (value: string) => {
-    if (value) onAdd(tickersInIndustry(universe, value));
+    if (value) {
+      track('select_basket', { basket: 'industry' });
+      onAdd(tickersInIndustry(universe, value), 'industry');
+    }
     setIndustry('');
   };
 

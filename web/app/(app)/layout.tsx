@@ -82,6 +82,7 @@ export default async function AppLayout({
   return (
     <AppShell
       freeOpen={freeOpen}
+      freeLeft={free ? free.left : null}
       userId={viewer.userId}
       email={viewer.email}
       displayName={viewer.displayName}

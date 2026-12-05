@@ -116,7 +116,12 @@ export function RunAnalysis({
   const knownTickers = useMemo(() => new Set(universe.map((s) => s.ticker)), [universe]);
   const retiredTickers = useMemo(() => new Set(retired), [retired]);
 
-  const addTickers = (tickers: string[]) =>
+  // Where the current selection came from (`basket_all`, `sector`, `search`, `csv`,
+  // `rerun`) — sent with `run_screen` so a screen can be read by how it was built.
+  // Labels we write, never the tickers. Emptied with the selection.
+  const sources = useRef<Set<string>>(new Set());
+  const addTickers = (tickers: string[], source: string) => {
+    sources.current.add(source);
     setSelected((prev) => {
       const set = new Set(prev);
       const next = [...prev];
@@ -129,10 +134,14 @@ export function RunAnalysis({
       }
       return next;
     });
+  };
 
   const removeTicker = (ticker: string) =>
     setSelected((prev) => prev.filter((t) => t !== ticker));
-  const clearSelected = () => setSelected([]);
+  const clearSelected = () => {
+    sources.current.clear();
+    setSelected([]);
+  };
 
   const horizonError = validateHorizon(horizon);
   const canRun =
@@ -156,8 +165,9 @@ export function RunAnalysis({
 
   const startRun = async (req: AnalyzeRequest) => {
     setFreeError(null);
+    const source = [...sources.current].sort().join('+').slice(0, 100) || 'none';
     if (!isFree) {
-      track('run_screen', { tickers: req.tickers.length, preset: req.preset });
+      track('run_screen', { tickers: req.tickers.length, preset: req.preset, built_from: source, free: false });
       setHasRun(true);
       void run(req);
       return;
@@ -168,16 +178,26 @@ export function RunAnalysis({
     const ticket = await startFreeRun(req.tickers.length);
     setStarting(false);
     if (ticket === 'used-up') {
+      track('free_screen', { step: 'used_up', tickers: req.tickers.length });
       setFreeLeft(0);
       return;
     }
     if (ticket === 'failed') {
+      track('free_screen', { step: 'start_failed', tickers: req.tickers.length });
       setFreeError('Your free screen could not be started. Nothing was used up — please try again.');
       return;
     }
     // A kept ticket was already counted when it was first issued.
-    if (!ticket.reused) setFreeLeft((n) => Math.max(0, n - 1));
-    track('run_screen', { tickers: req.tickers.length, preset: req.preset, free: true });
+    const leftAfter = ticket.reused ? freeLeft : Math.max(0, freeLeft - 1);
+    if (!ticket.reused) setFreeLeft(leftAfter);
+    track('run_screen', {
+      tickers: req.tickers.length,
+      preset: req.preset,
+      built_from: source,
+      free: true,
+      free_left: leftAfter,
+      reused: ticket.reused,
+    });
     setHasRun(true);
     void run(req, ticket.ticket).then(() => setSpareCheck((n) => n + 1));
     // Re-read the server's view so the sidebar unpadlocks Results (and padlocks Run
@@ -198,6 +218,7 @@ export function RunAnalysis({
           }
         : {}),
     };
+    sources.current = new Set(['rerun']);
     setSelected(lastRun.tickers);
     void startRun(req);
   };
@@ -287,11 +308,15 @@ export function RunAnalysis({
             </div>
             <div>
               <div className="run-sublabel">Search &amp; add</div>
-              <TickerSearchAdd selected={selectedSet} onAdd={(t) => addTickers([t])} />
+              <TickerSearchAdd selected={selectedSet} onAdd={(t) => addTickers([t], 'search')} />
             </div>
             <div>
               <div className="run-sublabel">Import CSV</div>
-              <CsvImport knownTickers={knownTickers} retiredTickers={retiredTickers} onAdd={addTickers} />
+              <CsvImport
+                knownTickers={knownTickers}
+                retiredTickers={retiredTickers}
+                onAdd={(t) => addTickers(t, 'csv')}
+              />
             </div>
             <div className="border-t border-[var(--border)] pt-3.5">
               <SelectedTickers

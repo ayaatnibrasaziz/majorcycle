@@ -15,6 +15,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { AnalysisProvider } from '@/lib/analysis';
+import { planStateSlug, setAnalyticsUser } from '@/lib/analytics';
+import { planStatus } from '@/lib/planStatus';
 import type { PaymentBanner as PaymentBannerState } from '@/lib/entitlement';
 import { SHELL_DESKTOP_MIN_PX } from '@/lib/shell';
 
@@ -46,9 +48,12 @@ export function AppShell({
   billingBlocked = false,
   cancelAtPeriodEnd = false,
   freeOpen = [],
+  freeLeft = null,
   payment = null,
   children,
 }: {
+  /** Free screens left (lib/freeRuns.ts), or null with a plan — for analytics only. */
+  freeLeft?: number | null;
   /** Screener pages open to a free reader through their free screens (Sidebar.tsx). */
   freeOpen?: readonly string[];
   /** Scopes the screener results this browser keeps (lib/analysis.tsx). */
@@ -67,6 +72,16 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
+
+  // Every event from a signed-in page can be split by plan state and free screens left
+  // (lib/analytics.ts, `AnalyticsUser`). The SAME label the sidebar shows (planStatus).
+  const planLabel = planStatus({ status: subscriptionStatus ?? null, billingBlocked, entitled, cancelAtPeriodEnd }).label;
+  useEffect(() => {
+    setAnalyticsUser({
+      plan_state: planStateSlug(planLabel),
+      free_screens_left: freeLeft == null ? 'n/a' : String(freeLeft),
+    });
+  }, [planLabel, freeLeft]);
 
   /**
    * A locked nav row explains itself in a dialog, and there is now more than one place
