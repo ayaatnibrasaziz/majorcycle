@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { pageMetadata } from '@/lib/seo';
 import { jsonLdScript, organizationJsonLd, websiteJsonLd } from '@/lib/jsonld';
 import { JsonLd } from '@/components/JsonLd';
+import { SignedInRedirect } from '@/components/landing/SignedInRedirect';
 import { LANDING, UNIVERSE_COUNT, depth } from '@/lib/landing';
 import { MAG7 } from '@/lib/mag7';
 import { RATING_WEIGHTS, tierFromLabel } from '@/lib/ratings';
@@ -70,6 +71,7 @@ export default function LandingPage() {
     // against the viewport — if the layout's padding ever changes, that goes red
     // rather than the page quietly growing a 20px gutter.
     <div className="lp lp-bleed">
+      <SignedInRedirect />
       {/* Who publishes this site, stated once, on the page Google treats as its
           root. Nothing here describes a security — see lib/jsonld.ts. */}
       <JsonLd json={jsonLdScript([organizationJsonLd(), websiteJsonLd()])} />

@@ -4,7 +4,8 @@ import list from '../lib/tor-exits.json';
 import { TOR_EXIT_COUNT, clientIp, isTorExit } from '../lib/torExits';
 
 /**
- * Tor exits are refused site-wide — lib/torExits.ts says why (the fake sign-ups of
+ * Tor exits are refused on every page that goes through the gatekeeper (all but the
+ * proxy-free reading pages in lib/pagePolicy.ts) — lib/torExits.ts says why (the fake sign-ups of
  * 24–25 Sep 2026 all came over Tor, in a real browser that passed Turnstile).
  *
  * The load-bearing assertion is the CONTROL: an ordinary visitor still gets every
@@ -41,8 +42,11 @@ test.describe('the list and the rule', () => {
 });
 
 test.describe('on the wire', () => {
-  // A prerendered page, a per-request page, the two forms that send email, and an API.
-  for (const path of ['/', '/learn', '/login', '/signup', '/reset-password', '/api/search?q=AAPL']) {
+  // A prerendered page that keeps the gatekeeper, a per-request page, the forms that
+  // send email, and an API. ⚠️ `/` and `/learn` were here until 2026-12-04: they now
+  // skip the gatekeeper for speed (lib/pagePolicy.ts), so they are no longer blocked —
+  // the owner's decision, and e2e/proxy-free.spec.ts asserts that half.
+  for (const path of ['/contact', '/pricing', '/login', '/signup', '/reset-password', '/api/search?q=AAPL']) {
     test(`${path}: a Tor exit gets a 403 and nothing to run`, async ({ request }) => {
       const res = await request.get(path, {
         headers: { 'x-forwarded-for': TOR_IP },
@@ -56,7 +60,7 @@ test.describe('on the wire', () => {
   }
 
   test('CONTROL — an ordinary visitor still gets the pages', async ({ request }) => {
-    for (const path of ['/', '/learn', '/login', '/signup']) {
+    for (const path of ['/contact', '/pricing', '/login', '/signup']) {
       const res = await request.get(path, { headers: { 'x-forwarded-for': ORDINARY_IP } });
       expect(res.status(), path).toBe(200);
       expect(await res.text(), path).not.toContain('not available over Tor');

@@ -3,7 +3,7 @@ import {
   analyticsOptedOut,
   isShareableAddress,
   type AnalyticsEvent,
-} from '@/lib/analytics';
+} from './analytics';
 
 /**
  * Meta Pixel — the browser half of Meta advertising measurement (owner decision,

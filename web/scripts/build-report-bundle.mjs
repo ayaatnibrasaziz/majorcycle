@@ -136,7 +136,9 @@ const sentryStub = {
 const metaPixelStub = {
   name: 'stub-meta-pixel',
   setup(build) {
-    build.onResolve({ filter: /^@\/lib\/metaPixel$/ }, (args) => ({
+    // Both spellings: lib/analytics.ts imports it RELATIVELY since 2026-12-04, because
+    // next.config.ts now reaches it through lib/pagePolicy.ts (see that file).
+    build.onResolve({ filter: /^(@\/lib\/|\.\/)metaPixel$/ }, (args) => ({
       path: args.path,
       namespace: 'meta-pixel-stub',
     }));

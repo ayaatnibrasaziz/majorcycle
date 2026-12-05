@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, Check, AlertCircle, Loader2, CreditCard } from 'lucide-react';
+import { Sparkles, AlertCircle, Loader2, CreditCard } from 'lucide-react';
+import { FeatureTick } from '@/components/FeatureTick';
 
 import {
   Dialog,
@@ -114,7 +115,7 @@ export function StartTrialModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-[480px] p-0 gap-0 max-h-[85vh] overflow-hidden flex flex-col">
         {/* Header — mirrors the Methodology modal's gradient header. */}
-        <div className="flex flex-col gap-0.5 px-6 py-[18px] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB]">
+        <div className="flex flex-col gap-0.5 px-4 sm:px-6 py-[18px] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB]">
           <DialogTitle className="flex items-center gap-2.5 text-[16px]">
             <Sparkles
               className="w-[18px] h-[18px] text-[var(--brand-mid)] flex-shrink-0"
@@ -131,7 +132,7 @@ export function StartTrialModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
           {/* Monthly / annual toggle — segmented control */}
           <div
             role="group"
@@ -205,11 +206,7 @@ export function StartTrialModal({
                 key={f}
                 className="flex items-start gap-2.5 text-[13px] text-[var(--text-secondary)] leading-relaxed"
               >
-                <Check
-                  className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--brand-mid)]"
-                  strokeWidth={2.4}
-                  aria-hidden
-                />
+                <FeatureTick />
                 {f}
               </li>
             ))}
@@ -266,7 +263,7 @@ export function StartTrialModal({
         </div>
 
         {/* Footer — mirrors the Methodology modal's disclaimer footer. */}
-        <div className="border-t border-[var(--border)] bg-[var(--bg-stripe)] px-6 py-3 text-center text-[11px] tracking-[0.1px] text-[var(--text-muted)] leading-relaxed">
+        <div className="border-t border-[var(--border)] bg-[var(--bg-stripe)] px-4 sm:px-6 py-3 text-center text-[11px] tracking-[0.1px] text-[var(--text-muted)] leading-relaxed">
           Prices in {CURRENCY_CODE_LABEL[currency]}. No refunds — cancel any time and your
           plan runs to the end of the paid period. Information only — not financial advice.
         </div>

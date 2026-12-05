@@ -484,6 +484,19 @@ test.describe('the promises in the legal pages match the running code', () => {
     );
   });
 
+  test('the Terms state the free screens the database grants', async ({ page }) => {
+    // The DATABASE enforces the count (`if v_used >= 3` in the migration);
+    // e2e/free-runs.spec.ts ties that to FREE_SCREENER_RUNS, and this ties the Terms to it.
+    const runs = constantFrom('lib/freeRuns.ts', 'FREE_SCREENER_RUNS');
+    const text = await bodyText(page, '/terms');
+    expect(text, `Terms do not state FREE_SCREENER_RUNS = ${runs}`).toContain(
+      `run the screener ${runs} times free of charge`,
+    );
+    expect(text, 'the free-screens sentence is not keyed to the constant').not.toContain(
+      `run the screener ${runs + 1} times free of charge`,
+    );
+  });
+
   test('the Terms state the payment-failure grace the webhook grants', async ({ page }) => {
     const days = dunningGraceDays();
     const text = await bodyText(page, '/terms');

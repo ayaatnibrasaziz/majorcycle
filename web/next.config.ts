@@ -5,12 +5,15 @@
 // major-version bump.
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { PROXY_FREE_SOURCES, pagePolicy } from "./lib/pagePolicy";
 
 // ── Security headers (F0.5 finding F) ───────────────────────────────
 // Vercel already sends HSTS. These four are flat strings that are the same on
 // every response, so they belong here.
 //
-// ⚠️ **The Content-Security-Policy is NOT here — it lives in `proxy.ts`.** It
+// ⚠️ **The Content-Security-Policy is mostly NOT here — it is sent by `proxy.ts`**,
+// except on the proxy-free pages, where `headers()` below sends the same string
+// (both from `lib/pagePolicy.ts`; owner, 2026-12-04, for speed in Asia). It
 // stopped being one string on 2026-08-23: a route rendered per request now carries
 // a per-request nonce and a prerendered one carries `'unsafe-inline'`, and only
 // middleware knows which request it is looking at. `lib/csp.ts` builds both forms
@@ -149,6 +152,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      // The Content-Security-Policy for the pages that skip `proxy.ts` and are served
+      // straight from the CDN (lib/pagePolicy.ts says why). The proxy sends the SAME
+      // string for every other page, built by the same function, and `pnpm check:csp`
+      // reads both off the wire. Without this these pages would have no policy at all.
+      ...PROXY_FREE_SOURCES.map(({ source, example }) => ({
+        source,
+        headers: [{ key: 'Content-Security-Policy', value: pagePolicy(example, null) }],
+      })),
       // The committed fonts (globals.css). Their names carry a version (`-v1`), so a
       // new file gets a new URL and they can be cached forever — as the hashed
       // `/_next/static/media` copies `next/font` served were.

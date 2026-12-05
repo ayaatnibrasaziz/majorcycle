@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { PremiumLockPage } from '@/components/PremiumLockPage';
 import { Results, type ResultsLookup } from '@/components/results/Results';
 import { requirePremiumPage } from '@/lib/entitlement.server';
+import { freeScreenerState } from '@/lib/freeRuns.server';
 import { fetchUniverseIndex } from '@/lib/universe.server';
 
 export const metadata: Metadata = {
@@ -20,8 +21,13 @@ export const dynamic = 'force-dynamic';
 export default async function ResultsPage() {
   // Premium: results are the output of the screener, and the ranked table exposes
   // every rating and score. Gated with /run so the pair can't be reached separately.
+  //
+  // A free account that has used at least one of its free screens may see the results
+  // of those screens (lib/freeRuns.ts). The results live in the reader's own browser;
+  // this page adds names and sectors, never ratings.
   const viewer = await requirePremiumPage();
-  if (!viewer.entitled) {
+  const free = await freeScreenerState(viewer);
+  if (!viewer.entitled && !(free && free.used > 0)) {
     return (
       <PremiumLockPage
         feature="Results"

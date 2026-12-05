@@ -152,6 +152,12 @@ interface SidebarProps {
   billingBlocked?: boolean;
   /** Set to stop at period end: the badge reads "Cancelling", as the Account page does. */
   cancelAtPeriodEnd?: boolean;
+  /**
+   * Screener pages a FREE reader may open anyway (lib/freeRuns.ts): /run while free
+   * screens remain, /results once one has been used. Without this the padlocked row is
+   * a button that opens the upgrade window, so the free screens could not be reached.
+   */
+  freeOpen?: readonly string[];
 }
 
 // The badge reads the SAME function as the Account page's pill (lib/planStatus.ts), so
@@ -173,6 +179,7 @@ export function SidebarBody({
   entitled = false,
   billingBlocked = false,
   cancelAtPeriodEnd = false,
+  freeOpen = [],
   variant = 'rail',
   onLockedClick,
   onNavigate,
@@ -212,7 +219,7 @@ export function SidebarBody({
           <NavLink
             key={item.href}
             item={item}
-            locked={!entitled}
+            locked={!entitled && !freeOpen.includes(item.href)}
             onLockedClick={onLockedClick}
             variant={variant}
             onNavigate={onNavigate}

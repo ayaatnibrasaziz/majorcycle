@@ -303,8 +303,15 @@ test.describe('no signed-in page scrolls sideways — FREE account', () => {
       test.setTimeout(browserName === 'chromium' ? 300_000 : 600_000);
       await signIn(page);
       if (path === '/results') await seedResults(page);
-      const paidOnly = PAID_ONLY.has(path);
+      // ⚠️ /run is NOT the upsell for this account since 2026-12-04: it has never
+      // subscribed and has used none of its three free screens (lib/freeRuns.ts), so it
+      // gets the real screener. Measured as the full page, with its own control below.
+      const freeScreener = path === '/run';
+      const paidOnly = PAID_ONLY.has(path) && !freeScreener;
       await ready(page, path, paidOnly ? MIN_ELEMENTS.upsell : MIN_ELEMENTS.full);
+      if (freeScreener) {
+        await expect(page.locator('[data-free-runs]'), '/run should be the free screener').toBeVisible();
+      }
 
       /* The control for THIS describe: a free session must really be free, or it is
          silently measuring the same thing as the entitled one and the pair proves

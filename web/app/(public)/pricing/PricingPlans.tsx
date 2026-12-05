@@ -4,12 +4,13 @@ import { useState } from 'react';
 
 import { useHydrated } from '@/lib/useHydrated';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { FeatureTick } from '@/components/FeatureTick';
 
 import { Button } from '@/components/ui/button';
 import { AuthCard } from '@/components/AuthCard';
 import type { BillingCurrency } from '@/lib/stripe';
 import { PriceFigure } from '@/components/PriceFigure';
+import { FREE_SCREENER_RUNS } from '@/lib/freeRuns';
 import {
   PREMIUM_UNLOCKS,
   PRICE_TABLE,
@@ -145,11 +146,7 @@ export function PricingPlans({ currency }: { currency: BillingCurrency }) {
               key={f}
               className="flex items-start gap-2.5 text-[13px] text-[var(--text-secondary)] leading-relaxed"
             >
-              <Check
-                className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--brand-mid)]"
-                strokeWidth={2.4}
-                aria-hidden
-              />
+              <FeatureTick />
               {f}
             </li>
           ))}
@@ -179,7 +176,7 @@ export function PricingPlans({ currency }: { currency: BillingCurrency }) {
               create a free account
             </Link>{' '}
             — no card needed — for charts, drawdown cycles and company financials across US,
-            Australian and Canadian equities.
+            Australian and Canadian equities, plus {FREE_SCREENER_RUNS} free screens.
           </p>
 
           <p className="mt-3 text-center text-[12px] text-[var(--text-secondary)]">
