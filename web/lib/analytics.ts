@@ -1,4 +1,4 @@
-import { trackMeta } from '@/lib/metaPixel';
+import { trackMeta } from './metaPixel';
 
 /**
  * Google Analytics 4 — what it may see, and the one place that says so.
@@ -241,7 +241,10 @@ export type AnalyticsEvent =
   // Added 2026-12-04 so the pieces built for the Philippines funnel can be read on
   // their own (owner: "know what the user did with the new elements"). Each carries a
   // `step` from a fixed list we wrote — never anything a reader typed:
-  //   start_here   the Browse "New here?" card: shown / search / example / close /
+  //   run_screen   also carries `free: true` when the screen used a free run
+  //   start_here   the Browse "New here?" card: shown / search / compare (with the
+  //                `ticker` it opened, one of OUR stored tickers) / example / screener
+  //                (with `free_left`, the free screens left — lib/freeRuns.ts) / close /
   //                completed (the eighth stock opened)
   //   check_email  the screen after an email sign-up: shown / open_inbox / resend /
   //                resend_failed / change_address, with `provider` = which inbox button

@@ -60,6 +60,17 @@ export function buildIndexBaskets(membership: IndexMembership): Basket[] {
   ];
 }
 
+// Every company we cover, in one click (owner, 2026-12-04), and the FIRST basket on
+// the list (owner, 2026-12-05). `universe` is already the ACTIVE list (retired
+// companies are left out by fetchUniverseIndex), so this is "everything a run can
+// score", not every row in the table.
+export const ALL_BASKET: Basket = {
+  id: 'all',
+  label: 'All stocks',
+  description: 'Every company we cover, in all three markets',
+  resolve: (universe) => universe.map((s) => s.ticker),
+};
+
 // Top-by-market-cap — a friendly, low-risk default. The universe index is
 // already market-cap-descending, so this is just a slice.
 export const TOP_BASKETS: Basket[] = [
@@ -94,7 +105,7 @@ export const THEME_BASKETS: Basket[] = [
  * because the index baskets depend on membership loaded at request time.
  */
 export function buildQuickBaskets(membership: IndexMembership): Basket[] {
-  return [...buildIndexBaskets(membership), ...TOP_BASKETS, ...THEME_BASKETS];
+  return [ALL_BASKET, ...buildIndexBaskets(membership), ...TOP_BASKETS, ...THEME_BASKETS];
 }
 
 /** Distinct sectors present in the universe, alphabetical. Powers "By sector ▾". */

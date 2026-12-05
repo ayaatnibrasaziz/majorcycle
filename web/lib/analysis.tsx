@@ -22,6 +22,7 @@ import {
 } from 'react';
 
 import { toCamel } from '@/lib/case';
+import { FREE_RUN_HEADER, FREE_RUN_WINDOW_MINUTES, freeRunTicketValid } from '@/lib/freeRuns';
 import { PRESETS } from '@/lib/presets';
 // ⚠️ `createBrowserClient` is imported ON DEMAND at its two call sites below, not
 // here. See the note on `loadSupabase`.
@@ -223,7 +224,11 @@ interface AnalysisContextValue extends AnalysisSnapshot {
   /** Set when this tab was reloaded or closed while a run was still going. */
   interrupted: InterruptedRun | null;
   dismissInterrupted: () => void;
-  run: (req: AnalyzeRequest) => Promise<void>;
+  /**
+   * `freeTicket`: a free account's ticket from `start_free_screener_run` (lib/freeRuns.ts),
+   * sent on every request of this run. Absent for a subscriber.
+   */
+  run: (req: AnalyzeRequest, freeTicket?: string) => Promise<void>;
   cancel: () => void;
   clear: () => void;
   refreshLastRun: () => Promise<void>;
@@ -254,6 +259,7 @@ async function postChunk(
   tickers: string[],
   req: AnalyzeRequest,
   signal: AbortSignal,
+  freeTicket?: string,
 ): Promise<AnalyzeResponse> {
   const body: AnalyzeRequest = {
     tickers,
@@ -268,7 +274,10 @@ async function postChunk(
   };
   const res = await fetch(ANALYZE_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(freeTicket ? { [FREE_RUN_HEADER]: freeTicket } : {}),
+    },
     body: JSON.stringify(body),
     signal,
   });
@@ -326,6 +335,76 @@ async function postChunk(
 async function loadSupabase() {
   const { createBrowserClient } = await import('@/lib/supabase/client');
   return createBrowserClient();
+}
+
+/**
+ * A free screen that produced NOTHING (every request failed, or it was cancelled before
+ * a single result came back) must not cost the reader one of their three. Its ticket is
+ * kept in this tab and the next Run uses it again instead of asking for a new one. Only
+ * a screen with no results is kept, so nothing can be gained by it: the ticket is still
+ * bound to its 20-minute window and to this reader (proxy.ts checks both).
+ */
+export const SPARE_FREE_TICKET_KEY = 'mc:free-ticket-spare-v1';
+
+/** Is there a kept ticket in this tab? A display hint only; `startFreeRun` re-checks. */
+export function hasSpareFreeTicket(): boolean {
+  try {
+    return sessionStorage.getItem(SPARE_FREE_TICKET_KEY) != null;
+  } catch {
+    return false;
+  }
+}
+
+function keepSpareFreeTicket(ticket: string | null): void {
+  try {
+    if (ticket) sessionStorage.setItem(SPARE_FREE_TICKET_KEY, ticket);
+    else sessionStorage.removeItem(SPARE_FREE_TICKET_KEY);
+  } catch {
+    // Non-fatal: at worst a failed free screen counts as used.
+  }
+}
+
+/**
+ * Start one of a free account's three screens (lib/freeRuns.ts). Returns the ticket to
+ * send with the run (`reused` when it is a kept one from a screen that produced
+ * nothing), `'used-up'` when the database refused a fourth, or `'failed'` when it could
+ * not be asked — in which case no run starts, rather than a run that every request of
+ * would refuse.
+ */
+export async function startFreeRun(
+  tickerCount: number,
+): Promise<{ ticket: string; reused: boolean } | 'used-up' | 'failed'> {
+  try {
+    const supabase = await loadSupabase();
+    let spare: string | null = null;
+    try {
+      spare = sessionStorage.getItem(SPARE_FREE_TICKET_KEY);
+    } catch {
+      spare = null;
+    }
+    if (spare) {
+      // Ask the database whether the kept ticket is still THIS reader's and still has
+      // most of its window left (a screen can take minutes). RLS returns only the
+      // reader's own rows, so a ticket left in the tab by another account reads as gone.
+      const { data } = await supabase
+        .from('free_screener_runs')
+        .select('started_at')
+        .eq('id', spare)
+        .maybeSingle();
+      // Valid "half a window from now" = at least half the window still left.
+      if (freeRunTicketValid(data?.started_at, Date.now() + (FREE_RUN_WINDOW_MINUTES / 2) * 60_000)) {
+        return { ticket: spare, reused: true };
+      }
+      keepSpareFreeTicket(null);
+    }
+    const { data, error } = await supabase.rpc('start_free_screener_run', {
+      p_ticker_count: tickerCount,
+    });
+    if (error) return 'failed';
+    return typeof data === 'string' ? { ticket: data, reused: false } : 'used-up';
+  } catch {
+    return 'failed';
+  }
 }
 
 async function writeRun(req: AnalyzeRequest, meta: RunMeta, partial: boolean): Promise<void> {
@@ -619,7 +698,7 @@ export function AnalysisProvider({
   }, [lastRunKey]);
 
   const run = useCallback(
-    async (req: AnalyzeRequest) => {
+    async (req: AnalyzeRequest, freeTicket?: string) => {
       const controller = new AbortController();
       activeRun = controller;
       window.addEventListener('beforeunload', warnBeforeLeaving);
@@ -685,7 +764,7 @@ export function AnalysisProvider({
       const postWithRetry = async (tickers: string[]): Promise<AnalyzeResponse> => {
         for (let attempt = 0; ; attempt++) {
           try {
-            return await postChunk(tickers, req, signal);
+            return await postChunk(tickers, req, signal, freeTicket);
           } catch (e) {
             if (signal.aborted || attempt >= CHUNK_RETRIES) throw e;
             await delay(RETRY_BACKOFF_MS * (attempt + 1), signal);
@@ -832,6 +911,9 @@ export function AnalysisProvider({
       setResults([...allResults]);
       setUnavailable(finalUnavailable);
       persist({ results: allResults, unavailable: finalUnavailable, params: req, runMeta: finalMeta });
+      // A free screen that produced nothing is kept for the next Run (startFreeRun);
+      // one that produced anything has been used, and any older kept ticket with it.
+      if (freeTicket) keepSpareFreeTicket(allResults.length === 0 ? freeTicket : null);
       try {
         sessionStorage.removeItem(RUNNING_KEY);
       } catch {

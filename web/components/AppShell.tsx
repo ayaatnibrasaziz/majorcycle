@@ -45,9 +45,12 @@ export function AppShell({
   entitled = false,
   billingBlocked = false,
   cancelAtPeriodEnd = false,
+  freeOpen = [],
   payment = null,
   children,
 }: {
+  /** Screener pages open to a free reader through their free screens (Sidebar.tsx). */
+  freeOpen?: readonly string[];
   /** Scopes the screener results this browser keeps (lib/analysis.tsx). */
   userId?: string | null;
   email?: string | null;
@@ -97,6 +100,7 @@ export function AppShell({
     entitled,
     billingBlocked,
     cancelAtPeriodEnd,
+    freeOpen,
     onLockedClick: setLockedFeature,
   };
 

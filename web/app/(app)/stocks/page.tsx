@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { StartHereCard } from '@/components/stocks/StartHere';
+import { freeScreenerState } from '@/lib/freeRuns.server';
 import { StockBrowser } from '@/components/stocks/StockBrowser';
 import { getViewerEntitlement } from '@/lib/entitlement.server';
 import { fetchUniverseIndex } from '@/lib/universe.server';
@@ -20,6 +21,9 @@ export const dynamic = 'force-dynamic';
 export default async function StocksBrowsePage() {
   // The viewer read is memoised and already done by the (app) layout: no extra query.
   const [stocks, viewer] = await Promise.all([fetchUniverseIndex(), getViewerEntitlement()]);
+  // Only for the reader who will see the card, so a subscriber pays for no extra read.
+  const showStartHere = !viewer.entitled && !viewer.billingBlocked && !!viewer.userId;
+  const free = showStartHere ? await freeScreenerState(viewer) : null;
 
   return (
     <div>
@@ -27,9 +31,9 @@ export default async function StocksBrowsePage() {
         Search by ticker or company name, or filter by market and sector. Select
         a stock to open its full Major Cycle breakdown.
       </p>
-      {/* Accounts that have never subscribed: a subscriber, or a former one, is not new. */}
-      {!viewer.entitled && viewer.subscriptionStatus === null && viewer.userId && (
-        <StartHereCard userId={viewer.userId} />
+      {/* Every signed-in account without access (owner, 2026-12-05): most are new, and a former subscriber gets the free screens too. Not an account on hold for a disputed payment: "New here?" makes no sense to it, and it has no free screens. */}
+      {showStartHere && viewer.userId && (
+        <StartHereCard userId={viewer.userId} freeRunsLeft={free?.left ?? 0} />
       )}
       <StockBrowser stocks={stocks} />
     </div>

@@ -203,9 +203,16 @@ test.describe('the example in each locked window', () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page);
-    await page.goto('/stocks');
-    for (const [label, kind] of [['Run Analysis', 'run'], ['Results', 'results']] as const) {
-      const { dialog, ex } = await openLock(page, page.locator('aside').getByRole('button', { name: new RegExp(label) }).first(), kind);
+    // The E2E account has its three free screens untouched (lib/freeRuns.ts), so the
+    // sidebar LINKS to Run Analysis; its upgrade window opens from the free-screens
+    // notice on /run instead. Results, with no screen run yet, is still a padlock.
+    const openers = {
+      run: () => page.locator('[data-free-runs]').getByRole('button', { name: /see what.s included/i }),
+      results: () => page.locator('aside').getByRole('button', { name: /Results/ }).first(),
+    };
+    for (const [path, kind] of [['/run', 'run'], ['/stocks', 'results']] as const) {
+      await page.goto(path);
+      const { dialog, ex } = await openLock(page, openers[kind](), kind);
       await expect(ex).toContainText('NVDA');
       await expect(ex.locator('.tier-badge')).toHaveCount(kind === 'run' ? 3 : 5);
       await dialog.getByRole('button', { name: /not now/i }).click();

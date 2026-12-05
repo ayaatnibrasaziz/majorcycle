@@ -2,14 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Lock, Check, Loader2 } from 'lucide-react';
+import { Lock, Loader2 } from 'lucide-react';
 
 import { track } from '@/lib/analytics';
 
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
   DialogFooter,
@@ -24,6 +23,7 @@ import type { AccessDenialReason } from '@/lib/entitlement';
 import { RATING_SUMMARY } from '@/lib/ratingDefinition';
 import { exampleFor } from '@/lib/upgradeExample';
 import { UpgradeExample } from '@/components/UpgradeExample';
+import { FeatureTick } from '@/components/FeatureTick';
 
 /**
  * The one place a locked feature explains itself (F3 Step 10, owner-requested).
@@ -237,20 +237,21 @@ export function UpgradeDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <div className="mb-1 flex items-center gap-2.5">
-              <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-[var(--brand-light)]">
-                <Lock
-                  className="h-[13px] w-[13px] text-[var(--brand-mid)]"
-                  strokeWidth={2.2}
-                />
-              </span>
-              <DialogTitle>
-                {ended ? DISPUTE_ENDED_COPY.title : blocked ? 'Your account is on hold' : copy.title}
-              </DialogTitle>
-            </div>
-            <DialogDescription>
+        {/* One shell for every window that sells or explains (2026-12-04, owner-approved
+            consistency pass): the same width, phone margin, tinted header and footer as the
+            trial window this one opens, and the Methodology window. The body scrolls; the
+            header and the button row never do. */}
+        <DialogContent className="w-[calc(100%-2rem)] max-w-[480px] p-0 gap-0 max-h-[85vh] overflow-hidden flex flex-col">
+          <div className="flex flex-col gap-0.5 px-4 sm:px-6 py-[18px] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB]">
+            <DialogTitle className="flex items-center gap-2.5 text-[16px]">
+              <Lock
+                className="w-[18px] h-[18px] text-[var(--brand-mid)] flex-shrink-0"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              {ended ? DISPUTE_ENDED_COPY.title : blocked ? 'Your account is on hold' : copy.title}
+            </DialogTitle>
+            <DialogDescription className="pl-[28px]">
               {loading
                 ? 'Checking your plan…'
                 : ended
@@ -259,17 +260,17 @@ export function UpgradeDialog({
                     ? 'A payment on this account was disputed with the bank, so access is on hold while that’s resolved.'
                     : copy.what}
             </DialogDescription>
-          </DialogHeader>
+          </div>
 
           {loading ? (
-            <div className="flex items-center justify-center p-5" aria-live="polite">
+            <div className="flex flex-1 items-center justify-center px-4 sm:px-6 py-5" aria-live="polite">
               <Loader2
                 className="h-4 w-4 animate-spin text-[var(--text-muted)]"
                 aria-hidden
               />
             </div>
           ) : blocked ? (
-            <div className="p-5">
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
               <p className="text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
                 {ended
                   ? `${copy.title} is part of the paid analysis. If you’d like to talk about it, contact us and we’ll sort it out with you.`
@@ -281,7 +282,7 @@ export function UpgradeDialog({
               </p>
             </div>
           ) : (
-            <div className="p-5">
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
               {denial && (
                 <div
                   className={`mb-4 rounded-[var(--radius-sm)] border px-3 py-2.5 text-[12.5px] leading-relaxed ${
@@ -301,16 +302,9 @@ export function UpgradeDialog({
                 {UNLOCKS.map((line) => (
                   <li
                     key={line}
-                    className="flex items-start gap-2.5 text-[12.5px] leading-snug text-[var(--text-secondary)]"
+                    className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[var(--text-secondary)]"
                   >
-                    {/* ⚠️ Was `--c-tier-2`, our CONSTRUCTIVE rating green, on a tick in a list of
-                        what a subscription unlocks. A tick is a confirmation, not a verdict on a
-                        stock. `--status-success` holds the identical value today, so nothing moves
-                        on screen — the point is that a rating retuned for a rating reason no longer
-                        repaints the paywall. */}
-                    <span className="mt-[2px] flex h-[15px] w-[15px] flex-shrink-0 items-center justify-center rounded-full bg-[var(--status-success)]">
-                      <Check className="h-[10px] w-[10px] text-white" strokeWidth={3.5} />
-                    </span>
+                    <FeatureTick />
                     {line}
                   </li>
                 ))}
@@ -322,9 +316,9 @@ export function UpgradeDialog({
             </div>
           )}
 
-          {/* Sticky: the example makes this window taller than a small phone, and the
-              one button that matters must stay in reach without scrolling for it. */}
-          <DialogFooter className="sticky bottom-0 z-10 flex-col items-stretch gap-2 bg-[var(--bg-surface)] sm:flex-row sm:items-center sm:justify-end">
+          {/* Outside the scrolling body, so the one button that matters stays in reach
+              on a phone however tall the example makes the window. */}
+          <DialogFooter className="flex-col items-stretch gap-2 bg-[var(--bg-surface)] sm:flex-row sm:items-center sm:justify-end">
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               Not now
             </Button>

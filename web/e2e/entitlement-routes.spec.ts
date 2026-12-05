@@ -350,7 +350,13 @@ test.describe('entitlement enforcement across subscription states', () => {
           new URL(route, page.url()).pathname,
         );
 
-        if (state.entitled) {
+        if (!state.entitled && state.reason !== 'billing_blocked' && route === '/run') {
+          // Every account without access has three free screens (lib/freeRuns.ts) — new,
+          // lapsed or cancelled alike; only a dispute lock takes them away. So /run is the
+          // real screener here, and still ships no score until a run is made.
+          await expect(page.locator('[data-free-runs="3"]'), '/run offers the free screens').toBeVisible();
+          expect(await page.content()).not.toMatch(/\d{1,3}\/100/);
+        } else if (state.entitled) {
           await expect(
             // Inside the lock PANEL: a held account's banner has its own "Contact support".
             page.getByRole('note').getByRole('button', { name: LOCK_CTA }),

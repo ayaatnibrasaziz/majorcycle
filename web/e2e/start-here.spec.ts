@@ -67,22 +67,37 @@ test.describe('the card on Browse', () => {
     await page.reload();
   });
 
-  test('Search puts the cursor in the search box; Show me opens the worked example', async ({ page }) => {
+  test('Search puts the cursor in the search box; step 3 offers the free screener', async ({ page }) => {
+    // The E2E account is free and has never used a free screen, so step 3 is the real
+    // screener (lib/freeRuns.ts). The worked example it falls back to once the free
+    // screens are used is driven by e2e/free-runs.spec.ts on a throwaway account.
     const card = page.getByTestId('start-here');
     await expect(card).toBeVisible({ timeout: 30_000 });
     await card.getByRole('button', { name: /^Search/ }).click();
     await expect(page.locator('#browse-search')).toBeFocused();
 
-    await card.getByRole('button', { name: /^Show me/ }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByTestId('upgrade-example')).toHaveAttribute('data-example', 'overall');
+    const screener = card.getByRole('link', { name: /^Try it free/ });
+    await expect(screener).toHaveAttribute('href', '/run');
+    await expect(card).toContainText('You have 3 free screens.');
+    await screener.click();
+    await expect(page).toHaveURL(/\/run$/);
 
     // What the reader did is readable in Analytics, step by step.
-    await expect.poll(steps).toEqual(['shown', 'search', 'example']);
-    const paywall = (await events()).filter(([n]) => n === 'view_paywall').map(([, p]) => p);
-    expect(paywall).toEqual([
-      { feature: 'Overall Rating', location: 'dialog', source: 'start_here', example: 'overall' },
-    ]);
+    await expect.poll(steps).toEqual(['shown', 'search', 'screener']);
+  });
+
+  test('step 2 opens Apple first, then the stock the reader last opened', async ({ page }) => {
+    const card = page.getByTestId('start-here');
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    // Nothing opened yet: Apple, whose page shows both drawdown figures at the top.
+    await card.getByRole('link', { name: /^Open AAPL/ }).click();
+    await expect(page).toHaveURL(/\/stocks\/us\/AAPL$/);
+    await expect.poll(steps).toEqual(['shown', 'compare']);
+    // Having opened a stock (KO), the link follows the reader rather than staying on Apple.
+    await page.goto('/stocks/us/KO');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+    await page.goto('/stocks');
+    await expect(page.getByTestId('start-here').getByRole('link', { name: /^Open KO/ })).toBeVisible({ timeout: 30_000 });
   });
 
   test('closing it keeps it closed after a reload', async ({ page }) => {

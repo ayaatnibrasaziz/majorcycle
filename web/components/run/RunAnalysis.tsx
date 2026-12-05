@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Play } from 'lucide-react';
 
 import { PremiumLockInlineCta } from '@/components/stocks/PremiumLock';
-import { useAnalysis } from '@/lib/analysis';
+import { hasSpareFreeTicket, startFreeRun, useAnalysis } from '@/lib/analysis';
+import { useHydrated } from '@/lib/useHydrated';
 import { track } from '@/lib/analytics';
+import { FREE_SCREENER_RUNS } from '@/lib/freeRuns';
 import { PRESETS } from '@/lib/presets';
 import type { AnalyzeRequest, IndexMembership } from '@/lib/types';
 import type { UniverseStock } from '@/lib/universe.server';
@@ -55,11 +57,17 @@ export function RunAnalysis({
   universe,
   membership,
   retired,
+  freeRunsLeft: initialFreeLeft = null,
 }: {
   universe: UniverseStock[];
   membership: IndexMembership;
   /** Tickers that have stopped trading — named, and left out, by the CSV import. */
   retired: string[];
+  /**
+   * A FREE account's remaining free screens (lib/freeRuns.ts); null for a subscriber.
+   * Only a display: the database counts them and the proxy enforces them.
+   */
+  freeRunsLeft?: number | null;
 }) {
   const router = useRouter();
   const analysis = useAnalysis();
@@ -81,6 +89,16 @@ export function RunAnalysis({
   const [selected, setSelected] = useState<string[]>([]);
   const [horizon, setHorizon] = useState<HorizonValue>(DEFAULT_HORIZON);
   const [hasRun, setHasRun] = useState(false);
+  const isFree = initialFreeLeft !== null;
+  const [freeLeft, setFreeLeft] = useState(initialFreeLeft ?? 0);
+  const [freeError, setFreeError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  // A kept ticket from a free screen that produced nothing (lib/analysis.tsx): it lets
+  // the reader run again even with none left. Read from sessionStorage only once
+  // hydrated (the server has none), and re-read whenever a run starts or ends.
+  const hydrated = useHydrated();
+  const [, setSpareCheck] = useState(0);
+  const spare = hydrated && isFree && !progress.running && hasSpareFreeTicket();
 
   // When a run begins (from either the Run Analysis button or Re-run), smooth-scroll
   // the live progress into view so the owner sees it working without manually
@@ -117,7 +135,12 @@ export function RunAnalysis({
   const clearSelected = () => setSelected([]);
 
   const horizonError = validateHorizon(horizon);
-  const canRun = selected.length > 0 && horizonError === null && !progress.running;
+  const canRun =
+    selected.length > 0 &&
+    horizonError === null &&
+    !progress.running &&
+    !starting &&
+    (!isFree || freeLeft > 0 || spare);
 
   const buildRequest = (): AnalyzeRequest => ({
     tickers: selected,
@@ -131,10 +154,35 @@ export function RunAnalysis({
       : {}),
   });
 
-  const startRun = (req: AnalyzeRequest) => {
-    track('run_screen', { tickers: req.tickers.length, preset: req.preset });
+  const startRun = async (req: AnalyzeRequest) => {
+    setFreeError(null);
+    if (!isFree) {
+      track('run_screen', { tickers: req.tickers.length, preset: req.preset });
+      setHasRun(true);
+      void run(req);
+      return;
+    }
+    // A free screen: the database hands out the ticket and refuses a fourth.
+    if (freeLeft <= 0 && !spare) return;
+    setStarting(true);
+    const ticket = await startFreeRun(req.tickers.length);
+    setStarting(false);
+    if (ticket === 'used-up') {
+      setFreeLeft(0);
+      return;
+    }
+    if (ticket === 'failed') {
+      setFreeError('Your free screen could not be started. Nothing was used up — please try again.');
+      return;
+    }
+    // A kept ticket was already counted when it was first issued.
+    if (!ticket.reused) setFreeLeft((n) => Math.max(0, n - 1));
+    track('run_screen', { tickers: req.tickers.length, preset: req.preset, free: true });
     setHasRun(true);
-    void run(req);
+    void run(req, ticket.ticket).then(() => setSpareCheck((n) => n + 1));
+    // Re-read the server's view so the sidebar unpadlocks Results (and padlocks Run
+    // after the last one). The run itself lives at module level and is unaffected.
+    router.refresh();
   };
 
   const rerunLast = () => {
@@ -151,7 +199,7 @@ export function RunAnalysis({
         : {}),
     };
     setSelected(lastRun.tickers);
-    startRun(req);
+    void startRun(req);
   };
 
   const finished = !progress.running && runMeta?.finishedAt != null;
@@ -195,6 +243,29 @@ export function RunAnalysis({
           The analysis stopped because this account no longer has an active
           subscription. Anything already scored is still shown below.{' '}
           <PremiumLockInlineCta feature="Run Analysis" />.
+        </div>
+      )}
+
+      {/* A free account's three screens (lib/freeRuns.ts). Says how many are left and
+          what happens after, so the lock that follows is never a surprise. */}
+      {isFree && (
+        <div
+          className="mb-4 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-stripe)] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--text-secondary)]"
+          data-free-runs={freeLeft}
+        >
+          <strong className="text-[var(--text-primary)]">
+            {freeLeft > 0
+              ? `${freeLeft} of ${FREE_SCREENER_RUNS} free screens left.`
+              : `You have used your ${FREE_SCREENER_RUNS} free screens.`}
+          </strong>{' '}
+          {freeLeft > 0
+            ? 'Each Run Analysis uses one, with full ratings and rankings. After that the screener is part of the subscription.'
+            : 'Your results stay on the Results page. To keep screening,'}{' '}
+          <PremiumLockInlineCta
+            feature="Run Analysis"
+            label={freeLeft > 0 ? "See what's included" : 'start your free trial'}
+          />
+          .
         </div>
       )}
 
@@ -242,15 +313,27 @@ export function RunAnalysis({
               Screening {selected.length} stocks — this may take a minute or two.
             </p>
           )}
+          {freeError && (
+            <p role="alert" className="mb-2 text-center text-[12px] text-[var(--status-danger-ink)]">
+              {freeError}
+            </p>
+          )}
           <button
             type="button"
             disabled={!canRun}
-            onClick={() => startRun(buildRequest())}
+            onClick={() => void startRun(buildRequest())}
             className="btn-run"
           >
             <Play className="h-4 w-4" />
             {selected.length > 0 ? `Run Analysis · ${selected.length}` : 'Run Analysis'}
           </button>
+          {isFree && (spare || freeLeft > 0) && (
+            <p className="mt-2 text-center text-[12px] text-[var(--text-muted)]">
+              {spare
+                ? 'Your last free screen did not finish, so this run does not use another.'
+                : `Uses 1 of your ${freeLeft} free ${freeLeft === 1 ? 'screen' : 'screens'}.`}
+            </p>
+          )}
         </div>
 
         {/* Scroll target: a run start brings the live progress (rendered here) into view. */}

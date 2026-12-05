@@ -68,7 +68,7 @@ export function MethodologyModal({ open, onOpenChange }: MethodologyModalProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-[680px] p-0 gap-0 max-h-[85vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex flex-col gap-0.5 px-6 py-[18px] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB]">
+        <div className="flex flex-col gap-0.5 px-4 sm:px-6 py-[18px] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB]">
           <DialogTitle className="flex items-center gap-2.5 text-[16px]">
             <ShieldCheck
               className="w-[18px] h-[18px] text-[var(--brand-mid)] flex-shrink-0"
@@ -83,7 +83,7 @@ export function MethodologyModal({ open, onOpenChange }: MethodologyModalProps) 
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 text-[13px] leading-[1.65] text-[var(--text-secondary)]">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 text-[13px] leading-[1.65] text-[var(--text-secondary)]">
           <SectionHeading>Overall Rating (0–100)</SectionHeading>
           <p className="mb-2.5">
             A composite score that blends three pillars of the analysis into a

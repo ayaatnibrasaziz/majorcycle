@@ -147,8 +147,9 @@ test.describe('errors and confirmations use the status palette, never the rating
         what: 'the Request / Results "Not supported" pill' },
       { file: join('components', 'account', 'DeleteAccountCard.tsx'), must: 'bg-[var(--status-danger-tint)]',
         mustNot: 'bg-[var(--tint-tier-5)]', what: 'the delete-account confirmation panel' },
-      { file: join('components', 'UpgradeDialog.tsx'), must: 'bg-[var(--status-success)]',
-        mustNot: 'bg-[var(--c-tier-2)]', what: "the upgrade dialog's unlock ticks" },
+      // 2026-12-04: one shared tick for every "what you get" list (owner: green).
+      { file: join('components', 'FeatureTick.tsx'), must: 'bg-[var(--status-success)]',
+        mustNot: 'var(--c-tier-2)', what: "the unlock ticks (sign-up, pricing, both paywall windows)" },
     ];
     for (const c of cases) {
       const src = readFileSync(c.file, 'utf8');

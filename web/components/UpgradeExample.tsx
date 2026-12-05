@@ -244,12 +244,13 @@ function VerdictExample() {
  * ⚠️ Drawn at a FIXED size, never scaled to the width. The labels are HTML beside an
  * SVG (CLAUDE.md: a chart label is never `<text>` inside a scaled `<svg>`, where it
  * would shrink with the chart), and a fixed box means the words keep their size and
- * their place at every width. The box is 250px wide; the narrowest place it is ever
- * drawn is the example on a 320px phone, which leaves it 259px — measured, and
+ * their place at every width. The box is 228px wide; the narrowest place it is ever
+ * drawn is the example on a 320px phone, which leaves it about 230px since the window
+ * gained its phone margin (2026-12-04) — measured, and
  * asserted by e2e/upgrade-example.spec.ts, which also checks no label leaves the
  * example or touches another.
  */
-const RADAR = { w: 250, h: 134, cx: 125, cy: 76, r: 42 } as const;
+const RADAR = { w: 228, h: 134, cx: 108, cy: 76, r: 42 } as const;
 
 function PillarRadar() {
   const n = EXAMPLE_STOCK.pillars.length;

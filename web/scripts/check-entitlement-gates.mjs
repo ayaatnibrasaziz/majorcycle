@@ -217,7 +217,18 @@ const PREMIUM_KEYS = [
     // public /pricing page, which threw a signed-in reader out of the app). It now just
     // REPORTS, so a page that calls it and ignores `entitled` renders the premium thing
     // to everyone. The early return is the enforcement.
-    if (!/if \(!viewer\.entitled\)/.test(src) || !/PremiumLockPage/.test(src)) {
+    // ⚠️ `if (!viewer.entitled && …)` is allowed ONLY for the free-screener exception
+    // (2026-12-04, lib/freeRuns.ts): the second condition must come from
+    // freeScreenerState(), whose count the database owns, and nothing else.
+    const plain = /if \(!viewer\.entitled\)/.test(src);
+    // `free.running` (2026-12-05): /run stays the screener while the newest free screen
+    // is inside its window, so the LAST one is not swapped for the lock mid-run. Still
+    // read only from freeScreenerState(), still the database's own timestamp.
+    const freeRuns =
+      (/if \(!viewer\.entitled && !\(free && free\.(left|used) > 0\)\)/.test(src) ||
+        /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\)\)/.test(src)) &&
+      /const free = await freeScreenerState\(viewer\)/.test(src);
+    if (!(plain || freeRuns) || !/PremiumLockPage/.test(src)) {
       fail(
         `${parts.join('/')} does not return <PremiumLockPage> when unentitled`,
         'requirePremiumPage() reports entitlement rather than redirecting on it, so\n' +

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { paymentBanner, shouldShowOnboarding } from '@/lib/entitlement';
+import { freeScreenerState } from '@/lib/freeRuns.server';
 import { getViewerEntitlement } from '@/lib/entitlement.server';
 import { AppShell } from '@/components/AppShell';
 import { OnboardingModal } from '@/components/OnboardingModal';
@@ -70,8 +71,17 @@ export default async function AppLayout({
     );
   }
 
+  // Free screens (lib/freeRuns.ts): which screener pages the sidebar may link to rather
+  // than padlock. One count read, and only for a reader who is not entitled.
+  const free = await freeScreenerState(viewer);
+  const freeOpen = [
+    ...(free && free.left > 0 ? ['/run'] : []),
+    ...(free && free.used > 0 ? ['/results'] : []),
+  ];
+
   return (
     <AppShell
+      freeOpen={freeOpen}
       userId={viewer.userId}
       email={viewer.email}
       displayName={viewer.displayName}

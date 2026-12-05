@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
 import { LegalDoc } from '@/components/LegalDoc';
+import { FREE_SCREENER_RUNS } from '@/lib/freeRuns';
 
 export const metadata: Metadata = pageMetadata({
   path: '/terms',
@@ -15,7 +16,7 @@ export default function TermsPage() {
   return (
     <LegalDoc
       title="Terms of Service"
-      updated="25 September 2026"
+      updated="5 December 2026"
       intro={
         <p>
           These terms govern your use of MajorCycle (the &ldquo;Service&rdquo;). By
@@ -59,8 +60,9 @@ export default function TermsPage() {
               A free account requires no payment method and gives you the price chart,
               the drawdown cycle overlay, and company fundamentals. Our own analysis —
               the Overall Rating, Health Score, the Verdict and scorecard, downloadable
-              reports, and the screener — requires a subscription. Free accounts may
-              open up to 25 new stocks per day. We may change these limits, and will
+              reports, and the screener — requires a subscription, except that each
+              account may run the screener {FREE_SCREENER_RUNS} times free of charge.
+              Free accounts may open up to 25 new stocks per day. We may change these limits, and will
               not reduce them without notice.
             </p>
           ),

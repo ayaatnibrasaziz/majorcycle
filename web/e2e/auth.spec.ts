@@ -387,7 +387,9 @@ test.describe('authenticated flows', () => {
     // and pressed Back was told their account was still going away. Found on the live
     // site during the Layer F audit (F-A4-c) — reading the code had not caught it,
     // because the bug was a guard that wasn't there.
-    for (const route of ['/login', '/signup', '/deletion-requested']) {
+    // `/` is in the list although the gatekeeper no longer sees it: its redirect now
+    // runs on the page itself (SignedInRedirect), and it must still land here.
+    for (const route of ['/', '/login', '/signup', '/deletion-requested']) {
       await page.goto(route);
       await expect(page, `${route} must not render to a signed-in reader`).toHaveURL(
         /\/stocks/

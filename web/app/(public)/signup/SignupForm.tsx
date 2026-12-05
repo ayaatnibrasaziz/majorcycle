@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, Mail, Check, Sparkles, ExternalLink, UserCheck } from 'lucide-react';
+import { AlertCircle, Mail, Sparkles, ExternalLink, UserCheck } from 'lucide-react';
+import { FeatureTick } from '@/components/FeatureTick';
 import { AuthCard } from '@/components/AuthCard';
 import { AuthDivider } from '@/components/AuthDivider';
 import { GoogleSignIn } from '@/components/GoogleSignIn';
@@ -342,9 +343,7 @@ export function SignupForm() {
         <ul className="flex flex-col gap-2">
           {freeFeatures.map((line) => (
             <li key={line} className="flex items-start gap-2.5 text-[12.5px] text-[var(--text-secondary)] leading-snug">
-              <span className="mt-[2px] w-[15px] h-[15px] rounded-full bg-[var(--status-success)] flex items-center justify-center flex-shrink-0">
-                <Check className="w-[10px] h-[10px] text-white" strokeWidth={3.5} />
-              </span>
+              <FeatureTick />
               {line}
             </li>
           ))}

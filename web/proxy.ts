@@ -2,17 +2,15 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { DELETION_NOTICE_COOKIE, DELETION_NOTICE_PATH } from '@/lib/account';
 import { PW_RECOVERY_COOKIE, PW_RECOVERY_ALLOWED_PATHS } from '@/lib/authRecovery';
-import { GA_CSP, UTM_KEYS } from '@/lib/analytics';
-import { META_CSP, META_PIXEL_ID, metaPixelIdValid } from '@/lib/metaPixel';
-import { contentSecurityPolicy, createNonce, usesNonce } from '@/lib/csp';
-import { PREFERRED_SOURCE, usesPreferredSource } from '@/lib/preferredSource';
-import { turnstileCspOrigin } from '@/lib/turnstile';
+import { UTM_KEYS } from '@/lib/analytics';
+import { createNonce, usesNonce } from '@/lib/csp';
+import { pagePolicy } from '@/lib/pagePolicy';
 import { accessDenialReason, hasAccess } from '@/lib/entitlement';
 import { INTERNAL_HEADER, hasInternalSecret } from '@/lib/internalAuth';
 import { PUBLIC_ENDPOINTS, PUBLIC_PAGES } from '@/lib/seo';
 import { POST_AUTH_HOME, returnPath, safeNextPath } from '@/lib/url';
-import { SITE_ORIGIN } from '@/lib/url';
 import { clientIp, isTorExit } from '@/lib/torExits';
+import { FREE_RUN_HEADER, freeRunTicketValid, looksLikeTicket } from '@/lib/freeRuns';
 
 /** What a Tor exit is told. Plain text: nothing on it can load a script. */
 const TOR_REFUSAL =
@@ -55,7 +53,11 @@ const PREMIUM_API_PATHS = ['/api/analyze', '/api/analyze-dev'];
  * caller is redirected to /stocks. See the guard near the end of `proxy` for why this
  * is a list rather than a condition per page.
  */
-const SIGNED_OUT_ONLY_PATHS = ['/', '/login', '/signup', '/deletion-requested'];
+//
+// ⚠️ `/` USED to be here. It is a proxy-free page now (lib/pagePolicy.ts), so this
+// function never sees it, and listing it would read as a rule that is not enforced.
+// Its redirect is `SignedInRedirect` on the page itself.
+const SIGNED_OUT_ONLY_PATHS = ['/login', '/signup', '/deletion-requested'];
 
 /**
  * Everything reachable without a session: the public PAGES plus the machine
@@ -81,15 +83,6 @@ const PUBLIC_PATHS = [
   ...PUBLIC_ENDPOINTS,
 ];
 
-/** GA's origins, plus Meta's when the pixel is configured (one merge, built once). */
-const ANALYTICS_CSP = metaPixelIdValid(META_PIXEL_ID)
-  ? {
-      script: [...GA_CSP.script, ...META_CSP.script],
-      connect: [...GA_CSP.connect, ...META_CSP.connect],
-      img: [...GA_CSP.img, ...META_CSP.img],
-    }
-  : GA_CSP;
-
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
@@ -106,26 +99,9 @@ export async function proxy(request: NextRequest) {
   // times by exactly that (11a). Hence `send()`, which every `return` goes
   // through, and `check:csp`, which reads them off the wire.
   const nonce = usesNonce(pathname) ? createNonce() : null;
-  const policy = contentSecurityPolicy({
-    nonce,
-    dev: process.env.NODE_ENV !== 'production',
-    supabaseUrl: process.env['NEXT_PUBLIC_SUPABASE_URL'],
-    siteOrigin: SITE_ORIGIN,
-    // Undefined until the owner configures error monitoring, and then the policy
-    // widens by exactly one derived origin. Off ⇒ nothing is added (lib/csp.ts).
-    sentryDsn: process.env['NEXT_PUBLIC_SENTRY_DSN'],
-    // `null` unless this is an /articles page AND the button is switched on, so
-    // a disabled feature widens nothing anywhere (lib/preferredSource.ts).
-    preferredSourceOrigin: usesPreferredSource(pathname) ? PREFERRED_SOURCE.origin : null,
-    // On EVERY page while the site key is set, because a click on a link keeps
-    // the policy of the page the reader started on (lib/turnstile.ts says why).
-    turnstileOrigin: turnstileCspOrigin(),
-    // Google Analytics' documented origins, on every page for the same reason.
-    // The tag itself only loads on the live host (lib/analytics.ts). The Meta pixel's
-    // origins join them only while a pixel id is configured, so with none set the
-    // policy is byte-identical to before (lib/metaPixel.ts).
-    analytics: ANALYTICS_CSP,
-  });
+  // Built in lib/pagePolicy.ts, which next.config.ts also calls for the pages that
+  // skip this function altogether (PROXY_FREE_SOURCES): one string, two senders.
+  const policy = pagePolicy(pathname, nonce);
 
   // The nonce reaches the renderer on the REQUEST, not the response: Next parses
   // an incoming `Content-Security-Policy` for a `'nonce-…'` source and stamps it
@@ -295,8 +271,8 @@ export async function proxy(request: NextRequest) {
   }
 
   // ── Premium API gate ────────────────────────────────────────────────────────
-  // The screener has no free form, so /api/analyze is refused outright for an
-  // unentitled caller. This is where the check must live: analyze.py is a Vercel
+  // The screener is paid, so /api/analyze is refused for an unentitled caller —
+  // except inside one of their three free screens (the ticket check below). This is where the check must live: analyze.py is a Vercel
   // Python function with no way to read a Supabase session cookie, so the proxy —
   // which has already verified the JWT locally — is the session authority.
   //
@@ -329,7 +305,31 @@ export async function proxy(request: NextRequest) {
       ));
     }
 
-    if (!hasAccess(profile)) {
+    // A FREE screen (owner, 2026-12-04; lib/freeRuns.ts): an unentitled reader passes
+    // only with a ticket — a `free_screener_runs` row of THEIR OWN, started inside the
+    // window. The database alone creates tickets and refuses a fourth, so nothing the
+    // browser sends can mint one. Read under the reader's session, so RLS scopes it to
+    // their rows; the `user_id` filter says the same thing out loud. For every account
+    // without access (mayUseFreeRuns in lib/freeRuns.ts); never for a
+    // disputed account (a dispute lock overrides everything) or an unreadable profile.
+    let freeTicket = false;
+    const ticket = request.headers.get(FREE_RUN_HEADER);
+    if (
+      profile &&
+      !hasAccess(profile) &&
+      profile.billing_blocked !== true &&
+      looksLikeTicket(ticket)
+    ) {
+      const { data: run } = await supabase
+        .from('free_screener_runs')
+        .select('started_at')
+        .eq('id', ticket)
+        .eq('user_id', userId)
+        .maybeSingle();
+      freeTicket = freeRunTicketValid(run?.started_at);
+    }
+
+    if (!hasAccess(profile) && !freeTicket) {
       return send(NextResponse.json(
         { error: 'Payment Required', reason: accessDenialReason(profile) },
         { status: 402, headers: NO_STORE },
@@ -392,6 +392,12 @@ export const config = {
     // `tag-boot.js` (lib/tagBoot.ts) for the same reason, and by NAME, not `.js`: an ad
     // visitor is signed out, and a bounce to /login would mean the tags never start.
     // Other .js under /public (the paid report bundle) stays behind the proxy.
-    '/((?!_next/static|_next/image|favicon.ico|tag-boot\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2|mp4|webm)$).*)',
+    //
+    // ⚠️ The PROXY-FREE pages (lib/pagePolicy.ts, PROXY_FREE_SOURCES) are excluded too,
+    // so they are served straight from the CDN near the reader instead of making a round
+    // trip to this function in Virginia first. `/` is excluded by the `.+` at the end
+    // (at least one character), the rest by name. This must be a literal, so it cannot
+    // import that list: e2e/proxy-free.spec.ts tests the two against each other.
+    '/((?!_next/static|_next/image|favicon.ico|tag-boot\\.js$|learn(?:/|$)|articles(?:/|$)|terms/?$|privacy/?$|disclaimer/?$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2|mp4|webm)$).+)',
   ],
 };
