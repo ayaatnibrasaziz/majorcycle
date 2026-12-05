@@ -6,6 +6,7 @@ import { ShieldCheck, Download, Loader2, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MethodologyModal } from '@/components/stocks/MethodologyModal';
 import { UpgradeDialog } from '@/components/UpgradeDialog';
+import { warmReportExample } from '@/components/UpgradeExample';
 import {
   downloadInteractiveReport,
   prefetchReportBundle,
@@ -77,26 +78,34 @@ export function StockSubnav({
    *
    * Hovering the button still warms it immediately (`warmReportData`), so a
    * customer who goes straight for Download does not wait on the idle callback.
+   *
+   * A free account warms something else at the same idle moment: the 31 KB example
+   * picture its locked window shows, which otherwise arrived after the window opened
+   * (owner, 2026-12-05). Never the 1.3 MB bundle — condition 1 still holds.
    */
   useEffect(() => {
-    if (!entitled) return;
+    const warm = entitled ? prefetchReportBundle : warmReportExample;
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(() => prefetchReportBundle(), { timeout: 5_000 });
+      const id = w.requestIdleCallback(() => warm(), { timeout: 5_000 });
       return () => w.cancelIdleCallback?.(id);
     }
-    const t = setTimeout(prefetchReportBundle, 2_000);
+    const t = setTimeout(warm, 2_000);
     return () => clearTimeout(t);
   }, [entitled]);
 
   // Start fetching this stock's report data the moment the user hovers/focuses the
   // button, so the file is usually ready by the time they click.
   function warmReportData() {
-    // Nothing to warm without access — the route would only answer 402.
-    if (!entitled) return;
+    // Without access the button opens the locked window, whose example picture is the
+    // only thing worth fetching early (owner, 2026-12-05: it appeared late).
+    if (!entitled) {
+      warmReportExample();
+      return;
+    }
     // The bundle too: hover is a strong signal, and the idle warm above may not
     // have fired yet on a slow machine.
     prefetchReportBundle();

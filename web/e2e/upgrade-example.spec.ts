@@ -19,6 +19,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { RATING_WEIGHTS, tierFromLabel, tierFromScore } from '@/lib/ratings';
 import {
   EXAMPLE_FOR,
+  EXAMPLE_REPORT_IMAGE,
   EXAMPLE_SCREEN,
   EXAMPLE_SCREEN_INPUT,
   EXAMPLE_STOCK,
@@ -174,6 +175,28 @@ test.describe('the example in each locked window', () => {
     const paywall = (await events()).filter(([n]) => n === 'view_paywall').map(([, p]) => p);
     expect(paywall.map((p) => p['example'])).toEqual(locks.map(([, k]) => k));
     expect(new Set(paywall.map((p) => p['source']))).toEqual(new Set(['lock']));
+  });
+
+  test('the report example picture is fetched BEFORE its window opens (owner, 2026-12-05)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signIn(page);
+    let fetchedAt = 0;
+    page.on('requestfinished', (r) => {
+      if (r.url().includes(EXAMPLE_REPORT_IMAGE.src) && !fetchedAt) fetchedAt = Date.now();
+    });
+    await page.goto('/stocks/us/AAPL');
+    const button = page.locator('button[title="The downloadable report is included with a subscription"]');
+    await button.hover();
+    // Warmed by the idle callback or the hover — either way, before any click.
+    await expect.poll(() => fetchedAt, { timeout: 15_000 }).toBeGreaterThan(0);
+    const clickedAt = Date.now();
+    expect(fetchedAt).toBeLessThan(clickedAt);
+    const { ex } = await openLock(page, button, 'report');
+    // And it is drawn from that copy: decoded, at its real size, with no second wait.
+    const img = ex.locator('img');
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(
+      EXAMPLE_REPORT_IMAGE.width,
+    );
   });
 
   test('Overall shows whole numbers, and the Verdict its primary risk and three levels', async ({ page }) => {
