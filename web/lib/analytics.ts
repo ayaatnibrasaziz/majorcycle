@@ -231,7 +231,7 @@ export const GA_CUSTOM_METRICS = [
 /** Google's own recommended-event parameters: reported without registering. */
 export const GA_BUILT_IN_PARAMS = [
   'search_term', 'content_type', 'content_id', 'items', 'item_id', 'item_name', 'item_category',
-  'currency', 'value',
+  'currency', 'value', 'price', 'quantity',
 ] as const;
 
 /** The events we send ourselves. A closed list, so a typo is a type error. */
