@@ -1,5 +1,6 @@
 import { PublicFooter } from '@/components/PublicFooter';
 import { PublicHeader } from '@/components/PublicHeader';
+import { SignedInHomeLinks } from '@/components/SignedInHomeLinks';
 
 // Origin of the Supabase project, derived from the public URL — used to warm the
 // TLS connection before the auth token exchange fires (see preconnect below).
@@ -47,6 +48,9 @@ export default function PublicLayout({
           "Markets · Live" pill it replaced was decoration on a page whose job is
           to explain the product to a stranger and offer them a way in. */}
       <PublicHeader />
+      {/* A signed-in reader's "Home" / "How it works" clicks go straight to Browse,
+          so the landing is never drawn on the way (components/SignedInHomeLinks). */}
+      <SignedInHomeLinks />
 
       {/* Content area. The width lives with the PAGE, via <PageFrame> — this
           used to be a hard-coded max-w-[440px], which put long-form prose down
