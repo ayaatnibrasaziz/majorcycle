@@ -207,13 +207,23 @@ test.describe('billing as the customer sees it', () => {
     expect(said(await text(page), /won.t be charged/gi), 'trial start: "won\'t be charged" once').toBe(1);
     await page.context().clearCookies();
 
-    for (const state of ['lapsed', 'disputed', 'canceled', 'disputeLost', 'free']) {
+    // Every account without access has three free screens (lib/freeRuns.ts), so /run is
+    // the SCREENER for lapsed, cancelled and free accounts — no lock panel to repeat
+    // anything — and the banner must still not be said twice above it.
+    for (const state of ['lapsed', 'canceled', 'free']) {
+      await as(page, state);
+      await page.goto('/run');
+      await expect(page.locator('[data-free-runs="3"]')).toBeVisible({ timeout: 30_000 });
+      expect(said(await visible(), SORT), `${state}: "we'll sort it out" at most once`).toBeLessThanOrEqual(1);
+      await page.context().clearCookies();
+    }
+
+    for (const state of ['disputed', 'disputeLost']) {
       await as(page, state);
       await page.goto('/run');
       await expect(page.locator('main [role="note"]')).toBeVisible({ timeout: 30_000 });
       const t = await visible();
-      // Exactly once — which is also the CONTROL that it is said at all, including for
-      // `free`, where only the panel's closing line says it.
+      // Exactly once — which is also the CONTROL that it is said at all.
       expect(said(t, FREE), `${state}: "browsing stays free" said once`).toBe(1);
       expect(said(t, SORT), `${state}: "we'll sort it out" at most once`).toBeLessThanOrEqual(1);
       await page.context().clearCookies();
