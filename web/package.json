@@ -65,7 +65,7 @@
     "esbuild": "^0.28.1",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
-    "lighthouse": "^13.4.1",
+    "lighthouse": "^13.7.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

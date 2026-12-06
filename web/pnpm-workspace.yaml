@@ -28,3 +28,16 @@ allowBuilds:
 # 2026-10-12 by the .xlsx export tests.
 overrides:
   uuid: 11.1.1
+  # 2026-12-06, owner: fix the six open Dependabot alerts. Every one is in a tool
+  # that runs only when the site is built, linted or tested (ESLint, Sentry's
+  # build plugin, webpack's minifier); none of it ships to a reader. Each pin is
+  # the first fixed release on the same line the dependent asks for, except glob
+  # and minimatch, whose fixes exist only in the next major: verified by
+  # `pnpm gates` and a production build.
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.2         # GHSA-ghv9-86vm-4v8m (critical, Windows batch-file injection)
+  'terser@>=5.0.0 <5.51.3': ^5.51.3           # GHSA-6jpm-p5cq-9q44
+  'glob@<14.0.7': ^14.0.7                      # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g
+  'minimatch@>=7.0.0 <11.0.8': ^11.0.10       # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4
+  'zod@<4.6.6': ^4.6.6                         # GHSA-mrhx-c7xc-m3w5 (ESLint's react-hooks plugin, Lighthouse)
+  'ws@>=7.0.0 <7.5.14': ^7.5.14                # GHSA-37g9-w4hg-h9qr (Lighthouse)
+  'ws@>=8.0.0 <8.23.0': ^8.23.0                # GHSA-37g9-w4hg-h9qr
