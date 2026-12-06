@@ -11303,6 +11303,3074 @@ export const ARTICLE_BODIES: Record<ArticleSlug, () => React.ReactNode> = {
       </p>
     </>
   ),
+  'salesforce-q3-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Salesforce, which sells software that companies use to manage their sales, customer
+        service and marketing, reported its results for the three months to 31 October 2026, the
+        third quarter of its financial year, after the market closed on 2 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $11,630 million, up 13% from $10,259 million a year earlier,
+          and above analysts’ forecasts.
+        </li>
+        <li>
+          <strong>Without Informatica:</strong> a year earlier Salesforce did not yet own
+          Informatica, a data company it bought in November 2025, which added $470 million.
+          Leaving that out, revenue rose 8.8%, faster than the 6.4% of the quarter before.
+        </li>
+        <li>
+          <strong>Profit:</strong> net income fell 2%, to $2,034 million, while earnings per
+          share rose 13%, because Salesforce has 14% fewer shares after a $25 billion buyback
+          paid for with borrowed money.
+        </li>
+        <li>
+          <strong>The forecast:</strong> revenue of $12.14 billion to $12.29 billion for the
+          quarter to January, up 8% to 10%, below what analysts expected. It also expects its
+          signed contracts for the next 12 months to grow about 9%, down from 14%.
+        </li>
+        <li>
+          <strong>The shares:</strong> down 4.9% on 3 December, to $182.88, while the S&P 500
+          rose 0.1%.
+        </li>
+      </ul>
+      <p>
+        All figures are in US dollars.
+      </p>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$11,630M', c2: '$10,259M', c3: '+13%' } },
+          { cells: { c0: 'Operating income', c1: '$2,657M', c2: '$2,188M', c3: '+21%' } },
+          { cells: { c0: 'Operating margin', c1: '22.8%', c2: '21.3%', c3: '+1.5 points' } },
+          { cells: { c0: 'Net income', c1: '$2,034M', c2: '$2,086M', c3: '−2%' } },
+          { cells: { c0: 'Earnings per share', c1: '$2.47', c2: '$2.19', c3: '+13%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$4.14', c2: '$3.25', c3: '+27%' } },
+        ]}
+      />
+      <p>
+        Adjusted earnings per share is Salesforce’s own measure. It leaves out the cost of the
+        shares it pays its staff in, $1.21 a share this quarter, and an accounting charge for
+        the companies it has bought, $0.56 a share, among other items.
+      </p>
+      <p>
+        Subscription and support revenue, the fees customers pay for its software, rose 14% to
+        $11,100 million and was 95% of the total.
+      </p>
+
+      <h2>How much of the growth was bought</h2>
+      <p>
+        Salesforce bought Informatica, which helps companies organise and move their data, in
+        November 2025. It was not part of Salesforce a year earlier, so this quarter’s 13%
+        compares a larger company with a smaller one. Salesforce says Informatica added $470
+        million of revenue in the quarter.
+      </p>
+      <p>
+        Leaving that out, revenue rose 8.8%. Done the same way, the quarter before grew 6.4%:
+        $11,345 million less Informatica’s $456 million, against $10,236 million. That is the
+        speed-up Salesforce had promised. “The reacceleration in organic growth that we have
+        committed to is here,” its finance chief, Robin Washington, said on the call. The 8.8%
+        still includes two smaller companies Salesforce bought in September 2026: Fin, a maker
+        of AI agents for customer service, for $3.4 billion, and Contentful, which helps
+        companies manage the content on their websites and apps, for $1.5 billion. Salesforce
+        does not give their revenue separately, and its quarterly report calls Fin’s results
+        “not material”.
+      </p>
+      <p>
+        By business, the larger part, its applications such as its sales and service software,
+        grew 9% at constant exchange rates. The rest, its data, platform and other services,
+        which now includes Informatica, grew 26%.
+      </p>
+
+      <h2>Why earnings per share rose while profit fell</h2>
+      <p>
+        In March 2026 Salesforce borrowed $25.0 billion by selling bonds and used the money to
+        buy back its own shares. It bought about 133 million shares at an average of $187.91
+        each, and the purchase was completed in October. On average it had 823 million shares in
+        the quarter, against 952 million a year earlier, 14% fewer.
+      </p>
+      <p>
+        That has two effects. The borrowing raised Salesforce’s interest bill to $467 million in
+        the quarter from $67 million, so a 21% rise in operating income became an 8% rise in
+        profit before tax, to $2,717 million. The tax charge then rose to $683 million from $426
+        million, and net income fell 2%. But the profit is now divided among fewer shares, so
+        earnings per share rose 13%, and adjusted earnings per share 27%.
+      </p>
+      <p>
+        Profit also included $482 million of gains on Salesforce’s investments in other
+        companies, up from $263 million. Those gains come and go with the value of the companies
+        it has invested in; Salesforce’s own forecasts assume none.
+      </p>
+      <p>
+        Salesforce’s borrowing stood at $39.3 billion at the end of October, against $14.4
+        billion at the end of January.
+      </p>
+
+      <h2>Why the shares fell</h2>
+      <p>
+        The quarter beat Salesforce’s own forecast. The next one is the problem. Salesforce
+        expects revenue of $12.14 billion to $12.29 billion for the three months to January
+        2027, up 8% to 10%. A year earlier that quarter already included $399 million from
+        Informatica, so its boost to growth largely drops out from here.
+      </p>
+      <p>
+        It also expects its current remaining performance obligation, the revenue it is owed
+        under signed contracts over the next 12 months, to grow about 9%, or about 10% at
+        constant exchange rates. This quarter it grew 14% to $33.6 billion, or 15% at constant
+        exchange rates. Investors watch this figure because it shows what is already signed for
+        the year ahead.
+      </p>
+      <p>
+        Washington gave three reasons on the call for the slowdown. Informatica takes about 4
+        points off the growth rate, as it is now in the year-earlier figure. The timing of early
+        renewals is hard to predict. And more of Salesforce’s newer products, such as Fin, are
+        paid for as customers use them, which does not show up in this measure. Its president
+        and chief operating officer, Miguel Milano, said about $2 billion of contracts come up
+        for renewal in February, and that “some customers may want to do it, some customers may
+        want to wait until the renewal date.”
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <p>
+        Analysts had expected adjusted earnings per share of $3.44 and revenue of $11.47
+        billion, according to LSEG data reported by CNBC. Salesforce reported $4.14 and $11,630
+        million.
+      </p>
+      <p>
+        For the quarter to January, analysts had expected adjusted earnings per share of $3.55
+        and revenue of $12.34 billion. Salesforce forecast $3.39 to $3.41 and $12.14 billion to
+        $12.29 billion, both below. Analysts polled by StreetAccount had expected the growth in
+        signed contracts to be about 11%, against Salesforce’s 9%.
+      </p>
+
+      <h2>What Salesforce now expects</h2>
+      <p>
+        In August Salesforce forecast revenue of $11.42 billion to $11.50 billion for this
+        quarter. It reported $11,630 million, about $170 million above the middle of that range.
+        For the full year it raised the middle of its revenue forecast by $75 million:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="What Salesforce now expects"
+        columns={[
+          { key: 'c0', label: 'Year to January 2027', width: '40%' },
+          { key: 'c1', label: 'August forecast', numeric: true, width: '30%' },
+          { key: 'c2', label: 'December forecast', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$46.1B to $46.4B', c2: '$46.25B to $46.40B' } },
+          { cells: { c0: 'Operating margin (adjusted)', c1: '34.3%', c2: '34.3%' } },
+        ]}
+      />
+      <p>
+        The raise is smaller than the amount by which this quarter beat Salesforce’s forecast.
+        Salesforce said a stronger US dollar would reduce the boost it gets from converting
+        foreign sales into dollars; measured at constant exchange rates, it raised the middle of
+        its forecast by $175 million.
+      </p>
+
+      <h2>Cash and what it is buying</h2>
+      <p>
+        Salesforce’s free cash flow, the cash from its operations less what it spends on
+        equipment, was $1,466 million in the quarter, down 33% from $2,177 million. Salesforce
+        bills most customers once a year, mostly in its fourth quarter, and collects most of the
+        cash in its first, so its second or third quarter is usually its smallest for cash. Its
+        quarterly report adds that interest on the money it borrows can also weigh on cash from
+        operations. Over the nine months to October free cash flow was $9,120 million, against
+        $9,079 million a year earlier, and Salesforce kept its forecast of about 4% to 5% growth
+        for the year. It paid $366 million in dividends in the quarter.
+      </p>
+      <p>
+        In October Salesforce also agreed to buy Braze, which helps companies send messages to
+        their customers, for $47.50 a share in cash, about $6.0 billion in all. It expects the
+        deal to close in its next financial year, which starts in February 2027, and to pay for
+        it with cash it already has.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Salesforce closed at $192.37 on 2 December, before its results. Its shares were down
+        more than 10% before the market opened on 3 December, CNBC reported. They opened at
+        $172.44, fell as low as $167.88, 12.7% below the previous close, and then recovered to
+        close at $182.88, down 4.9%. The S&P 500 rose 0.1% and the Nasdaq Composite 0.3% the
+        same day.
+      </p>
+      <p>
+        The next day, 4 December, the shares fell another 1.4%, to $180.23, on a day the S&P 500
+        fell 1.5% and the Nasdaq Composite 2.4%. That leaves them 32.0% lower since the end of
+        2025 and 51.0% below their record close of $367.87 on 4 December 2024. They are 20.1%
+        above their lowest close this year, $150.12 on 22 June 2026.
+      </p>
+
+      <h2>How Salesforce shares usually react to results</h2>
+      <p>
+        We measured all 43 of Salesforce’s results releases before this one, from February 2016
+        to August 2026. Salesforce reports after the market closes, so we compared the close on
+        the next day with the close on the day it reported.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>3.7%</strong>.
+        </li>
+        <li>
+          15 of the 43 moved the shares by 5% or more, and 8 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>19.7%</strong> in May 2024.
+        </li>
+        <li>
+          The largest rise was <strong>26.0%</strong> in August 2020.
+        </li>
+        <li>
+          The shares rose after 23 of the 43 and fell after 20.
+        </li>
+        <li>
+          The results before this one, in August 2026, sent the shares up{' '}
+          <strong>22.6%</strong>, their second-largest rise on results in that time.
+        </li>
+      </ul>
+      <p>
+        So a 4.9% fall is larger than Salesforce’s usual move: 15 of the 43 earlier results
+        moved the shares more.
+      </p>
+
+      <h2>How far Salesforce has fallen before</h2>
+      <p>
+        Counting dividends, Salesforce’s shares have fallen 35% or more eight times since June
+        2004, when they began trading and our price history starts. These are measured from a
+        record close to the lowest close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Salesforce has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'June 2004', c1: 'August 2004', c2: '−44.2%', c3: 'October 2004' } },
+          { cells: { c0: 'November 2004', c1: 'February 2005', c2: '−40.5%', c3: 'July 2005' } },
+          { cells: { c0: 'January 2006', c1: 'July 2006', c2: '−48.8%', c3: 'November 2006' } },
+          { cells: { c0: 'June 2008', c1: 'November 2008', c2: '−70.5%', c3: 'December 2009' } },
+          { cells: { c0: 'July 2011', c1: 'January 2012', c2: '−38.8%', c3: 'April 2012' } },
+          { cells: { c0: 'February 2020', c1: 'March 2020', c2: '−35.7%', c3: 'July 2020' } },
+          { cells: { c0: 'November 2021', c1: 'December 2022', c2: '−58.6%', c3: 'March 2024' } },
+          { cells: { c0: 'December 2024', c1: 'June 2026', c2: '−58.7%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first seven all got back to their record. The longest took about two and a half
+        years, from November 2021 to March 2024. The latest fall, from December 2024 to June
+        2026, is the deepest since 2008, and the shares have not yet got back. That is a record
+        of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>Signed contracts.</strong> Whether the growth in contracts for the next 12
+          months comes in around 9%, as Salesforce expects, and how many of February’s renewals
+          are signed early.
+        </li>
+        <li>
+          <strong>Growth without Informatica.</strong> Whether revenue keeps growing faster once
+          Informatica is in the year-earlier figures, from February 2027.
+        </li>
+        <li>
+          <strong>The debt.</strong> How the larger interest bill from the buyback weighs on
+          profit.
+        </li>
+        <li>
+          <strong>Braze.</strong> Whether the deal closes in Salesforce’s next financial year,
+          as it expects.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Salesforce’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'snowflake-q3-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Snowflake, which sells a cloud service that companies use to store and analyse their
+        data, reported its results for the three months to 31 October 2026, the third quarter of
+        its financial year, after the market closed on 2 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $1,735 million, up 43% from $1,213 million a year earlier.
+          Product revenue, the part customers pay for using the service, rose 45% to $1,682
+          million, after 37% in the quarter before.
+        </li>
+        <li>
+          <strong>Almost all of it grown, not bought:</strong> Observe, a company Snowflake
+          bought in February 2026, was too small to move the figure. Counting it in the
+          year-earlier quarter too, revenue still rose 42.4%.
+        </li>
+        <li>
+          <strong>Profit:</strong> Snowflake still made a loss, of $229 million, smaller than
+          the $294 million a year earlier. On its adjusted measure, which leaves out the cost of
+          paying staff in shares, it made $0.57 a share, below the $0.60 analysts expected.
+        </li>
+        <li>
+          <strong>The forecast:</strong> Snowflake raised its forecast for the year again, but
+          the one for the next quarter implies much slower growth from this quarter’s level than
+          a year ago.
+        </li>
+        <li>
+          <strong>The shares:</strong> up about 10% after hours, then 5.1% lower at the close on
+          3 December, at $283.61.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$1,735M', c2: '$1,213M', c3: '+43%' } },
+          { cells: { c0: 'Product revenue', c1: '$1,682M', c2: '$1,158M', c3: '+45%' } },
+          { cells: { c0: 'Operating loss', c1: '−$225M', c2: '−$329M', c3: 'Smaller loss' } },
+          { cells: { c0: 'Operating income (adjusted)', c1: '$288M', c2: '$131M', c3: '+119%' } },
+          { cells: { c0: 'Net loss', c1: '−$229M', c2: '−$294M', c3: 'Smaller loss' } },
+          { cells: { c0: 'Loss per share', c1: '−$0.65', c2: '−$0.87', c3: 'Smaller loss' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$0.57', c2: '$0.35', c3: '+63%' } },
+          { cells: { c0: 'Free cash flow', c1: '$166M', c2: '$114M', c3: '+46%' } },
+        ]}
+      />
+      <p>
+        Most of the gap between the loss and the adjusted profit is one cost: Snowflake pays a
+        large part of its staff in shares, and it charged <strong>$471 million</strong> for that
+        in the quarter, 27% of revenue. The adjusted figures leave it out.
+      </p>
+
+      <h2>Growth that kept speeding up</h2>
+      <p>
+        Snowflake’s product revenue has grown faster from one quarter to the next for a year:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Growth that kept speeding up"
+        columns={[
+          { key: 'c0', label: 'Quarter to', width: '40%' },
+          { key: 'c1', label: 'Product revenue', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Growth on a year earlier', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'October 2025', c1: '$1,158M', c2: '29%' } },
+          { cells: { c0: 'July 2026', c1: '$1,492M', c2: '37%' } },
+          { cells: { c0: 'October 2026', c1: '$1,682M', c2: '45%' } },
+        ]}
+      />
+      <p>
+        Snowflake said the growth came mainly from existing customers using the service more.
+        The share of revenue kept from customers it has had for at least two years, counting
+        what they added, rose to <strong>129%</strong>, from 125% a year earlier.{' '}
+        <strong>906</strong> customers paid it more than $1 million over the past year, up 32%,
+        and 78 crossed that mark in the quarter alone.
+      </p>
+      <p>
+        Snowflake charges for use, not for a licence, so a customer who runs more work pays more
+        without signing anything new. That is why its revenue can grow faster than its
+        contracts, and this quarter it did.
+      </p>
+
+      <h2>The contracts did not keep pace</h2>
+      <p>
+        Snowflake’s signed but not yet earned revenue, which it calls remaining performance
+        obligations, was <strong>$9.57 billion</strong>, up 21% on a year earlier. That is less
+        than half the speed of product revenue, below the $10.19 billion analysts expected
+        (StreetAccount), and lower than the <strong>$9.77 billion</strong> it stood at in
+        January.
+      </p>
+      <p>
+        Snowflake’s new finance chief, Brad Floering, said customers decide how much to sign for
+        by looking at how much they used in the past year, so contracts follow use rather than
+        lead it, and that the quarter’s signings were in line with what Snowflake expected.
+        Snowflake expects about 55% of the $9.57 billion to become revenue within 12 months.
+      </p>
+
+      <h2>Why the margins got thinner</h2>
+      <p>
+        Snowflake runs on other companies’ cloud computers, and most of what it costs to serve
+        customers is the bill for them. That bill, including the chips used for AI, was{' '}
+        <strong>78%</strong> of the cost of product revenue in the quarter, up from 72% a year
+        earlier.
+      </p>
+      <p>
+        So on each dollar of product revenue Snowflake kept less: its product gross margin fell
+        to <strong>69.2%</strong> from 72.3%, and on its adjusted measure to{' '}
+        <strong>72.6%</strong> from 75.9%. It now expects an adjusted product gross margin of
+        73.5% for the year, down from 74.0% in September.
+      </p>
+      <p>
+        Floering was direct about the cause: “Much of the strength is attributable to
+        outperformance in our AI workload, which carries a lower contribution margin.” In other
+        words, the fastest-growing part of the business is the less profitable part, for now.
+        Floering pointed out that Snowflake’s product gross margin was 58% in its financial year
+        2019 and 75% by 2023, and its chief executive, Sridhar Ramaswamy, listed ways to improve
+        it, from better deals with its suppliers to running open-source AI models itself.
+      </p>
+      <p>
+        The rest of the business got leaner. Snowflake added 19 staff in the quarter and 353 so
+        far this financial year, against about 1,200 in the same months a year earlier, and its
+        adjusted operating margin rose to <strong>16.6%</strong> from 10.8%.
+      </p>
+
+      <h2>Why profit per share missed</h2>
+      <p>
+        Analysts expected adjusted earnings of $0.60 a share (LSEG), and Snowflake made{' '}
+        <strong>$0.57</strong>. Its Form 10-Q shows one item the adjusted figure does not
+        remove: Snowflake wrote down the value of its stakes in other, private companies by{' '}
+        <strong>$48.7 million</strong> in the quarter, against $0.5 million a year earlier.
+      </p>
+      <p>
+        Before tax, that write-down is about 13 cents for each share in the adjusted figure,
+        more than the three-cent miss.
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Against what analysts expected"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Expected', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Reported', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$1.65B', c2: '$1.74B' } },
+          { cells: { c0: 'Product revenue', c1: '$1.59B', c2: '$1.68B' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$0.60', c2: '$0.57' } },
+          { cells: { c0: 'Remaining performance obligations', c1: '$10.19B', c2: '$9.57B' } },
+          { cells: { c0: 'Product revenue, next quarter (forecast)', c1: '$1.652B', c2: '$1.719B to $1.724B' } },
+        ]}
+      />
+      <p>
+        Revenue and earnings per share are LSEG’s forecasts, reported by CNBC; the contracts
+        figure is StreetAccount’s; the two product revenue figures are the forecasts
+        SiliconANGLE reported.
+      </p>
+
+      <h2>What Snowflake now expects</h2>
+      <p>
+        For the quarter to January 2027, Snowflake expects product revenue of <strong>$1,719
+        million to $1,724 million</strong>, 40% to 41% more than a year earlier. For the whole
+        financial year it now expects <strong>$6,232 million</strong>, up from $6,070 million in
+        September. Snowflake said Observe adds about one percentage point of the year’s growth.
+      </p>
+      <p>
+        The next-quarter forecast is above analysts’ $1.652 billion. Measured against this
+        quarter instead of a year earlier, though, it is growth of only <strong>2.2% to
+        2.5%</strong>. A year ago the same quarter grew <strong>5.9%</strong> on the one before.
+      </p>
+      <p>
+        Snowflake has set cautious forecasts before. In September it forecast $1,588 million to
+        $1,593 million for this quarter, growth of 6.4% to 6.8% on the quarter before; it
+        delivered 12.7%, about $91 million above the middle of its range. Whether the next
+        forecast is as cautious is the open question.
+      </p>
+
+      <h2>Debt, cash and the new finance chief</h2>
+      <p>
+        In October Snowflake borrowed <strong>$4.3 billion</strong> by selling bonds that pay no
+        interest and can turn into shares, due in 2029 and 2031. It used part of the money to
+        buy back some of its older bonds, due in 2027: it paid $548 million for $262 million of
+        them, more than twice their face value. Its cash and investments rose to <strong>$7.56
+        billion</strong>, from $4.78 billion in January.
+      </p>
+      <p>
+        The same day as its results, Snowflake said its finance chief, Brian Robins, was
+        stepping down for personal reasons, after about 15 months in the job. Brad Floering, at
+        Snowflake since 2017, took over on 1 December.
+      </p>
+      <p>
+        Snowflake also announced a larger agreement with Microsoft: Snowflake committed to spend
+        several billion dollars on Microsoft’s Azure cloud over about five years. That is money
+        Snowflake will pay, not revenue it will receive, in return for capacity and Microsoft’s
+        help selling.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Snowflake’s shares closed at <strong>$298.75</strong> on 2 December. After the results
+        they rose about 10% in late trading. On 3 December they opened at{' '}
+        <strong>$306.61</strong>, 2.6% higher, then turned: they fell as low as $280.55, 6.1%
+        down, and closed at <strong>$283.61</strong>, down <strong>5.1%</strong>. The S&P 500
+        rose 0.1% that day and the Nasdaq Composite 0.3%.
+      </p>
+      <p>
+        On 4 December the shares rose 3.4% to <strong>$293.19</strong>, while the S&P 500 fell
+        1.5% and the Nasdaq 2.4%.
+      </p>
+      <p>
+        This year has swung widely. The shares fell <strong>44.8%</strong> from the end of 2025
+        to $121.11 on 10 April, while the S&P 500 was almost flat, then more than tripled, up{' '}
+        <strong>204.6%</strong>, to $368.89 on 9 October. They have since fallen 20.5% from
+        there, and are up <strong>33.7%</strong> on the year. They remain <strong>27.0%</strong>{' '}
+        below their record close of $401.89, on 16 November 2021.
+      </p>
+
+      <h2>How Snowflake shares usually react to results</h2>
+      <p>
+        We measured all 24 of Snowflake’s results releases before this one, from December 2020
+        to September 2026. Snowflake reports after the market closes, so we compared the close
+        on the next day with the close on the day it reported.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>12.9%</strong>.
+        </li>
+        <li>
+          19 of the 24 moved the shares by 5% or more, and 14 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>18.1%</strong> in February 2024.
+        </li>
+        <li>
+          The largest rise was <strong>36.5%</strong> in May 2026.
+        </li>
+        <li>
+          The shares rose after 15 of the 24 and fell after 9.
+        </li>
+        <li>
+          The results before this one, in September 2026, sent the shares up{' '}
+          <strong>16.6%</strong>.
+        </li>
+      </ul>
+      <p>
+        So a 5.1% fall is a small move for Snowflake: 19 of the 24 earlier results moved the
+        shares more.
+      </p>
+
+      <h2>How far Snowflake has fallen before</h2>
+      <p>
+        Snowflake’s shares have fallen 20% or more three times since they began trading in
+        September 2020. These are measured from a record close to the lowest close before the
+        shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Snowflake has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'October 2020', c1: 'November 2020', c2: '−21.0%', c3: 'November 2020' } },
+          { cells: { c0: 'December 2020', c1: 'May 2021', c2: '−51.7%', c3: 'November 2021' } },
+          { cells: { c0: 'November 2021', c1: 'September 2024', c2: '−73.0%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        Snowflake has a short history, so there are only three. The third is still running: the
+        shares have not been back to their November 2021 record in more than five years, even
+        after tripling this year. That is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The forecast.</strong> Whether product revenue in the quarter to January again
+          comes in well above Snowflake’s own range, as it has this year.
+        </li>
+        <li>
+          <strong>Margins on AI.</strong> Whether the product gross margin stops falling as AI
+          work grows, as Snowflake expects.
+        </li>
+        <li>
+          <strong>Contracts.</strong> Whether remaining performance obligations start to grow
+          faster again.
+        </li>
+        <li>
+          <strong>The new finance chief.</strong> Floering’s first forecast for a full year
+          comes with the next results.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Snowflake’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'marvell-q3-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Marvell, which designs chips that move data inside and between data centres, reported
+        its results for the three months to 31 October 2026, the third quarter of its financial
+        year, after the market closed on 1 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> a record $3,155 million, up 52% from $2,075 million a year
+          earlier. Marvell had already given this figure on 2 November, when it announced its
+          deal to buy Lumentum.
+        </li>
+        <li>
+          <strong>Data centres:</strong> revenue from data centres rose 75% to $2,650 million,
+          84% of the total.
+        </li>
+        <li>
+          <strong>The forecast:</strong> $3.9 billion for the quarter to January, give or take
+          5%, against the $3.75 billion analysts expected (LSEG). For its next financial year
+          Marvell now expects more than $22 billion.
+        </li>
+        <li>
+          <strong>One customer:</strong> a single customer bought 22% of everything Marvell sold
+          in the quarter, twice its share a year earlier, and Marvell gave a customer the right
+          to buy up to 59 million of its shares.
+        </li>
+        <li>
+          <strong>The shares:</strong> up 0.2% on 2 December, after opening 5.8% lower. They are
+          52.0% below their June record.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$3,155M', c2: '$2,075M', c3: '+52%' } },
+          { cells: { c0: 'Data centre revenue', c1: '$2,650M', c2: '$1,518M', c3: '+75%' } },
+          { cells: { c0: 'Other revenue', c1: '$505M', c2: '$557M', c3: '−9%' } },
+          { cells: { c0: 'Operating income', c1: '$644M', c2: '$358M', c3: '+80%' } },
+          { cells: { c0: 'Net income', c1: '$693M', c2: '$1,901M', c3: '−64%' } },
+          { cells: { c0: 'Earnings per share', c1: '$0.75', c2: '$2.20', c3: '−66%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$1.11', c2: '$0.76', c3: '+46%' } },
+        ]}
+      />
+      <p>
+        Net income fell only because a year earlier Marvell sold its automotive ethernet
+        business, and that sale added a <strong>$1,830 million</strong> gain to profit in that
+        quarter. Adjusted earnings per share, which leaves out such gains and the cost of paying
+        staff in shares, rose 46%.
+      </p>
+      <p>
+        The rest of Marvell is shrinking as a share of the whole. Its other markets, which
+        include networking for offices, telecoms equipment and consumer devices, brought in 9%
+        less than a year earlier, and data centres went from 73% of revenue to 84%.
+      </p>
+
+      <h2>What Marvell now expects</h2>
+      <p>
+        Marvell’s forecast for the quarter to January is <strong>$3.9 billion</strong>, give or
+        take 5%. That would be nearly 24% more than this quarter and more than 75% more than a
+        year earlier, Marvell said, and it is above the $3.75 billion analysts expected,
+        according to LSEG data reported by Reuters.
+      </p>
+      <p>
+        Its chief executive, Matt Murphy, said Marvell expects revenue of more than <strong>$22
+        billion</strong> in its next financial year, to January 2028, more than 80% above this
+        one. That target was $18 billion at its August results and $20 billion at its investor
+        day on 6 October.
+      </p>
+      <p>
+        Marvell gave $3,150 million, give or take 5%, as its forecast for this quarter in
+        August, and reported $3,155 million. Its adjusted gross margin was{' '}
+        <strong>58.4%</strong>, above the middle of its 57.5% to 58.5% range, though below the
+        59.7% of a year earlier. It expects 59.0% to 60.0% next quarter.
+      </p>
+
+      <h2>Where Marvell says the growth will come from</h2>
+      <p>
+        Murphy said: “Against the backdrop of increasing investor concerns regarding the
+        sustainability of AI demand, we are seeing the opposite.” For its next financial year,
+        to January 2028, he gave these expectations:
+      </p>
+      <ul>
+        <li>
+          <strong>Data centres:</strong> revenue up 100%, above the growth of more than 80%
+          implied by its investor day outlook in October.
+        </li>
+        <li>
+          <strong>Custom chips:</strong> revenue from chips Marvell designs to a customer’s own
+          specification to “more than double,” and then to “more than triple and exceed $12
+          billion” the year after.
+        </li>
+        <li>
+          <strong>A new customer:</strong> revenue starting next year from a new custom AI chip,
+          which Marvell calls an XPU, for one of the largest buyers, which it calls Tier 1
+          customers.
+        </li>
+        <li>
+          <strong>Switching:</strong> its scale-out switching business, chips that connect large
+          numbers of servers, to more than double this year and again next year.
+        </li>
+      </ul>
+      <p>
+        He also said data centres are starting to use light rather than copper wires to link
+        chips within a system: “The transition from copper to optics in scale-up networks is
+        happening now.” That is the business Lumentum is in.
+      </p>
+
+      <h2>One customer, and a warrant worth $8.1 billion</h2>
+      <p>
+        Marvell’s Form 10-Q shows how much of the growth comes from a few buyers. One customer,
+        which Marvell calls Customer A, bought <strong>22%</strong> of its revenue in the
+        quarter, up from 11% a year earlier. A single distributor, which sells Marvell’s chips
+        on to others, accounted for <strong>46%</strong>, up from 38%.
+      </p>
+      <p>
+        In the quarter Marvell also gave a customer a warrant: the right to buy up to{' '}
+        <strong>59.0 million</strong> Marvell shares at <strong>$206.58</strong> each, over
+        seven years. The shares vest mainly as the customer reaches targets for buying
+        qualifying products. Marvell valued the warrant at <strong>$8.1 billion</strong>, and it
+        will count that value as a reduction in its revenue, little by little, as those products
+        are sold. Marvell does not name the customer.
+      </p>
+      <p>
+        That is on top of <strong>$2.0 billion</strong> that NVIDIA paid in March for preferred
+        shares in Marvell, which can turn into about 21.8 million ordinary shares at about
+        $91.84 each.
+      </p>
+
+      <h2>The Lumentum deal, and what it is worth now</h2>
+      <p>
+        On 2 November Marvell agreed to buy Lumentum, which makes lasers and other parts for
+        optical networks, paying entirely in its own shares: <strong>4.5 Marvell shares</strong>{' '}
+        for each Lumentum share. At the prices on 28 October, the last trading day before talk
+        of a deal began, that valued Lumentum at about <strong>$1,132 a share</strong> and the
+        whole business at $115 billion, including its debt. Marvell’s current shareholders would
+        own about 67% of the combined company.
+      </p>
+      <p>
+        Because the price is fixed in shares, not dollars, the deal is worth less when Marvell’s
+        shares fall. At Marvell’s close on 4 December, 4.5 shares were worth{' '}
+        <strong>$683.60</strong>, about 40% less than at the start.
+      </p>
+      <p>
+        With its results, Marvell said it now aims to complete the deal by the end of 2027,
+        earlier than the first half of 2028 it gave on 2 November. It expects more than $1
+        billion a year of cost savings within a year of completing it, and is aiming for
+        adjusted earnings of more than $35 a share in its financial year 2031, against more than
+        $30 without Lumentum.
+      </p>
+
+      <h2>Cash and returns</h2>
+      <p>
+        Marvell’s operations brought in a record $775.5 million of cash in the quarter. It spent
+        $200 million buying back its own shares, against $1,300 million a year earlier, and paid
+        $53.9 million in dividends. It ended October with $3,922 million of cash, against $2,639
+        million at the start of its financial year.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Marvell’s shares rose 6.0% on 1 December, before its results, to{' '}
+        <strong>$153.67</strong>. They fell 1.5% in late trading after the results, Reuters
+        reported. On 2 December they opened at <strong>$144.70</strong>, 5.8% lower, fell as low
+        as $144.00, and then recovered to close at <strong>$153.92</strong>, up{' '}
+        <strong>0.2%</strong>. The S&P 500 was flat and the Nasdaq Composite fell 0.4% the same
+        day.
+      </p>
+      <p>
+        On 3 December the shares rose 4.9%, and on 4 December they fell 5.9% to{' '}
+        <strong>$151.91</strong>.
+      </p>
+      <p>
+        The bigger story is the year. Marvell’s shares more than quadrupled from their low of
+        $73.73 on 4 February to a record close of <strong>$316.43</strong> on 4 June. They were
+        still at $251.65 on 28 October. By the day the Lumentum deal was announced, 2 November,
+        they had fallen <strong>31.9%</strong>, to $171.41, while the Nasdaq Composite fell
+        5.2%, and they kept falling to <strong>$122.28</strong> on 20 November, 61.4% below the
+        record.
+      </p>
+      <p>
+        They are up <strong>78.8%</strong> on the year, but <strong>52.0%</strong> below that
+        record.
+      </p>
+
+      <h2>How Marvell shares usually react to results</h2>
+      <p>
+        We measured all 43 of Marvell’s results releases before this one, from July 2016 to
+        August 2026. Marvell reports after the market closes, except once in September 2016,
+        when it reported before the open. We compared the close on the next trading day with the
+        close before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>5.6%</strong>.
+        </li>
+        <li>
+          24 of the 43 moved the shares by 5% or more, and 13 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>19.8%</strong> in March 2025.
+        </li>
+        <li>
+          The largest rise was <strong>32.4%</strong> in May 2023.
+        </li>
+        <li>
+          The shares rose after 22 of the 43 and fell after 21.
+        </li>
+      </ul>
+      <p>
+        So a 0.2% rise is one of Marvell’s smallest moves on results: only 2 of the 43 moved
+        less.
+      </p>
+
+      <h2>How far Marvell has fallen before</h2>
+      <p>
+        Counting dividends, Marvell’s shares have fallen 40% or more five times since June 2000,
+        when they began trading. These are measured from a record close to the lowest close
+        before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Marvell has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'September 2000', c1: 'April 2001', c2: '−91.6%', c3: 'November 2005' } },
+          { cells: { c0: 'January 2006', c1: 'November 2008', c2: '−86.5%', c3: 'May 2020' } },
+          { cells: { c0: 'December 2021', c1: 'January 2023', c2: '−61.9%', c3: 'November 2024' } },
+          { cells: { c0: 'January 2025', c1: 'April 2025', c2: '−60.8%', c3: 'April 2026' } },
+          { cells: { c0: 'June 2026', c1: 'November 2026', c2: '−61.3%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first four all got back to their record, but one took more than 14 years, from
+        January 2006 to May 2020. The latest fall is as deep as the two before it, and it
+        happened in under six months. That is a record of what happened, not a guide to what
+        will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The forecast.</strong> Whether revenue in the quarter to January reaches about
+          $3.9 billion, and whether the next financial year’s target of more than $22 billion
+          holds.
+        </li>
+        <li>
+          <strong>Customer A.</strong> How much of Marvell’s revenue keeps coming from one
+          customer, and how the $8.1 billion warrant shows up as lower revenue.
+        </li>
+        <li>
+          <strong>Lumentum.</strong> The shareholder votes and regulators’ approvals, and what
+          the deal is worth as Marvell’s shares move.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Marvell’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'crowdstrike-q3-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        CrowdStrike, which sells cybersecurity software that protects computers, cloud systems
+        and logins, reported its results for the three months to 31 October 2026, the third
+        quarter of its financial year, before the market opened on 23 November. On the same
+        morning it agreed to buy Zscaler, which secures network connections. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $1,583 million, up 28% from $1,234 million a year earlier,
+          above the $1,523 million to $1,529 million CrowdStrike had forecast in August.
+        </li>
+        <li>
+          <strong>Recurring revenue:</strong> annual recurring revenue (ARR), the yearly value
+          of its subscriptions, reached $6.26 billion, up 27%. The quarter added a record{' '}
+          <strong>$419.2 million</strong> of it, 58% more than a year earlier.
+        </li>
+        <li>
+          <strong>The forecast:</strong> CrowdStrike now expects to add about $1.46 billion of
+          ARR this year, 45% more than last year, against the 34% growth it forecast in August.
+        </li>
+        <li>
+          <strong>Zscaler:</strong> an all-stock deal worth about <strong>$43.9
+          billion</strong>, CrowdStrike’s largest.
+        </li>
+        <li>
+          <strong>The shares:</strong> down <strong>8.9%</strong> on 23 November, on a day the
+          S&P 500 rose 4.7% and the Nasdaq Composite 6.5%. They have since risen above where
+          they were before the results.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$1,583M', c2: '$1,234M', c3: '+28%' } },
+          { cells: { c0: 'Subscription revenue', c1: '$1,503M', c2: '$1,169M', c3: '+29%' } },
+          { cells: { c0: 'Operating profit (loss)', c1: '−$0.8M', c2: '−$62.2M', c3: 'Smaller loss' } },
+          { cells: { c0: 'Adjusted operating income', c1: '$405M', c2: '$265M', c3: '+53%' } },
+          { cells: { c0: 'Net income (loss)', c1: '$24.9M', c2: '−$26.8M', c3: 'Turned to a profit' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$0.34', c2: '$0.24', c3: '+41%' } },
+          { cells: { c0: 'Free cash flow', c1: '$474M', c2: '$296M', c3: '+60%' } },
+        ]}
+      />
+      <p>
+        CrowdStrike split each share into four in July 2026, and its per-share figures for a
+        year earlier are restated on that basis; CrowdStrike puts the rise in adjusted earnings
+        per share at 41%, from unrounded figures. Adjusted figures leave out, among other
+        things, the cost of paying staff in shares, which is why CrowdStrike shows an adjusted
+        operating income of $405 million and an operating loss of $0.8 million for the same
+        quarter.
+      </p>
+      <p>
+        Its subscriptions are becoming slightly more profitable: 79% of subscription revenue was
+        left after the cost of providing them, against 78% a year earlier, or 82% against 81% on
+        CrowdStrike’s adjusted measure.
+      </p>
+      <p>
+        It is still paying for its outage of 19 July 2024, when a faulty update to its software
+        crashed Windows computers: costs linked to it were <strong>$11.3 million</strong> this
+        quarter, against $26.2 million a year earlier.
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Against what analysts expected"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Expected', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Reported', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$1.53B', c2: '$1.58B' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$0.31', c2: '$0.34' } },
+        ]}
+      />
+      <p>
+        Expectations are LSEG’s, as reported by CNBC.
+      </p>
+
+      <h2>Recurring revenue, the figure CrowdStrike leads with</h2>
+      <p>
+        CrowdStrike puts the ARR it adds each quarter, which it calls net new ARR, at the top of
+        its results. This quarter’s <strong>$419.2 million</strong> compares with $332.8 million
+        in the quarter to July and $265.3 million a year earlier. Its total ARR of $6.26 billion
+        was above the $6.19 billion it had forecast for the end of the quarter in August.
+      </p>
+      <p>
+        Much of that comes from Falcon Flex, which lets a customer commit a sum up front and
+        spread it across CrowdStrike’s products. ARR from customers on Flex reached{' '}
+        <strong>$2.79 billion</strong>, double a year earlier, the company said on the call.
+      </p>
+      <p>
+        The finance chief, Burt Podbere, said CrowdStrike still expects net new ARR to grow at
+        least 20% in its next financial year, to January 2028, from this year’s higher level,
+        without counting Zscaler.
+      </p>
+
+      <h2>Cash</h2>
+      <p>
+        Cash from CrowdStrike’s operations reached a record $665 million in the quarter, and
+        free cash flow, what is left after spending on equipment and similar investment, a
+        record $474 million. It ended October with $5.53 billion of cash, cash equivalents and
+        restricted cash. In the nine months to October it spent $175.6 million buying back its
+        own shares, after none a year earlier.
+      </p>
+
+      <h2>What CrowdStrike now expects</h2>
+      <p>
+        For the quarter to January 2027, CrowdStrike forecasts:
+      </p>
+      <ul>
+        <li>
+          revenue of $1,638 million to $1,644 million;
+        </li>
+        <li>
+          adjusted earnings of 36 cents a share;
+        </li>
+        <li>
+          ARR of $6,712 million to $6,716 million at the end of the year, up from the $6,603
+          million to $6,612 million it forecast in August.
+        </li>
+      </ul>
+      <p>
+        For the whole year it now expects revenue of $6,078 million to $6,084 million, against
+        $5,991 million to $6,011 million in August.
+      </p>
+
+      <h2>The Zscaler deal</h2>
+      <p>
+        Zscaler’s shareholders will receive <strong>1.135 CrowdStrike shares</strong> for each
+        of theirs. At CrowdStrike’s close on 20 November, that was worth about{' '}
+        <strong>$260.41</strong> a Zscaler share, 34% more than Zscaler’s own close that day,
+        and about $43.9 billion in all. CrowdStrike’s shareholders would own about 84.1% of the
+        combined company.
+      </p>
+      <p>
+        What CrowdStrike says it gets:
+      </p>
+      <ul>
+        <li>
+          <strong>Size.</strong> Zscaler had $3.9 billion of ARR at the end of its latest
+          quarter, so the combined company would start with more than $10 billion.
+        </li>
+        <li>
+          <strong>Sales.</strong> About $1 billion a year of extra revenue within 30 months of
+          completing the deal, from selling each company’s products to the other’s customers.
+        </li>
+        <li>
+          <strong>Costs.</strong> About $500 million a year of savings within 18 to 24 months,
+          mainly from data centres and suppliers.
+        </li>
+      </ul>
+      <p>
+        Zscaler is growing more slowly. On the same call its chief executive, Jay Chaudhry, said
+        its revenue grew 20% in its latest quarter, against CrowdStrike’s 28%. He and his
+        affiliates, who hold about 34% of Zscaler, have agreed to vote for the deal. If
+        Zscaler’s board backs a rival offer instead, Zscaler would pay CrowdStrike $1.4 billion.
+      </p>
+      <p>
+        CrowdStrike expects to complete the deal in the second half of its next financial year,
+        which ends in January 2028.
+      </p>
+      <p>
+        Because the price is fixed in shares, not dollars, it moves with CrowdStrike’s shares.
+        At CrowdStrike’s close on 4 December, 1.135 shares were worth <strong>$303.40</strong>,
+        about 17% more than when the deal was announced.
+      </p>
+
+      <h2>Where the deal would leave CrowdStrike</h2>
+      <p>
+        Together, CrowdStrike and Zscaler were worth more than $265 billion on the stock market
+        at the close on 20 November, CNBC reported, behind Palo Alto Networks at $282 billion.
+        Palo Alto has made its own large purchases, including CyberArk for $25 billion. Google
+        announced plans to buy Wiz for $32 billion, and Cisco paid about $28 billion for Splunk.
+      </p>
+      <p>
+        Analysts at JPMorgan wrote that Zscaler “could bring more breadth in an era of vendor
+        consolidation,” meaning companies buying more of their security from fewer suppliers.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        On 23 November CrowdStrike’s shares opened at <strong>$217.63</strong>, 5.1% below
+        Friday’s close of $229.44, fell as low as $200.53, and closed at{' '}
+        <strong>$208.97</strong>, down <strong>8.9%</strong>. Zscaler’s shares rose nearly 18%,
+        CNBC reported.
+      </p>
+      <p>
+        The wider market went the other way. The S&P 500 rose <strong>4.7%</strong> that day and
+        the Nasdaq Composite <strong>6.5%</strong>, after falling 3.7% and 5.3% on 20 November.
+      </p>
+      <p>
+        The fall did not last. The shares closed at $235.24 on 30 November, above where they
+        were before the results, rose 13.5% on 3 December, and closed at{' '}
+        <strong>$267.31</strong> on 4 December. That is 4.1% below their record close of $278.86
+        on 6 October.
+      </p>
+      <p>
+        They are up <strong>128.1%</strong> on the year, and have more than tripled from their
+        low of $87.56 on 24 February.
+      </p>
+
+      <h2>How CrowdStrike shares usually react to results</h2>
+      <p>
+        We measured all 30 of CrowdStrike’s results releases before this one, from July 2019 to
+        August 2026. Every one came after the market closed; this was the first released before
+        the open. We compared the close on the next trading day with the close before the
+        release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>6.2%</strong>.
+        </li>
+        <li>
+          18 of the 30 moved the shares by 5% or more, and 10 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>14.7%</strong> in November 2022.
+        </li>
+        <li>
+          The largest rise was <strong>20.5%</strong> in August 2026, after the last results.
+        </li>
+        <li>
+          The shares rose after 17 of the 30 and fell after 13.
+        </li>
+      </ul>
+      <p>
+        So an 8.9% fall is a large move for CrowdStrike, but not an unusual one: 3 of the 30
+        earlier releases were followed by bigger falls.
+      </p>
+
+      <h2>How far CrowdStrike has fallen before</h2>
+      <p>
+        CrowdStrike’s shares have fallen 30% or more five times since June 2019, when they began
+        trading. These are measured from a record close to the lowest close before the shares
+        got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far CrowdStrike has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'August 2019', c1: 'March 2020', c2: '−66.9%', c3: 'June 2020' } },
+          { cells: { c0: 'November 2021', c1: 'January 2023', c2: '−67.7%', c3: 'January 2024' } },
+          { cells: { c0: 'July 2024', c1: 'August 2024', c2: '−44.4%', c3: 'January 2025' } },
+          { cells: { c0: 'February 2025', c1: 'March 2025', c2: '−32.2%', c3: 'May 2025' } },
+          { cells: { c0: 'November 2025', c1: 'February 2026', c2: '−37.2%', c3: 'May 2026' } },
+        ]}
+      />
+      <p>
+        All five got back to their record, the longest taking just over two years, from November
+        2021 to January 2024. The 2024 fall includes the outage of 19 July 2024. That is a
+        record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>Net new ARR.</strong> Whether the quarter to January brings the year’s net new
+          ARR growth to about 45%, as forecast.
+        </li>
+        <li>
+          <strong>Zscaler.</strong> The vote of Zscaler’s shareholders, the regulators’
+          approvals, and what the deal is worth as CrowdStrike’s shares move.
+        </li>
+        <li>
+          <strong>Next year.</strong> Whether net new ARR grows at least 20% in the year to
+          January 2028, as CrowdStrike expects.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are CrowdStrike’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'dell-q3-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Dell, which makes servers, storage and personal computers, reported its results for the
+        three months to 30 October 2026, the third quarter of its financial year, after the
+        market closed on 24 November. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> a record $54.9 billion, up 103% from $27.0 billion a year
+          earlier, and well above the $49.0 billion Dell had forecast in August.
+        </li>
+        <li>
+          <strong>AI servers:</strong> revenue from servers built for artificial intelligence
+          (AI) nearly quadrupled, up 291% to $22.0 billion, and Dell ended the quarter with{' '}
+          <strong>$132.3 billion</strong> of AI server orders still to deliver.
+        </li>
+        <li>
+          <strong>Personal computers:</strong> revenue rose 3%, and sales to consumers fell 15%.
+        </li>
+        <li>
+          <strong>The forecast:</strong> revenue of $202 billion for the year, up from $192
+          billion in August.
+        </li>
+        <li>
+          <strong>The shares:</strong> they opened <strong>9.4%</strong> lower on 25 November
+          and closed up <strong>0.6%</strong>. At $355.17 on 4 December they were 39.6% below
+          their record close of $588.40 on 17 September.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$54,937M', c2: '$27,005M', c3: '+103%' } },
+          { cells: { c0: 'Operating income', c1: '$7,442M', c2: '$2,119M', c3: '+251%' } },
+          { cells: { c0: 'Net income', c1: '$5,673M', c2: '$1,548M', c3: '+266%' } },
+          { cells: { c0: 'Earnings per share', c1: '$8.82', c2: '$2.28', c3: '+287%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$9.45', c2: '$2.59', c3: '+265%' } },
+        ]}
+      />
+
+      <h2>Against what analysts expected</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Against what analysts expected"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Expected', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Reported or forecast', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$49.32B', c2: '$54.94B' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$6.59', c2: '$9.45' } },
+          { cells: { c0: 'Personal computer revenue', c1: '$14.33B', c2: '$12.9B' } },
+          { cells: { c0: 'Revenue, quarter to January', c1: '$53.61B', c2: '$56.3B' } },
+          { cells: { c0: 'Adjusted earnings per share, quarter to January', c1: '$7.50', c2: '$8.40' } },
+        ]}
+      />
+      <p>
+        Expectations are LSEG’s, as reported by CNBC. Dell beat on everything except personal
+        computers.
+      </p>
+
+      <h2>Why Dell’s margin rose</h2>
+      <p>
+        Dell made more of each dollar of sales, not less, even as lower-margin AI servers grew.
+        Its adjusted operating income, which leaves out items such as the cost of paying staff
+        in shares, was <strong>14.2%</strong> of revenue, against 9.3% a year earlier. Its
+        adjusted operating costs fell to 7% of revenue, the lowest in its 42-year history, the
+        finance chief, David Kennedy, said.
+      </p>
+      <p>
+        Kennedy put the rise down mainly to “scale and pricing discipline.” He said most of the
+        gains would last, but that margins in the infrastructure business would ease from here,
+        as “the benefit from a stronger North America sales mix normalizes.”
+      </p>
+
+      <h2>Where the money came from</h2>
+      <p>
+        Dell has two businesses. The Infrastructure Solutions Group sells servers, networking
+        and storage to companies; the Client Solutions Group sells personal computers.
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where the money came from"
+        columns={[
+          { key: 'c0', label: 'Revenue', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'AI servers', c1: '$22,031M', c2: '$5,641M', c3: '+291%' } },
+          { cells: { c0: 'Other servers and networking', c1: '$15,013M', c2: '$4,484M', c3: '+235%' } },
+          { cells: { c0: 'Storage', c1: '$4,930M', c2: '$3,982M', c3: '+24%' } },
+          { cells: { c0: 'Personal computers for businesses', c1: '$11,300M', c2: '$10,621M', c3: '+6%' } },
+          { cells: { c0: 'Personal computers for consumers', c1: '$1,586M', c2: '$1,857M', c3: '−15%' } },
+        ]}
+      />
+      <p>
+        The infrastructure business now brings in 76% of Dell’s revenue, and it earned{' '}
+        <strong>91%</strong> of the operating income of the two businesses, up from 70% a year
+        earlier. Its operating income was 17.0% of its revenue, against 12.4%.
+      </p>
+      <p>
+        Ordinary servers, not just AI ones, more than tripled. Dell said customers are buying
+        more servers built around standard processors to run AI work.
+      </p>
+      <p>
+        The personal computer business is the weak part. Its revenue rose 3% to $12.9 billion,
+        below the $14.33 billion analysts expected (LSEG), and its operating income fell 6%.
+        Customers are putting servers and storage first and delaying some computer upgrades, the
+        chief operating officer, Jeff Clarke, said.
+      </p>
+
+      <h2>The AI backlog</h2>
+      <p>
+        Dell took <strong>$60.2 billion</strong> of AI server orders in the quarter, after $60.9
+        billion in the quarter to July, and ended with a record <strong>$132.3 billion</strong>{' '}
+        still to deliver, up from $95 billion at the end of July. That is six times what it
+        delivered this quarter.
+      </p>
+      <p>
+        Clarke said each order is checked for the customer’s access to money, land and power,
+        and that no customer had asked to delay an order. Kennedy said Dell lends to some
+        customers, only for short periods, and that the money owed to it on such loans rose by
+        about $500 million in a quarter when it shipped $22 billion of AI servers.
+      </p>
+
+      <h2>Memory prices</h2>
+      <p>
+        The memory chips in servers, known as DRAM and NAND, have risen sharply in price over
+        the past year. Clarke said that is because more of the world’s capacity to make memory
+        is going into the memory built into AI chips. Asked whether prices would ease, he said
+        “there’s nothing that suggests that we’re going to see price declines in enterprise NAND
+        and DRAM for servers.” He added: “We think that crunch continues clearly into ’27.”
+      </p>
+      <p>
+        Higher prices have not stopped customers buying, he said: “I don’t know of a customer
+        that’s on the sideline.” Dell says each new server does the work of many old ones, and
+        in the quarter it shipped more memory and more storage in each server than a year
+        earlier.
+      </p>
+
+      <h2>What Dell now expects</h2>
+      <p>
+        For the quarter to January 2027, Dell forecasts revenue of <strong>$56.3
+        billion</strong>, up 69%, and adjusted earnings of $8.40 a share. Analysts expected
+        $53.61 billion and $7.50, according to LSEG.
+      </p>
+      <p>
+        For its whole financial year, to January 2027, Dell has raised its forecasts twice in a
+        row:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="What Dell now expects"
+        columns={[
+          { key: 'c0', label: 'Forecast for the year', width: '40%' },
+          { key: 'c1', label: 'In May', numeric: true, width: '20%' },
+          { key: 'c2', label: 'In August', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Now', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$167.0B', c2: '$192.0B', c3: '$202.0B' } },
+          { cells: { c0: 'AI server revenue', c1: '$60.0B', c2: '$74.0B', c3: '$78.0B' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$17.90', c2: '$25.50', c3: '$29.68' } },
+        ]}
+      />
+      <p>
+        Revenue of $202 billion would be 78% more than last year. Dell has not given a forecast
+        for its next financial year.
+      </p>
+
+      <h2>Cash and returns</h2>
+      <p>
+        Dell’s operations brought in $4.5 billion of cash in the quarter, and it ended it with
+        $16.3 billion in cash and investments, $2 billion more than three months earlier. It
+        returned a record <strong>$4.9 billion</strong> to shareholders through buybacks and
+        dividends, and its board approved another <strong>$25 billion</strong> of buybacks. In
+        the first nine months of its year, cash from operations was $10.8 billion and Dell
+        returned $11.2 billion.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        The shares swung sharply in the days around the results:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How the shares reacted"
+        columns={[
+          { key: 'c0', label: 'Day', width: '40%' },
+          { key: 'c1', label: 'Close', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Change', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: '20 November', c1: '$278.02', c2: '−11.0%' } },
+          { cells: { c0: '23 November', c1: '$334.91', c2: '+20.5%' } },
+          { cells: { c0: '24 November, before the results', c1: '$295.28', c2: '−11.8%' } },
+          { cells: { c0: '25 November, after the results', c1: '$297.06', c2: '+0.6%' } },
+        ]}
+      />
+      <p>
+        Dell’s shares rose in late trading after the results, CNBC reported. On 25 November they
+        opened at <strong>$267.57</strong>, 9.4% lower, fell as low as $265.00, and then
+        recovered to close up <strong>0.6%</strong>. The S&P 500 fell 0.3% and the Nasdaq
+        Composite 0.6% that day.
+      </p>
+      <p>
+        By 4 December they had risen to <strong>$355.17</strong>. They are up{' '}
+        <strong>182.1%</strong> on the year, from $125.88, but <strong>39.6%</strong> below
+        their record close of <strong>$588.40</strong> on 17 September. Between that record and
+        20 November they fell by more than half.
+      </p>
+
+      <h2>How Dell shares usually react to results</h2>
+      <p>
+        Dell’s current shares began trading on 28 December 2018. We measured all 31 of its
+        results releases since then, before this one, from February 2019 to September 2026. Dell
+        reports after the market closes, and we compared the close on the next trading day with
+        the close on the day of the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>6.8%</strong>.
+        </li>
+        <li>
+          20 of the 31 moved the shares by 5% or more, and 11 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>17.9%</strong> in May 2024.
+        </li>
+        <li>
+          The largest rise was <strong>32.8%</strong> in May 2026.
+        </li>
+        <li>
+          The shares rose after 16 of the 31 and fell after 15.
+        </li>
+      </ul>
+      <p>
+        So a 0.6% rise is the smallest move on results since Dell’s shares began trading: none
+        of the 31 earlier releases moved them less. The last three, in February, May and
+        September 2026, were rises of 21.9%, 32.8% and 15.8%.
+      </p>
+
+      <h2>How far Dell has fallen before</h2>
+      <p>
+        Counting dividends, Dell’s shares have fallen 40% or more four times since December
+        2018. These are measured from a record close to the lowest close before the shares got
+        back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Dell has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'May 2019', c1: 'March 2020', c2: '−58.6%', c3: 'October 2020' } },
+          { cells: { c0: 'February 2022', c1: 'October 2022', c2: '−43.6%', c3: 'September 2023' } },
+          { cells: { c0: 'May 2024', c1: 'April 2025', c2: '−59.6%', c3: 'March 2026' } },
+          { cells: { c0: 'September 2026', c1: 'November 2026', c2: '−52.7%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first three all got back to their record, the longest taking almost two years, from
+        May 2024 to March 2026. The latest fall happened in about two months. That is a record
+        of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The backlog.</strong> Whether the $132.3 billion of AI orders turns into
+          revenue, and whether new orders keep coming at about $60 billion a quarter.
+        </li>
+        <li>
+          <strong>Margins.</strong> Whether Dell keeps making 14% or more of revenue as
+          operating income while AI servers grow.
+        </li>
+        <li>
+          <strong>Personal computers.</strong> Whether customers return to upgrading their
+          computers.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Dell’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'walmart-q3-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Walmart, which runs supermarkets, discount stores and Sam’s Club warehouse clubs,
+        reported its results for the three months to 31 October 2026, the third quarter of its
+        financial year, before the market opened on 19 November. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $188.8 billion, up 5.2%. Adjusted earnings were 65 cents a
+          share, against 64 cents expected (LSEG).
+        </li>
+        <li>
+          <strong>Online:</strong> online sales grew 17% around the world and 23% in Walmart’s
+          US stores business.
+        </li>
+        <li>
+          <strong>Advertising:</strong> Walmart’s advertising business grew 25%, and 37% in the
+          US.
+        </li>
+        <li>
+          <strong>The forecast:</strong> Walmart raised its forecasts for the year for the
+          second quarter in a row.
+        </li>
+        <li>
+          <strong>The shares:</strong> down <strong>1.0%</strong> on 19 November, on a day the
+          S&P 500 fell 2.0% and the Nasdaq Composite 2.3%.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$188,835M', c2: '$179,496M', c3: '+5.2%' } },
+          { cells: { c0: 'Operating income', c1: '$7,770M', c2: '$6,696M', c3: '+16.0%' } },
+          { cells: { c0: 'Net income', c1: '$4,945M', c2: '$6,143M', c3: '−19.5%' } },
+          { cells: { c0: 'Earnings per share', c1: '$0.62', c2: '$0.77', c3: '−19.5%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$0.65', c2: '$0.62', c3: '+4.8%' } },
+        ]}
+      />
+      <p>
+        Net income fell even though operating income rose, because of Walmart’s investments in
+        other companies. A year earlier their value rose and added <strong>$2,081
+        million</strong> to profit; this quarter they lost $341 million. Adjusted earnings leave
+        such gains and losses out, and rose 4.8%.
+      </p>
+      <p>
+        Operating income rose 16.0% partly because a year earlier Walmart took a $0.7 billion
+        charge at PhonePe, its Indian payments business. Leaving out that charge and other
+        items, and at constant exchange rates, operating income rose 5.5%.
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Against what analysts expected"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Expected', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Reported', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$187.27B', c2: '$188.84B' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$0.64', c2: '$0.65' } },
+        ]}
+      />
+      <p>
+        Expectations are LSEG’s, as reported by CNBC.
+      </p>
+
+      <h2>Walmart beat its own forecast for the quarter</h2>
+      <p>
+        In August Walmart said that, at constant exchange rates, sales would grow 3.0% to 3.75%
+        this quarter, operating income 2.0% to 4.0%, and adjusted earnings would be 62 to 64
+        cents a share. It reported:
+      </p>
+      <ul>
+        <li>
+          sales up <strong>4.4%</strong> at constant exchange rates;
+        </li>
+        <li>
+          adjusted operating income up <strong>5.5%</strong> at constant exchange rates;
+        </li>
+        <li>
+          adjusted earnings of <strong>65 cents</strong>.
+        </li>
+      </ul>
+
+      <h2>The US stores: online sales carried the growth</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The US stores: online sales carried the growth"
+        columns={[
+          { key: 'c0', label: 'Walmart’s US stores', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', width: '30%' },
+          { key: 'c2', label: 'A year earlier', width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Sales', c1: '$125.0B', c2: '$120.7B' } },
+          { cells: { c0: 'Comparable sales growth, without fuel', c1: '2.9%', c2: '4.5%' } },
+          { cells: { c0: 'Of which, from online sales', c1: 'about 5.3 points', c2: 'about 4.4 points' } },
+        ]}
+      />
+      <p>
+        Comparable sales, at stores and websites open for a year or more, grew 2.9%. Walmart
+        says online sales, including orders picked from its stores for collection or delivery,
+        added about 5.3 percentage points of that. So the rest of its comparable sales were
+        lower than a year earlier.
+      </p>
+      <p>
+        Part of that is medicines. US rules capping the price of some branded drugs took about
+        125 basis points (1.25 percentage points) off the comparison, partly offset by higher
+        sales of GLP-1 weight-loss and diabetes drugs. Leaving out health and wellness,
+        comparable sales grew 3.6%, the finance chief, John David Rainey, said.
+      </p>
+      <p>
+        The finance chief said the market share Walmart gained in food was “some of the largest
+        that we have seen in three years.”
+      </p>
+      <p>
+        Online sales are also making more money. Leaving out advertising, Walmart’s US online
+        business is now “pretty close to break-even,” Rainey said.
+      </p>
+
+      <h2>The other businesses</h2>
+      <ul>
+        <li>
+          <strong>Memberships:</strong> fees from memberships rose 17% around the world. In the
+          quarter Walmart launched a $120-a-year bundle in the US that combines Walmart+ with
+          Sam’s Club Plus membership.
+        </li>
+        <li>
+          <strong>Sam’s Club</strong>, Walmart’s US warehouse clubs, sold 10.0% more, but its
+          operating income fell 15.8%, partly because of how fees from a new joint membership
+          with Walmart+ are split between the two.
+        </li>
+        <li>
+          <strong>International</strong> sales rose 7.0%, or 3.3% at constant exchange rates.
+          Flipkart’s Big Billion Days sale in India fell in the next quarter this year, which
+          took about 5 percentage points off International’s growth.
+        </li>
+      </ul>
+
+      <h2>What Walmart now expects</h2>
+      <p>
+        Walmart raised its forecasts for the year to January 2027 for the second quarter in a
+        row. At constant exchange rates:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="What Walmart now expects"
+        columns={[
+          { key: 'c0', label: 'Forecast for the year', width: '40%' },
+          { key: 'c1', label: 'February', numeric: true, width: '20%' },
+          { key: 'c2', label: 'August', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Now', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Sales growth', c1: '3.5–4.5%', c2: '4.0–5.0%', c3: '4.9–5.2%' } },
+          { cells: { c0: 'Adjusted operating income growth', c1: '6.0–8.0%', c2: '7.0–8.5%', c3: '8.0–8.6%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$2.75–2.85', c2: '$2.80–2.87', c3: '$2.84–2.89' } },
+        ]}
+      />
+      <p>
+        Costs are a pressure. Rainey said diesel and transport would add more than $2 billion of
+        costs this year. Walmart used refunds of tariffs it had paid to cut prices, and now has
+        about 7,700 price cuts in its US stores.
+      </p>
+      <p>
+        Walmart is also spending more. Its capital spending so far this year was $22.6 billion,
+        against $18.6 billion a year earlier, so its free cash flow fell to $6.8 billion from
+        $8.8 billion.
+      </p>
+
+      <h2>Buy-backs, dividends and stock</h2>
+      <p>
+        So far this year Walmart has bought back 67.0 million of its own shares for $7.8
+        billion, and has $22.4 billion left of the $30 billion its board approved in February.
+        It has paid $5.9 billion in dividends, against $5.6 billion a year earlier. In the
+        quarter it borrowed about $6.5 billion by issuing long-term debt.
+      </p>
+      <p>
+        It held $70.6 billion of inventory, $5.3 billion or 8.1% more than a year earlier. In
+        the US stores business it rose 5.2%, which Walmart put down to its own plans and to
+        higher costs. Its return on investment, a measure of profit against the money put into
+        the business, was 15.4%.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        On 19 November Walmart’s shares opened at <strong>$123.64</strong>, 2.9% below the
+        previous close of $127.36, and closed at <strong>$126.04</strong>, down{' '}
+        <strong>1.0%</strong>. It was a weak day for the market: the S&P 500 fell{' '}
+        <strong>2.0%</strong> and the Nasdaq Composite <strong>2.3%</strong>.
+      </p>
+      <p>
+        The two results before this one went worse for the shares: they fell 7.3% in May and
+        9.2% in August. After August they fell to <strong>$102.63</strong> on 27 August, their
+        lowest close this year.
+      </p>
+      <p>
+        At <strong>$126.76</strong> on 4 December they are up <strong>13.8%</strong> on the year
+        and 23.5% above that low, and 5.5% below their record close of <strong>$134.20</strong>{' '}
+        on 19 May.
+      </p>
+
+      <h2>How Walmart shares usually react to results</h2>
+      <p>
+        We measured all 43 of Walmart’s results releases before this one, from February 2016 to
+        August 2026. Walmart reports before the market opens, so we compared the close on the
+        day of the release with the close the day before.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>3.0%</strong>.
+        </li>
+        <li>
+          16 of the 43 moved the shares by 5% or more, and 3 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>11.4%</strong> in May 2022.
+        </li>
+        <li>
+          The largest rise was <strong>10.9%</strong> in November 2017.
+        </li>
+        <li>
+          The shares rose after 21 of the 43 and fell after 22.
+        </li>
+      </ul>
+      <p>
+        So a 1.0% fall is a small move for Walmart: 5 of the 43 earlier releases moved the
+        shares less.
+      </p>
+
+      <h2>How far Walmart has fallen before</h2>
+      <p>
+        Counting dividends, Walmart’s shares have fallen 30% or more seven times since August
+        1972, as far back as our price history goes. These are measured from a record close to
+        the lowest close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Walmart has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'November 1972', c1: 'December 1974', c2: '−77.0%', c3: 'October 1977' } },
+          { cells: { c0: 'July 1983', c1: 'February 1984', c2: '−31.7%', c3: 'August 1984' } },
+          { cells: { c0: 'August 1987', c1: 'December 1987', c2: '−50.6%', c3: 'July 1989' } },
+          { cells: { c0: 'July 1990', c1: 'October 1990', c2: '−30.9%', c3: 'February 1991' } },
+          { cells: { c0: 'March 1993', c1: 'January 1996', c2: '−42.3%', c3: 'June 1997' } },
+          { cells: { c0: 'December 1999', c1: 'October 2000', c2: '−37.5%', c3: 'November 2011' } },
+          { cells: { c0: 'January 2015', c1: 'November 2015', c2: '−36.4%', c3: 'October 2017' } },
+        ]}
+      />
+      <p>
+        All seven got back to their record, but one took almost 12 years, from December 1999 to
+        November 2011. Since the 2015 fall, the deepest has been 25.7%, in 2022. That is a
+        record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The holiday quarter.</strong> Whether Flipkart’s Big Billion Days sale, which
+          moved into the quarter to January, lifts International’s growth as Walmart expects.
+        </li>
+        <li>
+          <strong>Costs.</strong> Whether diesel and transport costs ease, and how long Walmart
+          keeps its price cuts.
+        </li>
+        <li>
+          <strong>Online.</strong> Whether online sales keep growing faster than the rest of
+          comparable sales, and become profitable.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Walmart’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'home-depot-q3-2026-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Home Depot, the world’s largest home improvement retailer, reported its results for the
+        three months to 1 November 2026, the third quarter of its financial year, before the
+        market opened on 17 November. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Sales:</strong> $43.4 billion, up 4.9%. Comparable sales, at stores and
+          websites open for a year or more, rose 2.2%.
+        </li>
+        <li>
+          <strong>Profit:</strong> adjusted earnings rose to $3.86 a share from $3.74, against
+          $3.84 expected (LSEG).
+        </li>
+        <li>
+          <strong>Margins:</strong> a smaller share of each sale was left as gross profit, 32.8%
+          against 33.4%, because of fuel and other costs and the inclusion of GMS, a business it
+          bought.
+        </li>
+        <li>
+          <strong>A new chief executive:</strong> Richard McPhail replaced Ted Decker on 23
+          November. Decker, back from medical leave, stays as chair.
+        </li>
+        <li>
+          <strong>The forecast:</strong> sales growth for the year raised to the top of its
+          range; profit growth set below the middle.
+        </li>
+        <li>
+          <strong>The shares:</strong> down <strong>2.4%</strong> on 17 November, while the S&P
+          500 fell 1.0%.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Sales', c1: '$43,398M', c2: '$41,352M', c3: '+4.9%' } },
+          { cells: { c0: 'Operating income', c1: '$5,479M', c2: '$5,353M', c3: '+2.4%' } },
+          { cells: { c0: 'Net earnings', c1: '$3,713M', c2: '$3,601M', c3: '+3.1%' } },
+          { cells: { c0: 'Earnings per share', c1: '$3.72', c2: '$3.62', c3: '+2.8%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$3.86', c2: '$3.74', c3: '+3.2%' } },
+        ]}
+      />
+      <p>
+        Adjusted earnings leave out the amortisation of intangible assets, such as customer
+        relationships, that came with businesses Home Depot has bought.
+      </p>
+      <p>
+        Sales grew faster than comparable sales because of two companies Home Depot bought: GMS,
+        a building-materials distributor bought in September 2025, and Mingledorff’s, an
+        air-conditioning and heating distributor bought in May 2026.
+      </p>
+      <p>
+        Profit grew more slowly than sales. Operating income was 12.6% of sales, against 12.9% a
+        year earlier. Home Depot’s quarterly report puts the lower gross margin down to fuel,
+        energy and other costs, and to including GMS for the whole quarter.
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Against what analysts expected"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Expected', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Reported', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$42.80B', c2: '$43.40B' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$3.84', c2: '$3.86' } },
+          { cells: { c0: 'Comparable sales growth', c1: '1.8%', c2: '2.2%' } },
+        ]}
+      />
+      <p>
+        Expectations for revenue and earnings are LSEG’s, and for comparable sales
+        StreetAccount’s, as reported by CNBC.
+      </p>
+
+      <h2>More spent per visit, slightly fewer visits</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="More spent per visit, slightly fewer visits"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '30%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Comparable sales growth', c1: '2.2%', c2: '0.2%' } },
+          { cells: { c0: 'Comparable customer transactions', c1: '−0.5%', c2: '−1.6%' } },
+          { cells: { c0: 'Comparable average ticket', c1: '+3.0%', c2: '+1.8%' } },
+          { cells: { c0: 'Average ticket', c1: '$93.09', c2: '$90.39' } },
+        ]}
+      />
+      <p>
+        The growth came from each purchase being larger, not from more of them. Customers
+        “continue to engage in smaller repair and maintenance projects,” said Billy Bastek, who
+        runs merchandising, though purchases over $1,000 rose 4.5% in number, led by power tools
+        and appliances.
+      </p>
+      <p>
+        McPhail called it the highest comparable sales growth in four years. Online sales rose
+        12.8% and made up 16.5% of sales, and McPhail said online comparable sales grew the most
+        in five years.
+      </p>
+      <p>
+        The growth was broad. Of Home Depot’s 16 merchandising departments, 13 grew comparable
+        sales. In the US, its Northern and Western divisions grew and its Southern division was
+        “essentially flat,” McPhail said, and Mexico, Canada and SRS all grew. Sales to
+        professional customers, such as builders and tradespeople, grew in every group of them
+        it tracks, Home Depot said.
+      </p>
+      <p>
+        The quarter was uneven. Comparable sales rose 1.1% in August, 3.8% in September and 1.8%
+        in October. An analyst on the call asked whether October’s slowdown was linked to the
+        rise in mortgage rates during the quarter. McPhail said a rising interest rate
+        environment “puts pressure on our customer and our business,” and that the first few
+        weeks of November were in line with the forecast.
+      </p>
+
+      <h2>What Home Depot now expects</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="What Home Depot now expects"
+        columns={[
+          { key: 'c0', label: 'Forecast for the year to January 2027', width: '40%' },
+          { key: 'c1', label: 'In August', width: '30%' },
+          { key: 'c2', label: 'Now', width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Sales growth', c1: '2.5% to 4.5%', c2: 'about 4.5%' } },
+          { cells: { c0: 'Comparable sales growth', c1: 'flat to 2.0%', c2: 'about 1.4%' } },
+          { cells: { c0: 'Operating margin', c1: '12.4% to 12.6%', c2: 'about 12.4%' } },
+          { cells: { c0: 'Adjusted earnings per share growth', c1: 'flat to 4.0%', c2: 'about 2.0%' } },
+        ]}
+      />
+      <p>
+        So Home Depot expects sales at the top of its range but its operating margin at the
+        bottom, and adjusted earnings in the middle. McPhail put the margin down to mix: strong
+        sales in lower-margin categories, and the air-conditioning businesses it has bought.
+      </p>
+      <p>
+        Adjusted earnings of 2.0% more than last year’s $14.69 would be about $14.98 a share.
+        Home Depot has earned $12.22 so far, which leaves about <strong>$2.76</strong> for the
+        quarter to January, against $2.70 a year earlier.
+      </p>
+      <p>
+        It also cut its forecast for SRS, its roofing and building-materials distributor, to low
+        single-digit growth in sales from businesses it already owned. McPhail said there had
+        been two years “with really very little storm seasons,” and the pressure in roofing was
+        “almost unprecedented.”
+      </p>
+
+      <h2>Why margins need 3% growth</h2>
+      <p>
+        Home Depot’s costs rise every year with wages and prices, so its sales have to grow by a
+        certain amount before costs start to take a smaller share of them. McPhail said it was
+        still right “to think of 3% comp as that fulcrum point on operating expense leverage.”
+        In other words, at comparable sales growth below about 3%, as this year’s 1.4%, costs
+        tend to grow faster than sales.
+      </p>
+      <p>
+        He said Home Depot was choosing to reinvest the savings it makes, because “our
+        investments are working.”
+      </p>
+
+      <h2>Cash, dividends and debt</h2>
+      <p>
+        In the quarter Home Depot paid about $2.3 billion in dividends and spent about $955
+        million on its stores and other investment. It paused buying back its own shares in
+        March 2024 and has not started again; $11.7 billion of the $15.0 billion its board
+        approved is unused. In the nine months to November it repaid $4.9 billion of long-term
+        debt.
+      </p>
+      <p>
+        It ended the quarter with $27.6 billion of inventory, about $1.4 billion more than a
+        year earlier. Its return on invested capital over the past 12 months was 24.5%, against
+        26.3% a year earlier, mainly, it said, because pausing buy-backs has left it with more
+        equity.
+      </p>
+      <p>
+        It opened a net 8 stores in the quarter, for 2,372 in all. Selling each business’s
+        products to the other’s customers, which Home Depot calls cross-selling, is on track to
+        reach the $400 million it targeted with SRS for 2026, it said, and it expects to double
+        that in 2027.
+      </p>
+
+      <h2>The new chief executive</h2>
+      <p>
+        Ted Decker, chief executive since 2022, had been on medical leave since August, while an
+        interim “Office of the CEO” ran the company. On 17 November Home Depot said Decker had
+        returned and would step down as chief executive but remain chair of the board. From 23
+        November:
+      </p>
+      <ul>
+        <li>
+          <strong>Richard McPhail</strong>, the finance chief, became chief executive. He joined
+          Home Depot in 2005.
+        </li>
+        <li>
+          <strong>Ann-Marie Campbell</strong> became president and chief operating officer.
+        </li>
+        <li>
+          <strong>Jordan Broggi</strong> became finance chief.
+        </li>
+      </ul>
+      <p>
+        “We’re not going to change course,” McPhail told CNBC.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        On 17 November Home Depot’s shares opened at <strong>$335.07</strong>, 3.6% below the
+        previous close of $347.51, and closed at <strong>$339.01</strong>, down{' '}
+        <strong>2.4%</strong>. The S&P 500 fell 1.0% and the Nasdaq Composite 0.7% that day.
+      </p>
+      <p>
+        By 4 December they had risen to <strong>$356.79</strong>. They are up{' '}
+        <strong>3.7%</strong> on the year and 26.9% above their lowest close this year, $281.15
+        on 5 October, but still <strong>17.3%</strong> below their record close of{' '}
+        <strong>$431.37</strong> on 6 December 2024.
+      </p>
+
+      <h2>How Home Depot shares usually react to results</h2>
+      <p>
+        We measured all 43 of Home Depot’s results releases before this one, from February 2016
+        to August 2026. Home Depot reports before the market opens, so we compared the close on
+        the day of the release with the close the day before.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>1.6%</strong>.
+        </li>
+        <li>
+          6 of the 43 moved the shares by 5% or more, and none by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>8.9%</strong> in February 2022.
+        </li>
+        <li>
+          The largest rise was <strong>5.7%</strong> in November 2021.
+        </li>
+        <li>
+          The shares rose after 18 of the 43 and fell after 25.
+        </li>
+      </ul>
+      <p>
+        So a 2.4% fall is a little larger than usual for Home Depot: 17 of the 43 earlier
+        releases moved the shares more.
+      </p>
+
+      <h2>How far Home Depot has fallen before</h2>
+      <p>
+        Counting dividends, Home Depot’s shares have fallen 30% or more eight times since
+        September 1981, as far back as our price history goes. These are measured from a record
+        close to the lowest close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Home Depot has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'September 1983', c1: 'November 1985', c2: '−66.3%', c3: 'May 1987' } },
+          { cells: { c0: 'August 1987', c1: 'October 1987', c2: '−53.5%', c3: 'June 1988' } },
+          { cells: { c0: 'July 1990', c1: 'October 1990', c2: '−37.5%', c3: 'January 1991' } },
+          { cells: { c0: 'December 1992', c1: 'September 1993', c2: '−30.4%', c3: 'May 1996' } },
+          { cells: { c0: 'December 1999', c1: 'March 2009', c2: '−70.4%', c3: 'August 2012' } },
+          { cells: { c0: 'February 2020', c1: 'March 2020', c2: '−38.0%', c3: 'May 2020' } },
+          { cells: { c0: 'December 2021', c1: 'September 2022', c2: '−34.7%', c3: 'March 2024' } },
+          { cells: { c0: 'December 2024', c1: 'October 2026', c2: '−31.7%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The latest is still under way: the shares have not been back at their December 2024
+        record for almost two years. The seven before it all got back, but one took more than 12
+        years, from December 1999 to August 2012. That is a record of what happened, not a guide
+        to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The new team.</strong> Whether McPhail, Campbell and Broggi keep to the plan,
+          as McPhail said they would.
+        </li>
+        <li>
+          <strong>Housing.</strong> Whether higher mortgage rates keep weighing on demand, after
+          growth slowed in October.
+        </li>
+        <li>
+          <strong>Margins.</strong> Whether the lower-margin businesses Home Depot has bought
+          keep pulling its margins down.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Home Depot’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'target-q3-2026-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Target, which runs more than 2,000 stores across the US, reported its results for the
+        three months to 31 October 2026, the third quarter of its financial year, before the
+        market opened on 18 November. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Sales:</strong> $27.1 billion, up 7.1%. Comparable sales, at stores and
+          websites open for more than a year, rose 5.6%, against 3.8% expected (StreetAccount).
+        </li>
+        <li>
+          <strong>Shoppers:</strong> the number of transactions rose 5.0%. The amount spent on
+          each rose 0.6%.
+        </li>
+        <li>
+          <strong>Profit:</strong> earnings of $2.65 a share, against $1.51 a year earlier and
+          $2.07 expected (LSEG). Refunds of US tariffs added $0.50 of that.
+        </li>
+        <li>
+          <strong>The forecast:</strong> raised for the second quarter in a row, to sales growth
+          of around 6% for the year.
+        </li>
+        <li>
+          <strong>The shares:</strong> up <strong>4.0%</strong> on 18 November, while the S&P
+          500 fell 0.2%.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Sales', c1: '$27,067M', c2: '$25,270M', c3: '+7.1%' } },
+          { cells: { c0: 'Operating income', c1: '$1,672M', c2: '$948M', c3: '+76.4%' } },
+          { cells: { c0: 'Net earnings', c1: '$1,211M', c2: '$689M', c3: '+75.8%' } },
+          { cells: { c0: 'Earnings per share', c1: '$2.65', c2: '$1.51', c3: '+74.8%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$2.65', c2: '$1.78', c3: '+48.8%' } },
+        ]}
+      />
+      <p>
+        A year earlier Target’s adjusted earnings left out costs of a business overhaul; this
+        quarter there was nothing to leave out, so the two measures are the same.
+      </p>
+
+      <h2>Take out the tariff refunds</h2>
+      <p>
+        In 2026 Target has been repaid tariffs it paid on imports under the International
+        Emergency Economic Powers Act. It counts the refunds as lower costs, so they go straight
+        into profit:
+      </p>
+      <ul>
+        <li>
+          <strong>This quarter:</strong> $301 million before tax, or $0.50 a share.
+        </li>
+        <li>
+          <strong>This year so far:</strong> about $2.14 a share.
+        </li>
+      </ul>
+      <p>
+        Without the refunds, earnings would have been $2.15 a share. That is 21% more than last
+        year’s adjusted $1.78.
+      </p>
+
+      <h2>Margins, with and without the refunds</h2>
+      <p>
+        The refunds added 1.1 percentage points to the gross margin, the share of each sale left
+        after the cost of the goods. Without them it would have been about 29.4%, against 28.2%
+        a year earlier. Target says it was helped by fewer markdowns and lower tariff rates than
+        a year earlier, and held back by freight and fuel costs and price cuts.
+      </p>
+      <p>
+        Running costs took a slightly bigger share of sales. Selling, general and administrative
+        expenses were 21.9% of sales, against an adjusted 21.3% a year earlier, because of
+        higher incentive pay, more hours worked in stores and spending on new and existing
+        stores. Even so, the operating margin, the share of sales left as operating profit, rose
+        to 6.2% from an adjusted 4.4%. Without the refunds it would have been about 5.1%.
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Against what analysts expected"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Expected', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Reported', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$26.56B', c2: '$27.07B' } },
+          { cells: { c0: 'Earnings per share', c1: '$2.07', c2: '$2.65' } },
+          { cells: { c0: 'Earnings per share without tariff refunds', c1: '', c2: '$2.15' } },
+          { cells: { c0: 'Comparable sales growth', c1: '3.8%', c2: '5.6%' } },
+        ]}
+      />
+      <p>
+        Expectations for revenue and earnings are LSEG’s, and for comparable sales
+        StreetAccount’s, as reported by CNBC. Even without the tariff refunds, earnings were
+        above what analysts expected.
+      </p>
+
+      <h2>Where the growth came from</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where the growth came from"
+        columns={[
+          { key: 'c0', label: 'Comparable sales', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '30%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'All', c1: '+5.6%', c2: '−2.7%' } },
+          { cells: { c0: 'Number of transactions', c1: '+5.0%', c2: '−2.2%' } },
+          { cells: { c0: 'Amount per transaction', c1: '+0.6%', c2: '−0.5%' } },
+          { cells: { c0: 'In stores', c1: '+4.6%', c2: '−3.8%' } },
+          { cells: { c0: 'Online', c1: '+9.8%', c2: '+2.4%' } },
+        ]}
+      />
+      <p>
+        A year earlier Target’s comparable sales were falling. Now they are growing, mostly
+        because more people are shopping there, not because each is spending much more.
+      </p>
+      <p>
+        By category, sales of hardlines, which Target calls Fun 101, rose{' '}
+        <strong>26.8%</strong>. Beauty rose 9.1% and food and drink 6.6%. Clothing and
+        accessories fell 3.8%. Target said on the call that trading cards made up about 40% of
+        Fun 101’s growth so far this year, and that without them it was still “delivering
+        double-digit growth.”
+      </p>
+      <p>
+        The chief executive, Michael Fiddelke, said sales slowed “a bit” in October and picked
+        up again in November. The merchandising chief, Cara Sylvester, named women’s fashion and
+        shoes as the two areas that have lagged, and said Target is cutting the number of styles
+        it sells “by approximately 20%.”
+      </p>
+      <p>
+        Sales other than goods, such as advertising and credit card profit-sharing, rose 19.3%.
+        Advertising revenue, mostly from Target’s Roundel business, was $296 million, against
+        $241 million.
+      </p>
+
+      <h2>What Target now expects</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="What Target now expects"
+        columns={[
+          { key: 'c0', label: 'Forecast for the year to January 2027', width: '40%' },
+          { key: 'c1', label: 'In August', width: '30%' },
+          { key: 'c2', label: 'Now', width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Sales growth', c1: 'around 5%', c2: 'around 6%' } },
+          { cells: { c0: 'Operating margin', c1: 'around 6%', c2: 'around 6.2%' } },
+          { cells: { c0: 'Earnings per share', c1: '$9.90 to $10.90', c2: '$10.65 to $11.40' } },
+          { cells: { c0: 'Of which, tariff refunds', c1: 'about $1.65', c2: 'about $2.14' } },
+        ]}
+      />
+      <p>
+        The forecasts include only refunds already received, not any future ones.
+      </p>
+      <p>
+        Taking the refunds out, the forecast for earnings is <strong>$8.51 to $9.26</strong> a
+        share, against $8.25 to $9.25 in August. So the bottom of the range rose and the top
+        barely moved.
+      </p>
+      <p>
+        Target has earned $8.47 a share so far this year, which leaves <strong>$2.18 to
+        $2.93</strong> for the quarter to January.
+      </p>
+
+      <h2>Stores and shelves</h2>
+      <p>
+        Target has been spending to make sure what shoppers want is on the shelf. The chief
+        operating officer, Lisa Roath, said on-shelf availability “improved by more than a full
+        percentage point” from a year earlier. Its automated, “science-led” buying and
+        restocking now covers “more than 90%” of what it sells, up from about 40% a year
+        earlier.
+      </p>
+      <p>
+        Target spent $1.4 billion on stores and other investment in the quarter, $0.4 billion
+        more than a year earlier. This year it has opened stores in 11 new markets.
+      </p>
+      <p>
+        It also plans to spend <strong>$5 billion to $6 billion</strong> on new and remodelled
+        stores and other investment in 2027. It has opened 32 new stores this year, its most
+        since 2009, the chief operating officer, Lisa Roath, said.
+      </p>
+
+      <h2>Cash, dividends and buy-backs</h2>
+      <p>
+        In the quarter Target paid $527 million in dividends, against $518 million a year
+        earlier, after raising its dividend per share by 1.8%. It bought back $251 million of
+        its own shares, 1.6 million at an average of $155.49, and has about $8.0 billion left
+        under its buy-back programme. The finance chief, Jim Lee, said it expects to buy back a
+        similar amount in the quarter to January, in line with keeping its “middle A credit
+        ratings.”
+      </p>
+      <p>
+        It held $16.1 billion of inventory, about 8% more than a year earlier, to meet the sales
+        it expects over the holidays and to keep its fastest-selling goods on the shelves. Its
+        return on invested capital over the past 12 months, after tax, was 16.5%, against 13.4%
+        a year earlier.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        On 18 November Target’s shares opened at <strong>$160.99</strong>, 0.9% above the
+        previous close of $159.53, rose as high as $171.91, and closed at{' '}
+        <strong>$165.93</strong>, up <strong>4.0%</strong>. The S&P 500 fell 0.2% and the Nasdaq
+        Composite rose 0.4% that day.
+      </p>
+      <p>
+        By 4 December they had risen to <strong>$176.84</strong>, their highest close this year.
+        They are up <strong>80.9%</strong> on the year, but still <strong>33.6%</strong> below
+        their record close of <strong>$266.39</strong> on 16 November 2021.
+      </p>
+
+      <h2>How Target shares usually react to results</h2>
+      <p>
+        We measured all 43 of Target’s results releases before this one, from February 2016 to
+        August 2026. Target reports before the market opens, so we compared the close on the day
+        of the release with the close the day before.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>6.1%</strong>.
+        </li>
+        <li>
+          24 of the 43 moved the shares by 5% or more, and 11 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>24.9%</strong> in May 2022.
+        </li>
+        <li>
+          The largest rise was <strong>20.4%</strong> in August 2019.
+        </li>
+        <li>
+          The shares rose after 21 of the 43 and fell after 22.
+        </li>
+      </ul>
+      <p>
+        So a 4.0% rise is a smaller move than usual for Target: 28 of the 43 earlier releases
+        moved the shares more.
+      </p>
+
+      <h2>How far Target has fallen before</h2>
+      <p>
+        Counting dividends, Target’s shares have fallen 40% or more six times since February
+        1973, as far back as our price history goes. These are measured from a record close to
+        the lowest close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Target has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'February 1973', c1: 'December 1974', c2: '−67.7%', c3: 'August 1975' } },
+          { cells: { c0: 'September 1987', c1: 'December 1987', c2: '−57.2%', c3: 'July 1989' } },
+          { cells: { c0: 'March 2000', c1: 'October 2000', c2: '−40.8%', c3: 'February 2001' } },
+          { cells: { c0: 'February 2002', c1: 'October 2002', c2: '−42.6%', c3: 'March 2004' } },
+          { cells: { c0: 'July 2007', c1: 'March 2009', c2: '−63.0%', c3: 'August 2012' } },
+          { cells: { c0: 'November 2021', c1: 'November 2025', c2: '−64.4%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The latest is still under way: the shares reached their lowest point on 20 November
+        2025, at $83.68, and have more than doubled since, but are not back at their 2021
+        record. The five before it all got back, the longest taking five years, from July 2007
+        to August 2012. That is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The holiday quarter.</strong> Whether November’s pick-up lasts through
+          Christmas, the quarter that matters most to Target.
+        </li>
+        <li>
+          <strong>Without the refunds.</strong> Whether earnings keep growing once tariff
+          refunds stop arriving.
+        </li>
+        <li>
+          <strong>Clothing.</strong> Whether cutting styles in women’s fashion and shoes turns
+          those categories around.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Target’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'anz-fy26-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        ANZ, one of Australia’s four big banks, reported its results for the year to 30
+        September 2026 before the market opened on 9 November. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Profit:</strong> cash profit, the measure ANZ prefers, was <strong>$7,591
+          million</strong>, up 31%. Statutory profit was $7,270 million, up 23%.
+        </li>
+        <li>
+          <strong>Why so much:</strong> a year earlier ANZ booked $1,109 million of one-off
+          charges, for job cuts, a penalty and write-downs. Without them, cash profit rose{' '}
+          <strong>10%</strong>.
+        </li>
+        <li>
+          <strong>Costs:</strong> operating expenses fell 14%. ANZ said it saved $902 million,
+          after cutting about 3,500 roles.
+        </li>
+        <li>
+          <strong>Against expectations:</strong> cash profit beat what analysts expected, Citi
+          said, as lower costs more than made up for income a little below forecast.
+        </li>
+        <li>
+          <strong>The dividend:</strong> 166 cents for the year, the same as a year earlier,
+          with more of it franked.
+        </li>
+        <li>
+          <strong>The shares:</strong> down <strong>3.2%</strong> on 9 November, while the
+          S&P/ASX 200 rose 0.1%.
+        </li>
+      </ul>
+
+      <h2>The year against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The year against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Cash profit basis', width: '40%' },
+          { key: 'c1', label: 'Year to Sep 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'Year to Sep 2025', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Operating income', c1: '$22,479M', c2: '$21,899M', c3: '+3%' } },
+          { cells: { c0: 'Operating expenses', c1: '$11,074M', c2: '$12,880M', c3: '−14%' } },
+          { cells: { c0: 'Credit impairment charge', c1: '$582M', c2: '$441M', c3: '+32%' } },
+          { cells: { c0: 'Cash profit', c1: '$7,591M', c2: '$5,787M', c3: '+31%' } },
+          { cells: { c0: 'Cash earnings per share', c1: '252.6c', c2: '194.7c', c3: '+30%' } },
+          { cells: { c0: 'Dividend per share', c1: '166c', c2: '166c', c3: '0%' } },
+        ]}
+      />
+      <p>
+        The one-off charges in the year to September 2025 included <strong>$585 million</strong>{' '}
+        for staff redundancies, <strong>$271 million</strong> to settle five matters with ASIC,
+        the corporate regulator, and <strong>$285 million</strong> to write down ANZ’s stake in
+        an Indonesian bank, PT Panin. Together they took $1,109 million off that year’s cash
+        profit, leaving it at $5,787 million instead of $6,896 million. Against $6,896 million,
+        this year’s $7,591 million is a rise of 10%.
+      </p>
+      <p>
+        Income grew slowly. Net interest income, from lending and deposits, was $17,894 million,
+        against $17,961 million, and the net interest margin, what ANZ earns on its lending
+        after paying for deposits and other funding, slipped to 1.53% from 1.55%.
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <p>
+        ANZ’s cash profit beat analysts’ expectations, Citi’s analysts said, with “better cost
+        controls more than offsetting slightly below-forecast revenue,” as reported by AAP. It
+        was ANZ’s highest cash profit in three years.
+      </p>
+
+      <h2>Where the profit came from: lower costs</h2>
+      <p>
+        Leaving out the one-off charges and changes in exchange rates, ANZ’s expenses fell 7%,
+        the finance chief, Farhan Faruqui, said, against the 3% it had first told investors to
+        expect.
+      </p>
+      <p>
+        Faruqui said the program “to reduce approximately 3,500 roles and a further 1,000
+        managed service contractors,” announced in September 2025, is now complete. The
+        cost-to-income ratio, the share of income spent on running the bank, improved by 4.16
+        percentage points to 49.26%, he said.
+      </p>
+      <p>
+        In Australian retail banking, revenue rose 5% while costs fell 16%, the chief executive,
+        Nuno Matos, said.
+      </p>
+
+      <h2>The divisions</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The divisions"
+        columns={[
+          { key: 'c0', label: 'Cash profit', width: '40%' },
+          { key: 'c1', label: 'Year to Sep 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'Year to Sep 2025', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Australia Retail', c1: '$1,708M', c2: '$771M', c3: '+122%' } },
+          { cells: { c0: 'Business & Private Bank', c1: '$1,655M', c2: '$1,456M', c3: '+14%' } },
+          { cells: { c0: 'Institutional', c1: '$2,427M', c2: '$2,447M', c3: '−1%' } },
+          { cells: { c0: 'New Zealand', c1: '$1,429M', c2: '$1,622M', c3: '−12%' } },
+          { cells: { c0: 'Suncorp Bank', c1: '$546M', c2: '$418M', c3: '+31%' } },
+          { cells: { c0: 'Pacific', c1: '$48M', c2: '$43M', c3: '+12%' } },
+          { cells: { c0: 'Group Centre', c1: '−$222M', c2: '−$970M', c3: '' } },
+          { cells: { c0: 'Total', c1: '$7,591M', c2: '$5,787M', c3: '+31%' } },
+        ]}
+      />
+      <p>
+        When ANZ set out its plan for 2030 a year ago, Matos said, it had “two divisions which
+        performed consistently well, institutional and New Zealand, while Australia retail and
+        business and private bank had underperformed.” This year the two that had lagged did the
+        growing.
+      </p>
+      <p>
+        Australia Retail more than doubled, partly because a year earlier it carried some of the
+        one-off charges, including part of the ASIC settlement. New Zealand fell 12%. Its costs
+        included a $105 million provision for a class action that ANZ calls the New Zealand loan
+        information litigation.
+      </p>
+
+      <h2>More borrowers falling behind</h2>
+      <p>
+        The credit impairment charge, money set aside for loans that may not be repaid, rose to
+        $582 million from $441 million. ANZ said financial pressure “did become more evident in
+        the second half” for some customers.
+      </p>
+      <p>
+        Among Australian home-loan customers, the share of balances more than 90 days behind
+        rose to 0.95% from 0.83% six months earlier, Faruqui said, its highest level in five
+        years, according to AAP. Losses stayed small, $8 million in the half. Faruqui said 87%
+        of those customers were ahead on their repayments and 75% had savings to cover at least
+        three months.
+      </p>
+      <p>
+        Among business customers, AAP reported, those in agriculture, transport and logistics
+        showed signs of stress.
+      </p>
+
+      <h2>What ANZ expects</h2>
+      <ul>
+        <li>
+          <strong>Costs:</strong> total expenses in the year to September 2027 flat on $11.26
+          billion, this year’s costs plus a full year of ANZ Worldline, a payment-acceptance
+          business it took full control of on 31 July 2026.
+        </li>
+        <li>
+          <strong>Margin:</strong> its net interest margin, leaving out its markets business,
+          “broadly stable” in the six months to March 2027.
+        </li>
+      </ul>
+
+      <h2>Suncorp Bank and a single front-end</h2>
+      <p>
+        ANZ is moving the customers of Suncorp Bank, which it now owns, onto ANZ’s own systems.
+        By September it had finished 60% of that work; it aims for 85% by March 2027 and for
+        every customer to be moved by June 2027. Ahead of the move, Suncorp Bank has stopped
+        taking new loan applications, and ANZ is sending those customers to ANZ instead.
+      </p>
+      <p>
+        It is also building a single front-end, the apps and systems customers use, for 7.7
+        million retail customers and more than 600,000 small business customers by September
+        2027. That was 45% done in September 2026, with 80% planned by March 2027.
+      </p>
+      <p>
+        ANZ expects to keep spending about $1.5 billion a year on investment. Once Suncorp Bank
+        is moved, Matos said, that spending “will be then redirected into growth.”
+      </p>
+
+      <h2>Capital and the dividend</h2>
+      <p>
+        ANZ’s capital ratio, a measure of how much loss it can absorb, was 11.99% in September,
+        against 12.03% a year earlier. In October 2025 ANZ stopped its share buy-back with $826
+        million still to go.
+      </p>
+      <p>
+        The final dividend of 83 cents is 80% franked, against 75% for the interim dividend and
+        70% a year earlier. It is paid on 18 December. For shareholders who reinvest their
+        dividend in shares, ANZ plans to buy the shares on the market rather than issue new
+        ones.
+      </p>
+
+      <h2>The targets</h2>
+      <p>
+        An analyst on the call noted the targets ANZ set a year ago: a return on tangible
+        equity, its profit as a share of shareholders’ money excluding goodwill, of 12% by 2028
+        and 13% by 2030. It was 11.56% this year. Matos said “we’re not changing in any way or
+        form our guidance,” but added: “If the revenue is not there, we will not spend.”
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        On 9 November ANZ’s shares closed at <strong>$39.05</strong>, down{' '}
+        <strong>3.2%</strong>, AAP reported, while the S&P/ASX 200 rose <strong>0.1%</strong>.
+      </p>
+      <p>
+        Since then they have recovered. They closed at <strong>$41.09</strong> on 4 December,
+        which, counting dividends, is their highest close on record. Counting dividends they are
+        up <strong>18.1%</strong> this year.
+      </p>
+
+      <h2>How ANZ shares usually react to results</h2>
+      <p>
+        We measured all 21 of ANZ’s results releases before this one, half-year and full-year,
+        from May 2016 to May 2026. ANZ releases its results before the market opens, so we
+        compared the close on the day with the close the day before.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>2.1%</strong>.
+        </li>
+        <li>
+          Only 1 of the 21 moved the shares by 5% or more.
+        </li>
+        <li>
+          The largest fall was <strong>3.3%</strong> in October 2022.
+        </li>
+        <li>
+          The largest rise was <strong>5.6%</strong> in May 2016.
+        </li>
+        <li>
+          The shares rose after 12 of the 21 and fell after 9.
+        </li>
+      </ul>
+      <p>
+        So a 3.2% fall is a large move for ANZ: only 3 of the 21 earlier releases were followed
+        by a bigger fall, and none by much. ANZ’s shares rarely move far on results day.
+      </p>
+
+      <h2>How far ANZ has fallen before</h2>
+      <p>
+        Counting dividends, ANZ’s shares have fallen 40% or more three times since January 1988,
+        as far back as our price history goes. These are measured from a record close to the
+        lowest close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far ANZ has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'February 1990', c1: 'October 1992', c2: '−46.5%', c3: 'December 1993' } },
+          { cells: { c0: 'October 2007', c1: 'February 2009', c2: '−58.6%', c3: 'August 2012' } },
+          { cells: { c0: 'June 2019', c1: 'March 2020', c2: '−49.6%', c3: 'March 2021' } },
+        ]}
+      />
+      <p>
+        All three got back to their record, the longest taking almost five years, from October
+        2007 to August 2012. That is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>Two big projects.</strong> Integrating Suncorp Bank by June 2027, and a single
+          customer front-end for its retail and small business customers by September 2027.
+        </li>
+        <li>
+          <strong>Borrowers.</strong> Whether more home-loan customers fall behind as interest
+          rates stay high.
+        </li>
+        <li>
+          <strong>Costs.</strong> Whether ANZ holds costs flat while spending on both projects.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one year. Forecasts and targets are ANZ’s own, not ours. The
+        share-price history is a record of what happened before, not a prediction. This article
+        is general information and does not take into account your objectives, financial
+        situation or needs.
+      </p>
+    </>
+  ),
+  'macquarie-1h27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Macquarie Group, a global financial group founded in Australia, reported its results for
+        the six months to 30 September 2026, the first half of its financial year, before the
+        market opened on 6 November. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Profit:</strong> $2,478 million, up 50% on the same half a year earlier, and
+          down 22% on the six months to March 2026.
+        </li>
+        <li>
+          <strong>Why so high:</strong> a gain on selling Macquarie AirFinance, its aircraft
+          leasing business, and a strong half for its commodities and trading business, whose
+          contribution rose 83%.
+        </li>
+        <li>
+          <strong>Against expectations:</strong> above the $2.32 billion analysts expected,
+          according to Visible Alpha.
+        </li>
+        <li>
+          <strong>The dividend:</strong> $3.25 a share, up from $2.80 a year earlier and down
+          from $4.20 in May.
+        </li>
+        <li>
+          <strong>A new chief executive:</strong> it was Shemara Wikramanayake’s last result
+          before retiring. Greg Ward, the chief executive designate, succeeds her.
+        </li>
+        <li>
+          <strong>The shares:</strong> down <strong>3.7%</strong> on 6 November, while the
+          S&P/ASX 200 fell 0.5%.
+        </li>
+      </ul>
+
+      <h2>Three halves side by side</h2>
+      <p>
+        Macquarie reports every six months, so the fairest comparison is with both the same half
+        a year earlier and the half just before:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Three halves side by side"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Apr–Sep 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'Oct 2025–Mar 2026', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Apr–Sep 2025', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Net operating income', c1: '$9,568M', c2: '$10,786M', c3: '$8,691M' } },
+          { cells: { c0: 'Operating expenses', c1: '$6,317M', c2: '$6,509M', c3: '$6,239M' } },
+          { cells: { c0: 'Profit', c1: '$2,478M', c2: '$3,192M', c3: '$1,655M' } },
+          { cells: { c0: 'Earnings per share', c1: '$6.52', c2: '$8.41', c3: '$4.37' } },
+          { cells: { c0: 'Return on equity', c1: '13.8%', c2: '18.3%', c3: '9.6%' } },
+          { cells: { c0: 'Dividend per share', c1: '$3.25', c2: '$4.20', c3: '$2.80' } },
+        ]}
+      />
+      <p>
+        So the six months to September 2025 were weak, and the six months to March 2026 were
+        strong. This half sits between them.
+      </p>
+      <p>
+        Wikramanayake said the 50% rise was “because of some one-offs that happened in this half
+        plus things in the previous half.” Tax also helped: Macquarie paid 22.5% of its profit
+        in tax, against 31.4% a year earlier, which she put down to “the composition and the
+        nature of income with some realisations,” meaning asset sales.
+      </p>
+
+      <h2>Against what analysts expected</h2>
+      <p>
+        Analysts had expected profit of $2.32 billion, net operating income of $9.34 billion and
+        a dividend of $3.30 a share, according to Visible Alpha’s consensus, reported by Capital
+        Brief. Macquarie reported $2,478 million and $9,568 million, both above, and a dividend
+        of $3.25, a little below.
+      </p>
+
+      <h2>Where the profit came from</h2>
+      <p>
+        Macquarie has four businesses. Their contributions, before central costs and tax:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where the profit came from"
+        columns={[
+          { key: 'c0', label: 'Business', width: '40%' },
+          { key: 'c1', label: 'Apr–Sep 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'Apr–Sep 2025', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Commodities and Global Markets', c1: '$2,034M', c2: '$1,113M', c3: '+83%' } },
+          { cells: { c0: 'Macquarie Asset Management', c1: '$1,509M', c2: '$1,175M', c3: '+28%' } },
+          { cells: { c0: 'Banking and Financial Services', c1: '$841M', c2: '$793M', c3: '+6%' } },
+          { cells: { c0: 'Macquarie Capital', c1: '$278M', c2: '$711M', c3: '−61%' } },
+        ]}
+      />
+      <ul>
+        <li>
+          <strong>Commodities and Global Markets</strong>, which serves clients across
+          commodities, financial markets and asset finance, earned more in every major business
+          line, from busier clients, trading opportunities and sales of assets.
+        </li>
+        <li>
+          <strong>Macquarie Asset Management</strong> rose because of the gain on selling
+          Macquarie AirFinance. Its performance fees fell, because of the timing of asset sales
+          in its funds.
+        </li>
+        <li>
+          <strong>Banking and Financial Services</strong>, its Australian home-loan and deposit
+          business, grew steadily, though its margins narrowed.
+        </li>
+        <li>
+          <strong>Macquarie Capital</strong>, its advisory and investing arm, fell 61%, with
+          fewer assets sold and lower fees from mergers and acquisitions.
+        </li>
+      </ul>
+      <p>
+        Wikramanayake said Macquarie had told investors this would be “a year of second half
+        realisations,” meaning most of its asset sales would come after September.
+      </p>
+
+      <h2>Where Macquarie earns its money</h2>
+      <p>
+        Most of Macquarie’s income comes from outside Australia. In the half, Australia provided
+        39% of the income its businesses earned, Europe, the Middle East and Africa 30%, the
+        Americas 21% and Asia 10%. Half of its 19,361 staff work outside Australia.
+      </p>
+
+      <h2>The bank: more home loans, more set aside</h2>
+      <p>
+        Banking and Financial Services is the part most Australians deal with. Its home loans
+        grew 9% in six months to $198.2 billion, about 7.6% of the Australian market, and its
+        deposits 10% to $236.2 billion.
+      </p>
+      <p>
+        Its credit impairment charge, money set aside for loans that may not be repaid, rose to
+        $77 million from $24 million a year earlier. The finance chief, Frank Kwok, said that
+        reflected Macquarie’s “view of the Australian macroeconomic environment and potential
+        impact on house prices,” and that the quality of the loans “remains very strong.”
+      </p>
+
+      <h2>A second half that has to deliver</h2>
+      <p>
+        Macquarie does not give a profit forecast. Instead it says how it expects each business
+        to do in the year to March 2027, against the year before:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="A second half that has to deliver"
+        columns={[
+          { key: 'c0', label: 'Business', width: '50%' },
+          { key: 'c1', label: 'What Macquarie expects for the year', width: '50%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Macquarie Asset Management', c1: 'Base fees broadly in line, leaving out a business it sold; other income up, depending on when assets are sold' } },
+          { cells: { c0: 'Banking and Financial Services', c1: 'Loans and deposits growing; margins lower' } },
+          { cells: { c0: 'Commodities and Global Markets', c1: 'Income slightly up, leaving out a business it sold' } },
+          { cells: { c0: 'Macquarie Capital', c1: 'Deals and investment income down' } },
+        ]}
+      />
+      <p>
+        An analyst from JP Morgan noted that this needs “a reasonable amount of step-up” in
+        performance fees and asset sales at Macquarie Capital in the second half. Greg Ward said
+        there had been “no significant realisations” in the first half because of timing, not
+        failed deals, and that Macquarie felt “a reasonable degree of confidence about material
+        gains.” He added that “transaction timing is hard to forecast.” Wikramanayake said that
+        if markets were not right, Macquarie could hold on, because “it’s not make or break.”
+      </p>
+      <p>
+        Ward said Macquarie continues to “maintain a cautious stance and a conservative approach
+        to capital, funding, and liquidity,” and that he would say more at a briefing in
+        February.
+      </p>
+
+      <h2>Capital and the dividend</h2>
+      <p>
+        The $3.25 dividend is 35% franked and pays out 50% of the half’s profit. Macquarie’s
+        policy is to pay out 50% to 70% of each year’s profit. It is paid on 17 December, and
+        shareholders in Australia and New Zealand can take new shares instead, at a 1.5%
+        discount.
+      </p>
+      <p>
+        Its capital ratio, a measure of how much loss it can absorb, rose to 12.9% from 12.8% in
+        March. Macquarie’s total deposits rose 10% in six months to $244.2 billion, and it
+        raised $16.3 billion of new term funding.
+      </p>
+      <p>
+        In August Macquarie reported a breach of its prudential obligations, in how it had
+        calculated the capital held against a programme that hedges interest rates. It has
+        corrected the calculation and added a $100 million overlay to its capital.
+      </p>
+
+      <h2>The handover</h2>
+      <p>
+        Wikramanayake, chief executive for eight years and at Macquarie for 39, retired on
+        results day; Macquarie announced it in July. Greg Ward, its chief executive designate,
+        was confirmed in the role on 9 November. Wikramanayake, who said she had “never sold a
+        share,” described him as having “been CFO for a long time.”
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        On 6 November Macquarie’s shares fell <strong>3.7%</strong>, while the S&P/ASX 200 fell{' '}
+        <strong>0.5%</strong>.
+      </p>
+      <p>
+        They closed at <strong>$244.13</strong> on 4 December. Counting dividends, that is up{' '}
+        <strong>23.9%</strong> this year, and <strong>7.5%</strong> below their record close on
+        6 August 2026.
+      </p>
+
+      <h2>How Macquarie shares usually react to results</h2>
+      <p>
+        We measured all 21 of Macquarie’s results releases before this one, half-year and
+        full-year, from May 2016 to May 2026. Macquarie releases its results before the market
+        opens, so we compared the close on the day with the close the day before.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>2.2%</strong>.
+        </li>
+        <li>
+          4 of the 21 moved the shares by 5% or more, and none by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>7.8%</strong> in May 2022.
+        </li>
+        <li>
+          The largest rise was <strong>5.7%</strong> in May 2020.
+        </li>
+        <li>
+          The shares rose after 10 of the 21 and fell after 10.
+        </li>
+      </ul>
+      <p>
+        So a 3.7% fall is a large move for Macquarie: only 3 of the 21 earlier releases were
+        followed by a bigger fall. It also fell on its last half-year results, by 5.7% in
+        November 2025.
+      </p>
+
+      <h2>How far Macquarie has fallen before</h2>
+      <p>
+        Counting dividends, Macquarie’s shares have fallen 40% or more three times since July
+        1996, as far back as our price history goes. These are measured from a record close to
+        the lowest close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Macquarie has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'September 2001', c1: 'October 2002', c2: '−52.7%', c3: 'October 2004' } },
+          { cells: { c0: 'May 2007', c1: 'March 2009', c2: '−81.7%', c3: 'February 2015' } },
+          { cells: { c0: 'February 2020', c1: 'March 2020', c2: '−52.5%', c3: 'February 2021' } },
+        ]}
+      />
+      <p>
+        All three got back to their record, but one took almost eight years, from May 2007 to
+        February 2015. That is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The new chief executive.</strong> What Greg Ward says at his first briefing
+          for investors, in February.
+        </li>
+        <li>
+          <strong>Home loans.</strong> Whether the extra money set aside for Australian home
+          loans turns into losses.
+        </li>
+        <li>
+          <strong>Asset sales.</strong> Whether the sales Macquarie expects in the second half
+          arrive, as they drive Macquarie Capital and asset management profits.
+        </li>
+        <li>
+          <strong>Trading.</strong> Whether its commodities and trading business keeps up a half
+          as strong as this one.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one half year. Outlooks are Macquarie’s own, not ours. The
+        share-price history is a record of what happened before, not a prediction. This article
+        is general information and does not take into account your objectives, financial
+        situation or needs.
+      </p>
+    </>
+  ),
 };
 
 /**
