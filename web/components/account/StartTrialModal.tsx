@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics';
 import type { BillingCurrency } from '@/lib/stripe';
 import { PriceFigure } from '@/components/PriceFigure';
-import { screensPhrase } from '@/lib/freeScreenOffer';
+import { rememberOfferChoice, screensPhrase } from '@/lib/freeScreenOffer';
 import {
   PRICE_TABLE,
   CURRENCY_SYMBOL,
@@ -271,6 +271,7 @@ export function StartTrialModal({
                   className="font-semibold text-[var(--brand-mid)] underline underline-offset-2 hover:text-[var(--brand-deep)]"
                   onClick={() => {
                     track('free_screen', { step: 'chosen', place: 'trial', free_left: freeRunsLeft });
+                    rememberOfferChoice('trial');
                     onOpenChange(false);
                   }}
                 >

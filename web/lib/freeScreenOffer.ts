@@ -54,3 +54,46 @@ export function freeScreenOfferCopy(left: number, symbol: string | null): { titl
     body: symbol ? `${base} Pick “${ALL_BASKET.label}” and ${symbol} is in it.` : base,
   };
 }
+
+/**
+ * Which offer sent the reader to the screener, so the free screen they then run can say
+ * so (`run_screen` → `source`: lock | trial | direct). Without it, "chose the offer" and
+ * "ran a screen" are two unconnected events, and a reader who chose the offer but never
+ * ran one is indistinguishable from one who reached /run another way.
+ *
+ * Per TAB (sessionStorage) and for 30 minutes: a choice made yesterday says nothing
+ * about a screen run today. Read once, then cleared, so it credits ONE screen.
+ */
+const OFFER_KEY = 'mc:free-offer-from';
+export const OFFER_CREDIT_MS = 30 * 60_000;
+export type OfferPlace = 'lock' | 'trial';
+
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+function session(): Store | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage;
+  } catch {
+    return null; // storage blocked: the screen is simply credited as 'direct'
+  }
+}
+
+export function rememberOfferChoice(place: OfferPlace, store: Store | null = session(), now = Date.now()): void {
+  try {
+    store?.setItem(OFFER_KEY, `${place}|${now}`);
+  } catch {
+    /* storage full or blocked: nothing to credit, nothing breaks */
+  }
+}
+
+export function takeOfferChoice(store: Store | null = session(), now = Date.now()): OfferPlace | 'direct' {
+  try {
+    const raw = store?.getItem(OFFER_KEY);
+    store?.removeItem(OFFER_KEY);
+    const m = raw?.match(/^(lock|trial)\|(\d+)$/);
+    if (!m) return 'direct';
+    const age = now - Number(m[2]);
+    return age >= 0 && age <= OFFER_CREDIT_MS ? (m[1] as OfferPlace) : 'direct';
+  } catch {
+    return 'direct';
+  }
+}

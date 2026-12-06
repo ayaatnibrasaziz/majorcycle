@@ -27,6 +27,7 @@ import { RunProgress } from './RunProgress';
 import { SelectedTickers } from './SelectedTickers';
 import { TickerSearchAdd } from './TickerSearchAdd';
 import { invalidateBillingContext } from '@/lib/billingContextClient';
+import { takeOfferChoice } from '@/lib/freeScreenOffer';
 
 const LARGE_RUN_THRESHOLD = 100;
 
@@ -201,6 +202,8 @@ export function RunAnalysis({
       free: true,
       free_left: leftAfter,
       reused: ticket.reused,
+      // Which "try it free first" offer sent them here, if any (lib/freeScreenOffer.ts).
+      source: takeOfferChoice(),
     });
     setHasRun(true);
     void run(req, ticket.ticket).then(() => setSpareCheck((n) => n + 1));
