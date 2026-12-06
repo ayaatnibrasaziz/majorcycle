@@ -26,6 +26,7 @@ import { RunComplete } from './RunComplete';
 import { RunProgress } from './RunProgress';
 import { SelectedTickers } from './SelectedTickers';
 import { TickerSearchAdd } from './TickerSearchAdd';
+import { invalidateBillingContext } from '@/lib/billingContextClient';
 
 const LARGE_RUN_THRESHOLD = 100;
 
@@ -177,6 +178,9 @@ export function RunAnalysis({
     setStarting(true);
     const ticket = await startFreeRun(req.tickers.length);
     setStarting(false);
+    // The count changed (or was found to be used up) without a page load: the next
+    // lock or trial window in this tab must re-ask before offering a free screen.
+    if (ticket !== 'failed') invalidateBillingContext();
     if (ticket === 'used-up') {
       track('free_screen', { step: 'used_up', tickers: req.tickers.length });
       setFreeLeft(0);

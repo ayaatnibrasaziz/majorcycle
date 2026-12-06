@@ -16,14 +16,19 @@ import {
 import { Button } from '@/components/ui/button';
 import { StartTrialModal } from '@/components/account/StartTrialModal';
 import { SupportDialog } from '@/components/SupportDialog';
-import type { BillingCurrency } from '@/lib/stripe';
 import { PREMIUM_UNLOCKS } from '@/lib/pricing';
 import { DENIAL_COPY, DISPUTE_ENDED_COPY } from '@/lib/denialCopy';
-import type { AccessDenialReason } from '@/lib/entitlement';
 import { RATING_SUMMARY } from '@/lib/ratingDefinition';
 import { exampleFor } from '@/lib/upgradeExample';
 import { UpgradeExample } from '@/components/UpgradeExample';
 import { FeatureTick } from '@/components/FeatureTick';
+import { useScreenableStock } from '@/components/stocks/ScreenableStock';
+import { freeScreenOfferCopy, freeScreensToOffer } from '@/lib/freeScreenOffer';
+import {
+  billingContextGeneration,
+  loadBillingContext,
+  type BillingContext,
+} from '@/lib/billingContextClient';
 
 /**
  * The one place a locked feature explains itself (F3 Step 10, owner-requested).
@@ -87,47 +92,8 @@ const FEATURES: Record<string, { title: string; what: string }> = {
 // two must not keep private copies.
 const UNLOCKS = PREMIUM_UNLOCKS;
 
-/**
- * One in-flight request per page, shared by every lock on it.
- *
- * A Stock Detail page mounts several UpgradeDialogs (both KPI tiles, the Verdict, the
- * radar, the subnav). Fetching per instance would fire the same request five times;
- * fetching per OPEN meant the answer arrived after the dialog was already on screen,
- * so the reader saw the upsell for a beat before it became "your account is on hold" —
- * the wrong content, not just a slow one. Resolving at mount means the answer is
- * almost always ready before the first click. The dialog only mounts where a lock is
- * rendered, i.e. for a viewer we already know is unentitled, so this adds one small
- * private request to pages that were going to ask anyway.
- */
-let sharedContext: Promise<BillingContext | null> | null = null;
-
-function loadBillingContext(): Promise<BillingContext | null> {
-  sharedContext ??= fetch('/api/billing-context')
-    .then((r) => (r.ok ? (r.json() as Promise<BillingContext>) : null))
-    .catch(() => null)
-    .then((v) => {
-      // Don't cache a failure — the next lock should get a fresh attempt rather than
-      // inheriting a dead promise and showing the fallback forever.
-      if (v === null) sharedContext = null;
-      return v;
-    });
-  return sharedContext;
-}
-
-interface BillingContext {
-  currency: BillingCurrency;
-  trialUsed: boolean;
-  hasSubscription: boolean;
-  /** Dispute lock. Outranks everything else — see the `blocked` branch below. */
-  billingBlocked: boolean;
-  /** The dispute has ended the plan (lost), so nothing is "on hold" any more. */
-  disputeEnded?: boolean;
-  /** Why this reader is locked (lib/entitlement.ts), so the window can say so. */
-  reason: AccessDenialReason | null;
-  /** Prefill the support dialog so a locked reader doesn't retype what we hold. */
-  email: string | null;
-  displayName: string | null;
-}
+// The shared, per-page request for the reader's billing state, and why it is
+// re-asked after a free screen starts, live in lib/billingContextClient.ts.
 
 export function UpgradeDialog({
   open,
@@ -146,6 +112,12 @@ export function UpgradeDialog({
   const [failed, setFailed] = useState(false);
   const [trialOpen, setTrialOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  // Which answer generation `ctx` came from (lib/billingContextClient.ts). A window
+  // opened after a free screen was taken in this tab re-asks before offering one.
+  const [ctxGen, setCtxGen] = useState<number | null>(null);
+  const stale = open && ctxGen !== null && ctxGen !== billingContextGeneration();
+  // The stock this page is about, when a free "All stocks" screen would include it.
+  const symbol = useScreenableStock();
 
   // Which locked feature a reader reached for — the paywall's own funnel step.
   // `example` says which worked example the window showed (2026-12-04), `source` whether
@@ -182,17 +154,23 @@ export function UpgradeDialog({
   // an in-place dialog. Loading is now inert; only a real failure offers a way out.
   useEffect(() => {
     let cancelled = false;
+    const gen = billingContextGeneration();
     loadBillingContext().then((d) => {
       if (cancelled) return;
-      if (d) setCtx(d);
+      if (d) {
+        setCtx(d);
+        setFailed(false);
+      }
       // /account resolves the same facts server-side and stays inside the app, so it
       // is the safe destination. A failed fetch must never become a wrong offer.
       else setFailed(true);
+      setCtxGen(gen);
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+    // Re-run when the held answer goes stale (a free screen was taken in this tab).
+  }, [stale]);
 
   const copy = FEATURES[feature] ?? {
     title: feature,
@@ -224,7 +202,26 @@ export function UpgradeDialog({
   // arrived by the time the dialog opens, show nothing that presumes an answer. The
   // upsell body is a claim about this reader ("you could subscribe") and it is the
   // wrong claim for a disputed account, so it must not be the placeholder.
-  const loading = ctx === null && !failed;
+  // A stale answer counts as loading: it may offer a screen that is already used.
+  const loading = (ctx === null && !failed) || stale;
+
+  // "Try it free first" (owner, 2026-12-06; lib/freeScreenOffer.ts): how many free
+  // screens to offer ahead of the card-required trial. 0 = the window as before.
+  const offer = ctx && !loading && !blocked ? freeScreensToOffer(ctx) : 0;
+  const offerCopy = offer > 0 ? freeScreenOfferCopy(offer, symbol) : null;
+
+  // Counted once per opening, once the offer is actually on screen.
+  const offerCounted = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      offerCounted.current = false;
+      return;
+    }
+    if (offer > 0 && !offerCounted.current) {
+      offerCounted.current = true;
+      track('free_screen', { step: 'offered', place: 'lock', feature, free_left: offer });
+    }
+  }, [open, offer, feature]);
 
   // A real worked example of what this lock opens (owner-approved, 2026-12-04).
   const example = exampleFor(feature);
@@ -294,6 +291,16 @@ export function UpgradeDialog({
                   <strong>{denial.title}.</strong> {denial.body}
                 </div>
               )}
+              {offerCopy && (
+                <div
+                  data-testid="free-screen-offer"
+                  className="mb-4 rounded-[var(--radius-sm)] border border-[var(--brand-light-border)] bg-[var(--brand-light)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--brand-deep)]"
+                >
+                  <p>
+                    <strong>{offerCopy.title}.</strong> {offerCopy.body}
+                  </p>
+                </div>
+              )}
               {example && <UpgradeExample kind={example} />}
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.6px] text-[var(--text-muted)]">
                 {listTitle}
@@ -319,9 +326,11 @@ export function UpgradeDialog({
           {/* Outside the scrolling body, so the one button that matters stays in reach
               on a phone however tall the example makes the window. */}
           <DialogFooter className="flex-col items-stretch gap-2 bg-[var(--bg-surface)] sm:flex-row sm:items-center sm:justify-end">
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Not now
-            </Button>
+            {offer === 0 && (
+              <Button variant="ghost" onClick={() => onOpenChange(false)}>
+                Not now
+              </Button>
+            )}
             {blocked ? (
               // No plan CTA: checkout refuses this account, so support is the only
               // action that can actually change anything. Handed to a dialog rather
@@ -370,6 +379,32 @@ export function UpgradeDialog({
               <Button asChild variant="primary">
                 <Link href="/account">Manage your plan</Link>
               </Button>
+            ) : offer > 0 ? (
+              // The free screen first. On a phone it takes the full row and the other two
+              // share the row beneath it (three stacked rows pushed the example's "not
+              // financial advice" line below the fold at 320px); from `sm` the wrapper
+              // dissolves and all three sit in one row with the main action on the right.
+              <>
+                <div className="order-2 flex gap-2 sm:order-none sm:contents">
+                  <Button variant="ghost" className="flex-1 sm:flex-none" onClick={() => onOpenChange(false)}>
+                    Not now
+                  </Button>
+                  <Button variant="outline" className="flex-1 sm:flex-none" onClick={handleContinue}>
+                    {reason === 'canceled' ? 'Resubscribe' : ctx.trialUsed ? 'Subscribe' : 'Start free trial'}
+                  </Button>
+                </div>
+                <Button asChild variant="primary" className="order-1 sm:order-none">
+                  <Link
+                    href="/run"
+                    onClick={() => {
+                      track('free_screen', { step: 'chosen', place: 'lock', feature, free_left: offer });
+                      onOpenChange(false);
+                    }}
+                  >
+                    Run a free screen
+                  </Link>
+                </Button>
+              </>
             ) : (
               <Button variant="primary" onClick={handleContinue}>
                 {reason === 'canceled' ? 'Resubscribe' : ctx.trialUsed ? 'Subscribe' : 'Start free trial'}
@@ -387,6 +422,7 @@ export function UpgradeDialog({
           onOpenChange={setTrialOpen}
           currency={ctx.currency}
           trialUsed={ctx.trialUsed}
+          freeRunsLeft={freeScreensToOffer(ctx)}
         />
       )}
 

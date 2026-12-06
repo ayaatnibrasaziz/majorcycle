@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { Sparkles, AlertCircle, Loader2, CreditCard } from 'lucide-react';
 import { FeatureTick } from '@/components/FeatureTick';
@@ -14,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics';
 import type { BillingCurrency } from '@/lib/stripe';
 import { PriceFigure } from '@/components/PriceFigure';
+import { screensPhrase } from '@/lib/freeScreenOffer';
 import {
   PRICE_TABLE,
   CURRENCY_SYMBOL,
@@ -43,6 +45,11 @@ interface StartTrialModalProps {
   trialUsed?: boolean;
   /** The plan chosen on /pricing before signing up, carried through (beta review A-4). */
   initialPlan?: PlanKey;
+  /**
+   * Free screens to offer instead, for a reader not ready to add a card (owner,
+   * 2026-12-06). Already filtered by `freeScreensToOffer` — 0 or absent shows nothing.
+   */
+  freeRunsLeft?: number;
 }
 
 /**
@@ -61,6 +68,7 @@ export function StartTrialModal({
   currency,
   trialUsed = false,
   initialPlan = 'monthly',
+  freeRunsLeft = 0,
 }: StartTrialModalProps) {
   const [plan, setPlan] = useState<PlanKey>(initialPlan);
   const [loading, setLoading] = useState(false);
@@ -251,6 +259,24 @@ export function StartTrialModal({
                   <strong>{PH_CARD_TIP_LEAD}</strong> {PH_CARD_TIP_BODY}
                 </p>
               </div>
+            )}
+
+            {/* The last step before Stripe's card form: one line for a reader who is not
+                ready to add a card, while they still have free screens. */}
+            {freeRunsLeft > 0 && (
+              <p data-testid="trial-free-screen-note" className="mt-3 text-center text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                Not ready to add a card? You still have {screensPhrase(freeRunsLeft)}.{' '}
+                <Link
+                  href="/run"
+                  className="font-semibold text-[var(--brand-mid)] underline underline-offset-2 hover:text-[var(--brand-deep)]"
+                  onClick={() => {
+                    track('free_screen', { step: 'chosen', place: 'trial', free_left: freeRunsLeft });
+                    onOpenChange(false);
+                  }}
+                >
+                  Run one
+                </Link>
+              </p>
             )}
 
             {error && (

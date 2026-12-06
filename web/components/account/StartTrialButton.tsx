@@ -14,6 +14,8 @@ interface StartTrialButtonProps {
   trialUsed?: boolean;
   /** The plan chosen on /pricing before signing up (beta review A-4). */
   initialPlan?: 'monthly' | 'annual';
+  /** Free screens to offer in the trial window (lib/freeScreenOffer.ts); 0 = none. */
+  freeRunsLeft?: number;
 }
 
 /**
@@ -23,7 +25,7 @@ interface StartTrialButtonProps {
  * SubscriptionCard can stay a Server Component. When the email has already used its
  * free trial, the label and modal switch to an honest "subscribe, billed today" flow.
  */
-export function StartTrialButton({ currency, trialUsed = false, initialPlan }: StartTrialButtonProps) {
+export function StartTrialButton({ currency, trialUsed = false, initialPlan, freeRunsLeft = 0 }: StartTrialButtonProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -43,6 +45,7 @@ export function StartTrialButton({ currency, trialUsed = false, initialPlan }: S
         currency={currency}
         trialUsed={trialUsed}
         initialPlan={initialPlan}
+        freeRunsLeft={freeRunsLeft}
       />
     </>
   );

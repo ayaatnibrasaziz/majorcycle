@@ -27,6 +27,8 @@ interface SubscriptionCardProps {
   // True when this email has already consumed a free trial (Step 7). Flips the trial
   // entry to an honest "subscribe — billed today, no free week" flow before payment.
   trialUsed?: boolean;
+  // Free screens the trial window offers instead of a card (lib/freeScreenOffer.ts).
+  freeRunsLeft?: number;
   // Optional inline message shown above the action row — e.g. after a failed
   // return from the billing portal (see /account ?billing= handling).
   notice?: ReactNode;
@@ -176,6 +178,7 @@ export function SubscriptionCard({
   currentPeriodEnd,
   currency,
   trialUsed = false,
+  freeRunsLeft = 0,
   notice,
   billingBlocked = false,
   entitled = false,
@@ -335,7 +338,7 @@ export function SubscriptionCard({
                  can't, and checkout refuses this account. Opens in place. */
               <ContactSupportButton defaultName={displayName} defaultEmail={email} />
             ) : canStartTrial ? (
-              <StartTrialButton currency={currency} trialUsed={trialUsed} initialPlan={initialPlan} />
+              <StartTrialButton currency={currency} trialUsed={trialUsed} initialPlan={initialPlan} freeRunsLeft={freeRunsLeft} />
             ) : (
               /* Manage billing / Update card → Stripe Customer Portal. A plain form POST
                  to /api/portal, which creates a portal session and 303-redirects to it
