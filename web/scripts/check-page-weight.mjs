@@ -87,7 +87,10 @@ const BUDGETS = [
   // three ranked pieces measured 267 KB, within 5 KB of it. Each figure was taken
   // three consecutive times and did not move by a single KB, so the ~28% headroom
   // is headroom rather than noise.
-  ['/articles', 340, false, 'the articles index'],                          // 268
+  // The index lists EVERY article, so it grows by a row per piece: 342 KB with 48
+  // articles on 2026-12-06 (after the ten December results pieces). Raised 340 -> 360
+  // for that content, not for code; a jump with no new articles is still a regression.
+  ['/articles', 360, false, 'the articles index'],                          // 342 (2026-12-06)
   ['/articles/how-far-do-asx-shares-fall', 350, false, 'the featured article — the heaviest of the five, and the only one with a figure'], // 272
   ['/pricing', 350, false, 'the page a reader is on when deciding to pay'], // 267
   ['/login', 430, false, 'the sign-in path, plus Google Identity Services'],// 332

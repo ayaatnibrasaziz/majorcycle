@@ -25,6 +25,22 @@
       "autoPort": false
     },
     {
+      "name": "web-prod-meta-qa",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "start:fresh",
+        "--port",
+        "3200"
+      ],
+      "port": 3200,
+      "autoPort": false,
+      "env": {
+        "NEXT_PUBLIC_META_PIXEL_ID": "123456789012345"
+      }
+    },
+    {
       "name": "web-fixtures",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
@@ -38,6 +54,33 @@
       "env": {
         "DEV_BYPASS_AUTH": "true"
       }
+    },
+    {
+      "name": "video26-studio",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/Ayaat Nibras Aziz/mc-video-tools/video/studio/node_modules/@remotion/cli/remotion-cli.js",
+        "studio",
+        "C:/Users/Ayaat Nibras Aziz/mc-video-tools/video/studio/src26/index.tsx",
+        "--port",
+        "3310",
+        "--no-open"
+      ],
+      "port": 3310,
+      "autoPort": false
+    },
+    {
+      "name": "landing-concept",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4310",
+        "--directory",
+        "reference/landing-concept"
+      ],
+      "port": 4310,
+      "autoPort": false
     }
   ]
 }
