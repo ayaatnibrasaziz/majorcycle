@@ -47,7 +47,7 @@ PARAMS = CycleParams(
     lookback_bars=int(P["lookback_bars"]),
 )
 
-PRE_MARKET = {"LLY", "KO", "MCD", "NAB.AX", "WBC.AX", "NVO", "XRO.AX", "360.AX"}
+PRE_MARKET = {"LLY", "KO", "MCD", "ANZ.AX", "MQG.AX", "NAB.AX", "WBC.AX", "NVO", "XRO.AX", "360.AX"}
 
 #: Companies that file no 8-K (ASX-listed): results days from the ASX announcements list, saved in
 #: reference/nab-2026-fy/sources/asx-ann-<year>.html (each Appendix 4D/4E, all lodged ~8am, before the open).
@@ -56,6 +56,18 @@ RELEASES = {
                "2019-11-07", "2020-04-27", "2020-11-05", "2021-05-06", "2021-11-09", "2022-05-05", "2022-11-09",
                "2023-05-04", "2023-11-09", "2024-05-02", "2024-11-07", "2025-05-07", "2025-11-06", "2026-05-04",
                "2026-11-05"],
+    #: ANZ: reference/earn-2026-dec/anz/asx-ann-<year>.txt, each Half Year / Full Year Results, Dividend Announcement
+    #: and Appendix 4D/4E, all lodged 7:30-7:44am Sydney time, before the open.
+    "ANZ.AX": ["2016-05-03", "2016-11-03", "2017-05-02", "2017-10-26", "2018-05-01", "2018-10-31", "2019-05-01",
+               "2019-10-31", "2020-04-30", "2020-10-29", "2021-05-05", "2021-10-28", "2022-05-04", "2022-10-27",
+               "2023-05-05", "2023-11-13", "2024-05-07", "2024-11-08", "2025-05-08", "2025-11-10", "2026-05-01",
+               "2026-11-09"],
+    #: Macquarie: reference/earn-2026-dec/mqg/asx-ann-<year>.txt, each Appendix 4D (half year to September) and 4E
+    #: (year to March), all lodged 7:44-8:47am Sydney time, before the open.
+    "MQG.AX": ["2016-05-06", "2016-10-28", "2017-05-05", "2017-10-27", "2018-05-04", "2018-11-02", "2019-05-03",
+               "2019-11-01", "2020-05-08", "2020-11-06", "2021-05-07", "2021-10-29", "2022-05-06", "2022-10-28",
+               "2023-05-05", "2023-11-03", "2024-05-03", "2024-11-01", "2025-05-09", "2025-11-07", "2026-05-08",
+               "2026-11-06"],
     #: Westpac: reference/wbc-2026-fy/sources/asx-ann-<year>.html, each Interim / Full Year Financial Results
     #: Announcement, all lodged 7:30-7:50am, before the open.
     "WBC.AX": ["2016-05-02", "2016-11-07", "2017-05-08", "2017-11-06", "2018-05-07", "2018-11-05", "2019-05-06",
@@ -97,7 +109,7 @@ PRE_MARKET_DAYS = {"AMD": {"2020-10-27"}, "PANW": {"2018-06-04", "2020-11-16"},
 AFTER_CLOSE_DAYS = {"MCD": {"2026-02-11"}}
 
 #: The benchmark per market (US default).
-INDICES = {"KO": ["^GSPC"], "MCD": ["^GSPC"], "NAB.AX": ["^AXJO"], "WBC.AX": ["^AXJO"], "XRO.AX": ["^AXJO"], "360.AX": ["^AXJO"]}
+INDICES = {"ANZ.AX": ["^AXJO"], "MQG.AX": ["^AXJO"], "KO": ["^GSPC"], "MCD": ["^GSPC"], "NAB.AX": ["^AXJO"], "WBC.AX": ["^AXJO"], "XRO.AX": ["^AXJO"], "360.AX": ["^AXJO"]}
 
 #: Item 2.02 filings that are not a quarterly results release.
 DROP = {
@@ -111,7 +123,17 @@ DROP = {
     "AAPL": {"2019-01-02": "letter cutting the December-quarter revenue forecast, before the 2019-01-29 release"},
     "NVDA": {"2019-01-28": "fourth-quarter revenue warning (filed 09:04 ET), before the 2019-02-14 release",
              "2022-08-08": "preliminary second-quarter revenue (filed 09:16 ET), before the 2022-08-24 release"},
-    "NAB.AX": {"2020-04-27": "trading halt all day (capital raising announced with the results); no reaction to measure"},
+    "TGT": {"2026-02-11": "executive leadership changes with fourth-quarter guidance confirmed, before the 2026-03-03 release"},
+    "CRWD": {"2025-05-07": "restructuring plan with the first-quarter outlook reaffirmed (filed 06:03 ET), before the 2025-06-03 release"},
+    "MRVL": {"2016-02-17": "patent settlement with Carnegie Mellon University, not a quarterly release",
+             "2017-11-20": "Cavium acquisition announcement with preliminary figures, before the 2017-11-28 release",
+             "2019-02-06": "preliminary fourth-quarter revenue, before the 2019-03-07 release",
+             "2019-05-06": "preliminary first-quarter revenue, before the 2019-05-30 release",
+             "2021-08-03": "preliminary second-quarter revenue, before the 2021-08-26 release",
+             "2025-05-06": "first-quarter outlook reaffirmed and Investor Day postponed, before the 2025-05-29 release",
+             "2026-11-02": "Lumentum acquisition announcement with preliminary third-quarter revenue, before the 2026-12-01 release"},
+    "CRM": {"2018-04-02": "guidance revised for the new revenue accounting standard (ASC 606), not a quarterly release"},
+    "NAB.AX": {"2020-04-27":"trading halt all day (capital raising announced with the results); no reaction to measure"},
     "LLY": {
         "2017-12-13": "annual guidance", "2018-12-19": "annual guidance", "2019-12-17": "annual guidance",
         "2020-12-15": "annual guidance", "2021-12-15": "annual guidance", "2022-12-13": "annual guidance",
@@ -120,7 +142,11 @@ DROP = {
 }
 
 #: The size of fall listed. Owner's rule (23 Oct 2026): the threshold that leaves 5-10 falls.
-FALL_THRESHOLD = {"NVDA": -50, "PANW": -30, "KO": -30, "CSCO": -25, "AMAT": -55, "MCD": -30, "360.AX": -15, "XRO.AX": -20, "NVO": -40, "ARM": -20, "ALAB": -20, "PLTR": -20, "WBC.AX": -25, "AAPL": -40, "AMD": -50, "NAB.AX": -30, "MSFT": -30, "GOOGL": -20, "LLY": -35, "AMZN": -40, "INTC": -40, "SNDK": -20, "NOW": -40}
+#: Stored bars before this date belong to a different security, so they are cut before anything is measured.
+SINCE = {"DELL": ("2018-12-28", "Class C common stock began trading on the NYSE on 28 December 2018; earlier stored bars "
+                  "are the Class V tracking stock (DVMT), exchanged for Class C that day")}
+
+FALL_THRESHOLD = {"ANZ.AX": -40, "MQG.AX": -40, "WMT": -30, "HD": -30, "TGT": -40, "DELL": -40, "CRWD": -30, "MRVL": -40, "SNOW": -20, "CRM": -35, "NVDA": -50, "PANW": -30, "KO": -30, "CSCO": -25, "AMAT": -55, "MCD": -30, "360.AX": -15, "XRO.AX": -20, "NVO": -40, "ARM": -20, "ALAB": -20, "PLTR": -20, "WBC.AX": -25, "AAPL": -40, "AMD": -50, "NAB.AX": -30, "MSFT": -30, "GOOGL": -20, "LLY": -35, "AMZN": -40, "INTC": -40, "SNDK": -20, "NOW": -40}
 
 
 def load() -> dict[str, Any]:
@@ -128,7 +154,41 @@ def load() -> dict[str, Any]:
         return json.load(fh)
 
 
+#: December 2026 batch: each company's Item 2.02 filings, saved by mc-video-tools/earnings-dec/fetch.py with EDGAR's
+#: acceptance time. The time decides the reaction window (see `_timed`), so no per-ticker timing list is typed by hand.
+RAW_DEC = Path.home() / "mc-video-tools" / "earnings-dec" / "edgar"
+
+
+def _timed(t: str) -> list[tuple[str, str]] | None:
+    """[(New York date, 'pre' | 'post')] from EDGAR acceptance times, or None if `t` is not in the December batch.
+
+    Before 09:30 New York time is 'pre' (that day's close against the day before); from 16:00 it is 'post' (the next
+    close against that day's). A filing during trading hours stops the run: it needs a decision, not a default.
+    """
+    p = RAW_DEC / f"{t}.json"
+    if not p.exists():
+        return None
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    out: list[tuple[str, str]] = []
+    for r in json.loads(p.read_text())["releases"]:
+        ny = datetime.fromisoformat(r[0].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+        day, hm = ny.strftime("%Y-%m-%d"), ny.hour * 60 + ny.minute
+        if day in DROP.get(t, {}):
+            continue
+        if hm < 9 * 60 + 30:
+            out.append((day, "pre"))
+        elif hm >= 16 * 60:
+            out.append((day, "post"))
+        else:
+            raise SystemExit(f"{t} {r[0]} ({ny:%H:%M} New York) was filed during trading: decide its window")
+    return list(dict.fromkeys(out))
+
+
 def releases(t: str) -> list[str]:
+    timed = _timed(t)
+    if timed is not None:
+        return [d for d, _ in timed]
     if t in RELEASES:
         return [d for d in RELEASES[t] if d not in DROP.get(t, {})]
     raw = json.loads(RAW.read_text())[t]
@@ -151,12 +211,14 @@ def pct(a: float, b: float) -> float:
 def reactions(t: str, rows: list[list[Any]]) -> list[dict[str, Any]]:
     close = {r[0]: float(r[3]) for r in rows}
     dates = [r[0] for r in rows]
+    when = dict(_timed(t) or [])
     out = []
     for d in releases(t):
         if d not in close:
             continue  # before the first stored bar (SNDK) or a non-trading day
         i = dates.index(d)
-        if (t in PRE_MARKET or d in PRE_MARKET_DAYS.get(t, set())) and d not in AFTER_CLOSE_DAYS.get(t, set()):
+        if when.get(d) == "pre" or (not when and (t in PRE_MARKET or d in PRE_MARKET_DAYS.get(t, set()))
+                                    and d not in AFTER_CLOSE_DAYS.get(t, set())):
             before, after = dates[i - 1], d
         else:
             if i + 1 >= len(dates):
@@ -169,6 +231,8 @@ def reactions(t: str, rows: list[list[Any]]) -> list[dict[str, Any]]:
 def figures(t: str) -> dict[str, Any]:
     d = load()
     nf = d["full"][t]
+    if t in SINCE:
+        nf = [r for r in nf if r[0] >= SINCE[t][0]]
     df = frame(nf)
     last_date = nf[-1][0]
     last = float(nf[-1][3])
