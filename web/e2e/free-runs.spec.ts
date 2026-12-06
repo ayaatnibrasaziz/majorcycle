@@ -129,7 +129,7 @@ test.describe('a free account, end to end', () => {
     const one = (name: string) => sent.filter(([n]) => n === name).map(([, p]) => p);
     expect(one('select_basket')).toContainEqual({ basket: 'mag7' });
     expect(one('run_screen')).toEqual([
-      { tickers: 7, preset: 'medium', built_from: 'basket_mag7', free: true, free_left: 2, reused: false },
+      { tickers: 7, preset: 'medium', built_from: 'basket_mag7', free: true, free_left: 2, reused: false, source: 'direct' },
     ]);
     const [finished] = one('screen_finished');
     expect(finished).toMatchObject({ outcome: 'complete', tickers: 7, free: true, preset: 'medium' });

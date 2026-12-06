@@ -23,7 +23,7 @@ import { exampleFor } from '@/lib/upgradeExample';
 import { UpgradeExample } from '@/components/UpgradeExample';
 import { FeatureTick } from '@/components/FeatureTick';
 import { useScreenableStock } from '@/components/stocks/ScreenableStock';
-import { freeScreenOfferCopy, freeScreensToOffer } from '@/lib/freeScreenOffer';
+import { freeScreenOfferCopy, freeScreensToOffer, rememberOfferChoice } from '@/lib/freeScreenOffer';
 import {
   billingContextGeneration,
   loadBillingContext,
@@ -398,6 +398,7 @@ export function UpgradeDialog({
                     href="/run"
                     onClick={() => {
                       track('free_screen', { step: 'chosen', place: 'lock', feature, free_left: offer });
+                      rememberOfferChoice('lock');
                       onOpenChange(false);
                     }}
                   >

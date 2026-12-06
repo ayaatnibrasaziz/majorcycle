@@ -24,7 +24,15 @@ import { ALL_BASKET } from '@/lib/baskets';
 import { billingContextGeneration, invalidateBillingContext } from '@/lib/billingContextClient';
 import type { AccessDenialReason } from '@/lib/entitlement';
 import { FREE_SCREENER_RUNS } from '@/lib/freeRuns';
-import { OFFER_REASONS, freeScreenOfferCopy, freeScreensToOffer, screensPhrase } from '@/lib/freeScreenOffer';
+import {
+  OFFER_CREDIT_MS,
+  OFFER_REASONS,
+  freeScreenOfferCopy,
+  freeScreensToOffer,
+  rememberOfferChoice,
+  screensPhrase,
+  takeOfferChoice,
+} from '@/lib/freeScreenOffer';
 
 import { captureEvents } from './lib/captureEvents';
 import { HAVE_E2E_CREDENTIALS, signIn } from './lib/session';
@@ -76,6 +84,33 @@ test.describe('who is offered a free screen', () => {
     expect(billingContextGeneration()).toBe(before + 1);
     // …and the screener is what calls it, once it holds a ticket (or learns there is none).
     expect(code('components/run/RunAnalysis.tsx')).toMatch(/if \(ticket !== 'failed'\) invalidateBillingContext\(\);/);
+  });
+
+  test('a free screen is credited to the offer that led to it, once, and only for 30 minutes', () => {
+    const mem = new Map<string, string>();
+    const store = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    const t0 = 1_800_000_000_000;
+    expect(takeOfferChoice(store, t0), 'nothing chosen').toBe('direct');
+    rememberOfferChoice('lock', store, t0);
+    expect(takeOfferChoice(store, t0 + 60_000)).toBe('lock');
+    // Read once: the next screen is not credited again.
+    expect(takeOfferChoice(store, t0 + 120_000)).toBe('direct');
+    rememberOfferChoice('trial', store, t0);
+    expect(takeOfferChoice(store, t0 + OFFER_CREDIT_MS)).toBe('trial');
+    // CONTROL: a stale choice, a clock gone backwards, junk or no storage are all 'direct'.
+    rememberOfferChoice('lock', store, t0);
+    expect(takeOfferChoice(store, t0 + OFFER_CREDIT_MS + 1)).toBe('direct');
+    rememberOfferChoice('lock', store, t0);
+    expect(takeOfferChoice(store, t0 - 1)).toBe('direct');
+    mem.set('mc:free-offer-from', 'admin|1');
+    expect(takeOfferChoice(store, t0)).toBe('direct');
+    expect(takeOfferChoice(null, t0)).toBe('direct');
+    // And the screener sends it on the free screen's run_screen.
+    expect(code('components/run/RunAnalysis.tsx')).toMatch(/source: takeOfferChoice\(\),/);
   });
 
   test('the server answers the count with the same rule as /run, and a retired company is never named', () => {
@@ -163,6 +198,8 @@ test.describe('the lock window offers the free screen first', () => {
     await free.click();
     await expect(page).toHaveURL(/\/run$/, { timeout: 30_000 });
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    // The choice waits in this tab for the screen it leads to.
+    expect(await page.evaluate(() => sessionStorage.getItem('mc:free-offer-from'))).toMatch(/^lock\|\d+$/);
     const chosen = (await events()).filter(([n, p]) => n === 'free_screen' && p['step'] === 'chosen');
     expect(chosen[0]?.[1]).toMatchObject({ place: 'lock', feature: 'Overall Rating' });
   });
@@ -179,6 +216,7 @@ test.describe('the lock window offers the free screen first', () => {
     await expect(note).toContainText('Not ready to add a card? You still have 1 free screen.');
     await note.getByRole('link', { name: 'Run one' }).click();
     await expect(page).toHaveURL(/\/run$/, { timeout: 30_000 });
+    expect(await page.evaluate(() => sessionStorage.getItem('mc:free-offer-from'))).toMatch(/^trial\|\d+$/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
