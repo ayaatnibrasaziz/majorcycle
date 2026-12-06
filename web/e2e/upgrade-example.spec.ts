@@ -270,8 +270,13 @@ test.describe('the example in each locked window', () => {
             return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
           }));
         expect(captionLines, `${kind} caption halves`).toEqual([1, 1]);
-        // The main button is visible without scrolling the window.
-        const cta = dialog.getByRole('button', { name: /start free trial|subscribe|resubscribe/i });
+        // The main button is visible without scrolling the window. While the account
+        // has free screens left (the shared E2E account always does) that is "Run a
+        // free screen" (lib/freeScreenOffer.ts); otherwise the trial or subscribe button.
+        const cta = dialog
+          .getByRole('link', { name: 'Run a free screen' })
+          .or(dialog.getByRole('button', { name: /start free trial|subscribe|resubscribe/i }))
+          .first();
         await expect(cta).toBeInViewport();
         // CLAUDE.md #4: the example shows ratings, so its disclaimer is in view unscrolled.
         await expect(ex.getByText('Information only — not financial advice.')).toBeInViewport();

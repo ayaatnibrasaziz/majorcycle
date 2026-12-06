@@ -7,7 +7,8 @@ import { preload } from 'react-dom';
 import { AnalystTargetTrack } from '@/components/stocks/AnalystTargetTrack';
 import { BalanceSheet } from '@/components/stocks/BalanceSheet';
 import { CompanyOverview } from '@/components/stocks/CompanyOverview';
-import { DelistedNotice } from '@/components/stocks/DelistedNotice';
+import { DelistedNotice, shouldShowDelistedNotice } from '@/components/stocks/DelistedNotice';
+import { ScreenableStockProvider } from '@/components/stocks/ScreenableStock';
 import { DividendHistory } from '@/components/stocks/DividendHistory';
 import { EarningsHistory } from '@/components/stocks/EarningsHistory';
 import { KpiStrip } from '@/components/stocks/KpiStrip';
@@ -377,6 +378,9 @@ export default async function StockDetailPage({
   }
 
   return (
+    // The stock this page is about, for the lock window's "try it free first" offer:
+    // named only while a free screen of "All stocks" would include it (lib/freeScreenOffer.ts).
+    <ScreenableStockProvider symbol={shouldShowDelistedNotice(stock) ? null : reportSymbol}>
     <div className="-mt-2">
       <StockSubnav
         market={market}
@@ -569,6 +573,7 @@ export default async function StockDetailPage({
       </div>
       </PriceHistoryProvider>
     </div>
+    </ScreenableStockProvider>
   );
 }
 

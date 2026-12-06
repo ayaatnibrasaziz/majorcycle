@@ -6,6 +6,7 @@ import { currencyForCountry, effectiveBillingCountry } from '@/lib/stripe';
 import { hasUsedTrial } from '@/lib/trialGuard';
 import { accessDenialReason } from '@/lib/entitlement';
 import { disputeEnded } from '@/lib/planStatus';
+import { freeScreenerState } from '@/lib/freeRuns.server';
 
 /**
  * What the upgrade dialog needs to offer the RIGHT thing to THIS reader (F3 Step 10).
@@ -63,6 +64,18 @@ export async function GET() {
     ? false
     : await hasUsedTrial(createAdminClient(), user.email);
 
+  // Free screens left, for the lock window's "try it free first" offer
+  // (lib/freeScreenOffer.ts). Same rule and same read as /run (lib/freeRuns.server.ts):
+  // only a reader without access and not disputed, and an UNREADABLE count is 0 — the
+  // window must never offer a screen /run would then refuse.
+  const free = await freeScreenerState({
+    userId: user.id,
+    entitled: reason === null,
+    billingBlocked,
+    profileUnreadable: false,
+  });
+  const freeRunsLeft = free?.left ?? 0;
+
   const hdrs = await headers();
   const currency = currencyForCountry(
     effectiveBillingCountry(profile?.country ?? null, hdrs.get('x-vercel-ip-country')),
@@ -77,6 +90,7 @@ export async function GET() {
       // A lost dispute has ended the plan: the window must not promise it comes back.
       disputeEnded: disputeEnded(billingBlocked, profile?.subscription_status ?? null),
       reason,
+      freeRunsLeft,
       // Prefill the in-place support dialog, so the lock path matches the account
       // page rather than asking a signed-in reader who they are.
       email: user.email ?? null,

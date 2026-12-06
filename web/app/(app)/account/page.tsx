@@ -5,7 +5,9 @@ import { redirect } from 'next/navigation';
 import { KeyRound } from 'lucide-react';
 
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
-import { hasAccess } from '@/lib/entitlement';
+import { accessDenialReason, hasAccess } from '@/lib/entitlement';
+import { freeScreenerState } from '@/lib/freeRuns.server';
+import { freeScreensToOffer } from '@/lib/freeScreenOffer';
 import { reconcileCheckoutSession } from '@/lib/billing/reconcileCheckout';
 import { fillNextCharge, nextChargeAction } from '@/lib/billing/sync';
 import { TRIAL_PERIOD_DAYS, currencyForCountry, effectiveBillingCountry } from '@/lib/stripe';
@@ -128,6 +130,25 @@ export default async function AccountPage({
   // and the paywall can never disagree about who is entitled.
   const entitled = hasAccess(profile);
 
+  // Free screens the trial window may offer instead of a card (lib/freeScreenOffer.ts):
+  // the same rule and the same read as the lock window and /run. No profile, no offer.
+  const freeState = profile
+    ? await freeScreenerState({
+        userId: user.id,
+        entitled,
+        billingBlocked: profile.billing_blocked ?? false,
+        profileUnreadable: false,
+      })
+    : null;
+  const freeRunsToOffer = profile
+    ? freeScreensToOffer({
+        hasSubscription: ['active', 'trialing', 'past_due'].includes(profile.subscription_status ?? ''),
+        billingBlocked: profile.billing_blocked ?? false,
+        reason: accessDenialReason(profile),
+        freeRunsLeft: freeState?.left ?? 0,
+      })
+    : 0;
+
   // Only claim the plan is "set up below" when the card below will actually show one.
   // Either half is enough: the reconciler provisioned it, or the webhook already had.
   // Otherwise the payment is confirmed but provisioning is still in flight, and we say
@@ -218,6 +239,7 @@ export default async function AccountPage({
           currentPeriodEnd={profile?.current_period_end ?? null}
           currency={currency}
           trialUsed={trialUsed}
+          freeRunsLeft={freeRunsToOffer}
           notice={notice}
           billingBlocked={profile?.billing_blocked ?? false}
           entitled={entitled}
