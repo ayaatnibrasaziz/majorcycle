@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { currencyForCountry, effectiveBillingCountry } from '@/lib/stripe';
+import { SIGNED_IN_PRICING_HOME } from '@/lib/url';
 import { PricingPlans } from './PricingPlans';
 
 export const metadata: Metadata = pageMetadata({
@@ -42,7 +43,7 @@ export default async function PricingPage() {
 
   // /account shows them their real state, whatever it is. Nothing is carried across —
   // the account page already says the right thing on its own.
-  if (user) redirect('/account');
+  if (user) redirect(SIGNED_IN_PRICING_HOME);
 
   // Edge geo (Vercel sets this at the CDN, ISO alpha-2). Null on localhost.
   const hdrs = await headers();
