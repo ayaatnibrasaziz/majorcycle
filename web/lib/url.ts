@@ -45,6 +45,17 @@ export function getSiteURL(): string {
  */
 export const POST_AUTH_HOME = '/stocks';
 
+/** The public price page. */
+export const PRICING_PATH = '/pricing';
+
+/**
+ * Where the price page sends a signed-in reader: their own plan, beside the buttons
+ * that change it. Read by the page's server redirect AND by the click handler that
+ * skips the price page altogether (components/SignedInHomeLinks.tsx), so the two
+ * cannot name different places.
+ */
+export const SIGNED_IN_PRICING_HOME = '/account';
+
 /**
  * The signed-in route group, as `revalidatePath` names it: `app/(app)/layout.tsx`.
  * The first-login acknowledgement refreshes THIS layout and nothing above it. Naming

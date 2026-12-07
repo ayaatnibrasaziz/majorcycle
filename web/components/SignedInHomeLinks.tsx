@@ -3,27 +3,41 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SESSION_COOKIE } from '@/components/landing/SignedInRedirect';
-import { POST_AUTH_HOME } from '@/lib/url';
+import { POST_AUTH_HOME, PRICING_PATH, SIGNED_IN_PRICING_HOME } from '@/lib/url';
 
-/**
- * Is this link a way to the home page (`/`, `/#how-it-works`, …) on this site?
- * Exported so e2e/signed-in-home-links.spec.ts can drive it.
- */
-export function isHomeLink(a: HTMLAnchorElement, origin: string): boolean {
-  if (a.target && a.target !== '_self') return false;
-  if (a.hasAttribute('download')) return false;
+/** The link's address on this site, or null: another site, a new tab, a download. */
+function sameSitePath(a: HTMLAnchorElement, origin: string): string | null {
+  if (a.target && a.target !== '_self') return null;
+  if (a.hasAttribute('download')) return null;
   let url: URL;
   try {
     url = new URL(a.href, origin);
   } catch {
-    return false;
+    return null;
   }
-  return url.origin === origin && url.pathname === '/';
+  return url.origin === origin ? url.pathname : null;
+}
+
+/**
+ * Where a SIGNED-IN reader's click on this link should land, or null to leave the
+ * click alone. Two public pages send a signed-in reader elsewhere, and both did it
+ * only after the address had changed and the public page had started to draw:
+ *   - the home page → Browse (owner, 2026-12-06);
+ *   - Pricing → the account page (owner, 2026-12-07: the address became /pricing
+ *     over an empty page for up to a few seconds before the account page arrived).
+ * Exact paths only, never a prefix. Exported for the same spec.
+ */
+export function signedInDestination(a: HTMLAnchorElement, origin: string): string | null {
+  const path = sameSitePath(a, origin);
+  if (path === '/') return POST_AUTH_HOME;
+  if (path === PRICING_PATH) return SIGNED_IN_PRICING_HOME;
+  return null;
 }
 
 /**
  * A signed-in reader who clicks "Home", "How it works" or the logo on a public page
- * goes straight to Browse (owner, 2026-12-06).
+ * goes straight to Browse (owner, 2026-12-06), and one who clicks "Pricing" goes
+ * straight to their account page (owner, 2026-12-07) — `signedInDestination` above.
  *
  * Why this exists: `/` sends a signed-in reader to Browse with a script that runs
  * while the browser READS the page (SignedInRedirect). A click inside the site does
@@ -38,15 +52,19 @@ export function isHomeLink(a: HTMLAnchorElement, origin: string): boolean {
 export function SignedInHomeLinks() {
   const router = useRouter();
   useEffect(() => {
-    if (SESSION_COOKIE.test(document.cookie)) router.prefetch(POST_AUTH_HOME);
+    if (SESSION_COOKIE.test(document.cookie)) {
+      router.prefetch(POST_AUTH_HOME);
+      router.prefetch(SIGNED_IN_PRICING_HOME);
+    }
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.('a');
-      if (!a || !isHomeLink(a, location.origin)) return;
+      const to = a ? signedInDestination(a, location.origin) : null;
+      if (!to) return;
       if (!SESSION_COOKIE.test(document.cookie)) return;
       e.preventDefault();
-      router.push(POST_AUTH_HOME);
+      router.push(to);
     };
     // Capture phase on the document runs before React's own click handler on its
     // root, so next/link sees `defaultPrevented` and stands aside.
