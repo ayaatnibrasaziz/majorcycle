@@ -108,5 +108,16 @@ const OPEN_TO_STRANGERS = new Set(PUBLIC_PAGES.map((p) => p.path));
  * calls it.
  */
 export function showsFullChrome(pathname: string): boolean {
-  return OPEN_TO_STRANGERS.has(pathname);
+  return OPEN_TO_STRANGERS.has(pathname === HOME_AS_REBUILT ? '/' : pathname);
 }
+
+/**
+ * The home page's path when Vercel rebuilds it after a deploy. Next's own build renders
+ * it as "/"; a later rebuild on Vercel renders the same page as "/index", and
+ * `usePathname()` reports that. Read literally it is not a public page, so the rebuilt
+ * home page lost its menu and both sign-in buttons, and every browser then threw the
+ * page away and built it again (React error 418; found live 2026-12-07). "/index" is
+ * not a page of ours: typed into a browser it is sent to sign in like any unknown
+ * address, so this value can only ever mean the home page.
+ */
+export const HOME_AS_REBUILT = '/index';

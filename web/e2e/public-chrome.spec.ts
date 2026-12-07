@@ -3,7 +3,8 @@ import { dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { PUBLIC_PAGES } from '../lib/seo';
-import { FOOTER_LINKS, NAV_LINKS, showsFullChrome } from '../lib/publicNav';
+import { FOOTER_LINKS, HOME_AS_REBUILT, NAV_LINKS, showsFullChrome } from '../lib/publicNav';
+import { SIGNED_IN_LAYOUT } from '../lib/url';
 
 /**
  * The public site's chrome, checked as LOGIC rather than as pixels.
@@ -34,6 +35,17 @@ function routeFile(path: string): string {
   return join(WEB, 'app', '(public)', dir, 'page.tsx');
 }
 
+/** Every .ts / .tsx file under a directory. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? sourceFiles(join(dir, e.name))
+      : /\.tsx?$/.test(e.name)
+        ? [join(dir, e.name)]
+        : [],
+  );
+}
+
 test.describe('the header knows which pages belong to strangers', () => {
   test('every public page gets the full header', () => {
     for (const p of PUBLIC_PAGES) {
@@ -61,6 +73,39 @@ test.describe('the header knows which pages belong to strangers', () => {
     expect(showsFullChrome('/login/__nope__')).toBe(false);
     expect(showsFullChrome('/account')).toBe(false);
   });
+});
+
+test('the home page keeps its menu when Vercel rebuilds it as /index', () => {
+  // Found live 2026-12-07: the rebuilt home page reported its path as "/index", was
+  // judged not public, and was served with no menu and no sign-in buttons.
+  expect(showsFullChrome(HOME_AS_REBUILT)).toBe(true);
+  expect(HOME_AS_REBUILT).toBe('/index');
+  // The control: tolerance for this one value must not become a prefix or a wildcard.
+  expect(showsFullChrome('/index/anything')).toBe(false);
+  expect(showsFullChrome('/indexes')).toBe(false);
+});
+
+test('nothing refreshes the whole site, only the signed-in pages', () => {
+  // revalidatePath on the ROOT layout discards the stored copy of every public page.
+  // The first-login acknowledgement did exactly that on each sign-up, and the home
+  // page came back broken until the next deploy. Every call in app/ and lib/ is read.
+  const files = ['app', 'lib', 'components'].flatMap((d) => sourceFiles(join(WEB, d)));
+  const calls: { file: string; arg: string }[] = [];
+  for (const file of files) {
+    const code = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    for (const m of code.matchAll(/revalidatePath\(\s*([^,)]+)/g)) calls.push({ file, arg: m[1]!.trim() });
+  }
+  // The control: the sweep found the calls it is judging (14g).
+  expect(calls.length).toBeGreaterThanOrEqual(2);
+  expect(calls.some((c) => c.arg === 'SIGNED_IN_LAYOUT')).toBe(true);
+  for (const c of calls) {
+    expect(["'/'", '"/"', '`/`'].includes(c.arg), `${c.file} refreshes the root layout`).toBe(false);
+  }
+  // The name must point at a real layout, or the refresh is aimed at nothing (11ak).
+  expect(SIGNED_IN_LAYOUT).toBe('/(app)');
+  expect(existsSync(join(WEB, 'app', '(app)', 'layout.tsx'))).toBe(true);
 });
 
 test('the header and the footer both ask the same function', () => {
