@@ -46,6 +46,14 @@ export function getSiteURL(): string {
 export const POST_AUTH_HOME = '/stocks';
 
 /**
+ * The signed-in route group, as `revalidatePath` names it: `app/(app)/layout.tsx`.
+ * The first-login acknowledgement refreshes THIS layout and nothing above it. Naming
+ * the root layout instead discards the stored copy of every public page on each
+ * sign-up (app/(app)/actions.ts says what that did to the home page).
+ */
+export const SIGNED_IN_LAYOUT = '/(app)';
+
+/**
  * Sanitise a user-supplied `next` redirect target (open-redirect guard).
  *
  * The `next` param flows from `/login?next=…` into `router.push()` and into

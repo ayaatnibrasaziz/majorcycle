@@ -6,7 +6,7 @@ import { after } from 'next/server';
 
 import { sendWelcomeEmail } from '@/lib/email/welcomeEmail';
 import { clientIpFrom, metaWebsiteEvent, sendToMeta } from '@/lib/metaServer';
-import { SITE_ORIGIN } from '@/lib/url';
+import { SIGNED_IN_LAYOUT, SITE_ORIGIN } from '@/lib/url';
 import { acknowledgeWriteDecision } from '@/lib/entitlement';
 import { reportIssue } from '@/lib/observability';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
@@ -116,6 +116,13 @@ export async function acknowledgeDisclaimer(): Promise<{ ok: boolean }> {
 
   // The (app) layout gates the onboarding modal on this flag across every
   // authenticated route, so revalidate the shared layout (not just one page).
-  revalidatePath('/', 'layout');
+  //
+  // ⚠️ The SIGNED-IN layout only, never the root one. Until 2026-12-07 this named the
+  // root layout, which threw away the stored copy of every page on the site each time
+  // somebody finished signing up, and Vercel then rebuilt the home page as "/index":
+  // no menu, no sign-in buttons, and a browser that discarded the page and built it
+  // again (React error 418) for every visitor until the next deploy.
+  // e2e/public-chrome.spec.ts holds this line.
+  revalidatePath(SIGNED_IN_LAYOUT, 'layout');
   return { ok: true };
 }
