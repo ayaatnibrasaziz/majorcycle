@@ -162,18 +162,38 @@ class YFinanceProvider(DataProvider):
         return self._parse_news(raw, limit)
 
     @staticmethod
-    def _news_is_about(item: dict[str, Any], ticker: str) -> bool:
+    def _news_is_about(
+        item: dict[str, Any], ticker: str, siblings: frozenset[str] = frozenset()
+    ) -> bool:
         """True when a search result names this company among its tickers.
 
         Yahoo tags Australian and Canadian stories with either the local
-        symbol (CBA.AX) or the bare one (BHP, SHOP), so both count. An item
-        with no tag list at all is kept: there is nothing to judge it by.
+        symbol (CBA.AX) or the bare one (BHP, SHOP), so both count. It also
+        tags a dual-listed company's stories with its OTHER listing (CN Rail
+        as CNI, Barrick as B, a2 Milk as ATM.NZ, Alphabet as GOOGN), so any
+        symbol Yahoo itself reports under the same company name counts too.
+        An item with no tag list at all is kept: there is nothing to judge it by.
         """
         related = item.get("relatedTickers")
         if related is None:
             return True
-        base = ticker.split(".")[0]
-        return ticker in related or base in related
+        names = {ticker, ticker.split(".")[0]} | siblings
+        return any(r in names for r in related)
+
+    @staticmethod
+    def _same_company(quotes: list[dict[str, Any]], name: str) -> frozenset[str]:
+        """Symbols Yahoo lists under exactly this company name (other listings).
+
+        Exact match only: a name search for Lowe's also returns Tesla, which
+        must not make Tesla's stories count as Lowe's.
+        """
+        want = name.strip().lower()
+        return frozenset(
+            str(q["symbol"])
+            for q in quotes
+            if q.get("symbol")
+            and str(q.get("longname") or q.get("shortname") or "").strip().lower() == want
+        )
 
     def _search_news(self, ticker: str, limit: int) -> list[dict[str, Any]]:
         first = yf.Search(ticker, news_count=limit, max_results=3)
@@ -189,10 +209,12 @@ class YFinanceProvider(DataProvider):
                     name = q.get("longname") or q.get("shortname")
                     break
             if name:
-                by_name = yf.Search(str(name), news_count=limit, max_results=1).news or []
+                found = yf.Search(str(name), news_count=limit, max_results=5)
+                siblings = self._same_company(found.quotes or [], str(name))
+                by_name = found.news or []
                 seen = {n.get("link") for n in news}
                 for n in by_name:
-                    if self._news_is_about(n, ticker) and n.get("link") not in seen:
+                    if self._news_is_about(n, ticker, siblings) and n.get("link") not in seen:
                         seen.add(n.get("link"))
                         news.append(n)
         def _when(n: dict[str, Any]) -> int:
