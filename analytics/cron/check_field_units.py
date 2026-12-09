@@ -25,6 +25,7 @@ night's refresh on a rule that might itself be miscalibrated.
 """
 
 import argparse
+import datetime as dt
 import logging
 import os
 import statistics
@@ -51,7 +52,14 @@ INVARIANT_RULES = (
     "zero-margin sentinel",
     "cross-currency fcf_yield_pct",
     "financial_currency coverage",
+    "news freshness per market",
 )
+
+#: The newest headline held for a whole market may be at most this old.
+#: Measured on 2026-12-08, with the fix in: every company sampled in all three
+#: markets carried a headline from the previous seven days, the large ones from
+#: the previous day. Before it, the newest headline anywhere was ten weeks old.
+NEWS_MAX_AGE_DAYS = 7
 
 
 def _get_supabase() -> Client:
@@ -96,7 +104,7 @@ def _load_fundamentals(supabase: Client) -> tuple[list[dict[str, Any]], int]:
     while True:
         res = (
             supabase.table("stocks")
-            .select("ticker,fundamentals,is_active")
+            .select("ticker,market,fundamentals,news,is_active")
             .neq("market", "index")
             .range(start, start + _PAGE - 1)
             .execute()
@@ -104,7 +112,12 @@ def _load_fundamentals(supabase: Client) -> tuple[list[dict[str, Any]], int]:
         batch = cast(list[dict[str, Any]], res.data or [])
         for r in batch:
             if r.get("is_active", True):
-                rows.append({"ticker": r["ticker"], "fundamentals": r.get("fundamentals")})
+                rows.append({
+                    "ticker": r["ticker"],
+                    "market": r.get("market"),
+                    "fundamentals": r.get("fundamentals"),
+                    "news": r.get("news"),
+                })
             else:
                 retired += 1
         if len(batch) < _PAGE:
@@ -215,6 +228,66 @@ def check_invariants(rows: list[dict[str, Any]]) -> list[str]:
     return problems
 
 
+def _published(item: Any) -> Optional[dt.datetime]:
+    """A stored headline's time, or None when it carries no readable one."""
+    if not isinstance(item, dict):
+        return None
+    raw = str(item.get("published_at") or "").strip()
+    if not raw:
+        return None
+    try:
+        when = dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
+
+
+def check_news_freshness(
+    rows: list[dict[str, Any]], now: Optional[dt.datetime] = None
+) -> list[str]:
+    """Each market must hold at least one headline from the last week.
+
+    News stopped updating in late September 2026 and nothing said so for ten
+    weeks: the provider's news call began raising, the provider swallowed it,
+    and the refresh keeps the stored list whenever a fetch comes back empty. A
+    ten-week-old headline renders exactly like a fresh one.
+
+    Judged on the NEWEST headline in a market, not on each company: a small
+    company can genuinely go weeks without a story, but 250 companies cannot
+    all go a week without one. Per market, because each market is refreshed by
+    its own workflow and one can fail alone.
+
+    A market with no dated headline at all is a breach, never a pass: nothing
+    to measure must not read as nothing wrong (14g).
+    """
+    now = now or dt.datetime.now(dt.timezone.utc)
+    newest: dict[str, Optional[dt.datetime]] = {}
+    for r in rows:
+        market = str(r.get("market") or "?")
+        newest.setdefault(market, None)
+        for item in r.get("news") or []:
+            when = _published(item)
+            current = newest[market]
+            if when and (current is None or when > current):
+                newest[market] = when
+
+    problems: list[str] = []
+    for market, when in sorted(newest.items()):
+        if when is None:
+            problems.append(
+                f"news ({market}): no stock in this market holds a dated headline"
+            )
+            continue
+        age = (now - when).days
+        if age > NEWS_MAX_AGE_DAYS:
+            problems.append(
+                f"news ({market}): the newest headline is {age} days old "
+                f"({when.date()}), over the {NEWS_MAX_AGE_DAYS}-day limit. The news "
+                f"fetch is failing and the stored headlines are going stale"
+            )
+    return problems
+
+
 def check(rows: list[dict[str, Any]]) -> tuple[list[str], list[str], int]:
     """Return (breaches, thin_fields, fields_checked)."""
     breaches: list[str] = []
@@ -269,7 +342,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     rows, retired = _load_fundamentals(_get_supabase())
     breaches, thin, checked = check(rows)
-    invariants = check_invariants(rows)
+    invariants = check_invariants(rows) + check_news_freshness(rows)
 
     logger.info(
         "check_field_units: %d field(s) checked across %d ACTIVE stocks; invariants: %s",
