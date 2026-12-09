@@ -62,6 +62,16 @@ def _safe_int(v: Any) -> Optional[int]:
     return round(f) if f is not None else None
 
 
+def _is_small_unit_row(row_name: str) -> bool:
+    """A statement row whose values are per-share figures or rates, not money.
+
+    Matched on whole words, so "Diluted EPS" and "Tax Rate For Calcs" count
+    and "Reconciled Depreciation" does not.
+    """
+    words = row_name.lower().replace("_", " ").split()
+    return "eps" in words or "rate" in words or ("per" in words and "share" in words)
+
+
 def _infer_market(ticker: str) -> Market:
     # Canada has TWO suffixes: `.TO` (TSX) and `.V` (TSX Venture). Listing only
     # `.TO` silently filed venture stocks under "us" — wrong country badge, wrong
@@ -133,13 +143,74 @@ class YFinanceProvider(DataProvider):
             return None
 
     def fetch_news(self, ticker: str, limit: int = 10) -> list[NewsItem]:
+        # Yahoo's per-ticker news call has answered with an error page since
+        # late September 2026 (yfinance raises "YAHOO! FINANCE IS CURRENTLY
+        # DOWN"), and this method swallowed it, so every stored headline
+        # stopped ageing in silence. The search endpoint still carries news,
+        # so it is the fallback. Still the same provider.
+        raw: list[dict[str, Any]] = []
         try:
-            t = yf.Ticker(ticker)
-            raw: list[dict[str, Any]] = t.news or []
-            items: list[NewsItem] = []
-            for item in raw[:limit]:
+            raw = yf.Ticker(ticker).news or []
+        except Exception as e:
+            logger.info("fetch_news %s: ticker news failed (%s); using search", ticker, e)
+        if not raw:
+            try:
+                raw = self._search_news(ticker, limit)
+            except Exception as e:
+                logger.warning("fetch_news %s: search news failed: %s", ticker, e)
+                return []
+        return self._parse_news(raw, limit)
+
+    @staticmethod
+    def _news_is_about(item: dict[str, Any], ticker: str) -> bool:
+        """True when a search result names this company among its tickers.
+
+        Yahoo tags Australian and Canadian stories with either the local
+        symbol (CBA.AX) or the bare one (BHP, SHOP), so both count. An item
+        with no tag list at all is kept: there is nothing to judge it by.
+        """
+        related = item.get("relatedTickers")
+        if related is None:
+            return True
+        base = ticker.split(".")[0]
+        return ticker in related or base in related
+
+    def _search_news(self, ticker: str, limit: int) -> list[dict[str, Any]]:
+        first = yf.Search(ticker, news_count=limit, max_results=3)
+        news = [n for n in (first.news or []) if self._news_is_about(n, ticker)]
+        if len(news) < max(1, limit // 2):
+            # A suffixed symbol (BHP.AX, SHOP.TO) finds the company and few or
+            # no stories about it; the company's own name finds them. Measured
+            # 2026-12-08: "CBA.AX" returned 0 or 1 stories from call to call,
+            # "Commonwealth Bank of Australia" returned 10 every time.
+            name: Optional[str] = None
+            for q in first.quotes or []:
+                if q.get("symbol") == ticker:
+                    name = q.get("longname") or q.get("shortname")
+                    break
+            if name:
+                by_name = yf.Search(str(name), news_count=limit, max_results=1).news or []
+                seen = {n.get("link") for n in news}
+                for n in by_name:
+                    if self._news_is_about(n, ticker) and n.get("link") not in seen:
+                        seen.add(n.get("link"))
+                        news.append(n)
+        def _when(n: dict[str, Any]) -> int:
+            try:
+                return int(n.get("providerPublishTime") or 0)
+            except (TypeError, ValueError):
+                return 0
+
+        news.sort(key=_when, reverse=True)
+        return news
+
+    @staticmethod
+    def _parse_news(raw: list[dict[str, Any]], limit: int) -> list[NewsItem]:
+        items: list[NewsItem] = []
+        for item in raw[:limit]:
+            try:
                 # yfinance ≥0.2.50 wraps everything in item['content']; older
-                # versions returned a flat dict — support both.
+                # versions and the search endpoint return a flat dict.
                 content: dict[str, Any] = item.get("content") or {}
                 title: str = str(content.get("title") or item.get("title", ""))
                 canon: dict[str, Any] = (
@@ -154,7 +225,7 @@ class YFinanceProvider(DataProvider):
                 )
                 pub_date: str = str(content.get("pubDate") or "")
                 if not pub_date:
-                    ts: int = int(item.get("providerPublishTime", 0))
+                    ts: int = int(item.get("providerPublishTime") or 0)
                     pub_date = pd.Timestamp(ts, unit="s").isoformat() if ts else ""
                 provider: dict[str, Any] = content.get("provider") or {}
                 source: str = str(
@@ -165,10 +236,9 @@ class YFinanceProvider(DataProvider):
                     items.append(
                         NewsItem(title=title, url=url, published_at=pub_date, source=source)
                     )
-            return items
-        except Exception as e:
-            logger.debug("fetch_news %s: %s", ticker, e)
-            return []
+            except Exception as e:
+                logger.debug("fetch_news: skipped one item: %s", e)
+        return items
 
     def fetch_enriched_data(self, ticker: str) -> Optional[EnrichedData]:
         try:
@@ -308,11 +378,15 @@ class YFinanceProvider(DataProvider):
                     .replace("(", "")
                     .replace(")", "")
                 )
+                # Money rows are whole currency units. Per-share and rate rows
+                # are not: rounding them to 0 places stored Apple's earnings
+                # per share as 9, 7, 6, 6 and every tax rate as 0.
+                places = 4 if _is_small_unit_row(raw_key) else 0
                 vals: list[Any] = []
                 for v in df.loc[row]:
                     try:
                         fv = float(v)
-                        vals.append(None if (np.isnan(fv) or np.isinf(fv)) else round(fv, 0))
+                        vals.append(None if (np.isnan(fv) or np.isinf(fv)) else round(fv, places))
                     except Exception:
                         vals.append(None)
                 result[key] = vals

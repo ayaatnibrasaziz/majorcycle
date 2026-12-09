@@ -4,6 +4,7 @@ Verified against the live universe on 2026-08-05: 39 fields checked across 863
 stocks, no breaches.
 """
 
+import datetime as dt
 from typing import Any
 
 from analytics.cron.check_field_units import (
@@ -11,6 +12,7 @@ from analytics.cron.check_field_units import (
     _load_fundamentals,
     check,
     check_invariants,
+    check_news_freshness,
 )
 
 
@@ -299,3 +301,62 @@ class TestRetiredTickersAreHeldBack:
         )
         assert [r["ticker"] for r in rows] == ["NEW"]
         assert retired == 0
+
+
+class TestNewsFreshness:
+    """News went stale for ten weeks (late September to December 2026) with
+    every run green. These hold the alarm in both directions."""
+
+    NOW = dt.datetime(2026, 12, 8, 12, 0, tzinfo=dt.timezone.utc)
+
+    @staticmethod
+    def _row(ticker: str, market: str, *dates: str) -> dict[str, Any]:
+        return {
+            "ticker": ticker,
+            "market": market,
+            "news": [{"title": "t", "url": "u", "published_at": d} for d in dates],
+        }
+
+    def test_fresh_news_in_every_market_passes(self) -> None:
+        rows = [
+            self._row("AAPL", "us", "2026-12-07T10:00:00Z", "2026-09-30T10:00:00Z"),
+            self._row("OLD", "us", "2026-09-01T10:00:00Z"),
+            self._row("CBA.AX", "au", "2026-12-02T10:00:00"),
+        ]
+        assert check_news_freshness(rows, self.NOW) == []
+
+    def test_the_real_incident_is_caught(self) -> None:
+        """What the database held on 2026-12-08: nothing newer than October."""
+        rows = [
+            self._row("AAPL", "us", "2026-09-30T10:00:00Z"),
+            self._row("MSFT", "us", "2026-10-14T10:00:00Z"),
+        ]
+        problems = check_news_freshness(rows, self.NOW)
+        assert len(problems) == 1
+        assert "news (us)" in problems[0] and "55 days" in problems[0]
+
+    def test_one_market_failing_alone_is_caught(self) -> None:
+        rows = [
+            self._row("AAPL", "us", "2026-12-08T01:00:00Z"),
+            self._row("CBA.AX", "au", "2026-11-20T10:00:00Z"),
+        ]
+        problems = check_news_freshness(rows, self.NOW)
+        assert len(problems) == 1 and "news (au)" in problems[0]
+
+    def test_the_limit_is_a_week_not_a_boundary_accident(self) -> None:
+        seven = [self._row("A", "us", "2026-12-01T12:00:00Z")]
+        eight = [self._row("A", "us", "2026-11-30T11:00:00Z")]
+        assert check_news_freshness(seven, self.NOW) == []
+        assert len(check_news_freshness(eight, self.NOW)) == 1
+
+    def test_a_market_with_nothing_to_measure_is_a_breach(self) -> None:
+        """No news, or news with no readable date, must not pass (14g)."""
+        rows = [
+            self._row("AAPL", "us"),
+            {"ticker": "CBA.AX", "market": "au", "news": None},
+            self._row("RY.TO", "ca", "", "not a date"),
+        ]
+        problems = check_news_freshness(rows, self.NOW)
+        assert [p.split(":")[0] for p in problems] == [
+            "news (au)", "news (ca)", "news (us)",
+        ]
