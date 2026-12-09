@@ -103,6 +103,31 @@ class TestNewsFallback:
             titles = [i.title for i in YFinanceProvider().fetch_news("BHP.AX")]
         assert titles == ["BHP taps Worley", "BHP local tag", "Untagged story"]
 
+    def test_stories_tagged_with_the_other_listing_count(self) -> None:
+        """Found live 2026-12-09: CN Rail's stories are tagged CNI, never
+        CNR.TO, so it kept September's news. A listing Yahoo names with the
+        SAME company name counts; one with another name (Tesla, returned by a
+        Lowe's name search) never does."""
+        by_ticker = _search([], [
+            {"symbol": "CNR.TO", "longname": "Canadian National Railway Company"},
+        ])
+        by_name = _search(
+            [
+                _story("CN record grain", ["CNI"]),
+                _story("Tesla slips", ["TSLA"]),
+            ],
+            [
+                {"symbol": "CNI", "longname": "Canadian National Railway Company"},
+                {"symbol": "CNR.TO", "longname": "Canadian National Railway Company"},
+                {"symbol": "TSLA", "longname": "Tesla, Inc."},
+            ],
+        )
+        with patch(_YF) as yf:
+            yf.Ticker.return_value = _ticker_whose_news_raises()
+            yf.Search.side_effect = [by_ticker, by_name]
+            titles = [i.title for i in YFinanceProvider().fetch_news("CNR.TO")]
+        assert titles == ["CN record grain"]
+
     def test_both_sources_failing_returns_nothing_rather_than_raising(self) -> None:
         with patch(_YF) as yf:
             yf.Ticker.return_value = _ticker_whose_news_raises()
