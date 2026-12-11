@@ -199,7 +199,42 @@ test.describe('on a phone', () => {
     await expect(sheet.getByRole('button', { name: /download report/i })).toBeVisible();
     await sheet.getByRole('button', { name: /^methodology/i }).click();
     await expect(sheet).toHaveCount(0);
-    await expect(page.getByRole('dialog')).toBeVisible();
+    const modal = page.locator('[data-methodology]');
+    await expect(modal).toBeVisible();
+    // A sheet from the bottom on a phone, like every other pop-up (simplify plan).
+    const box = await modal.boundingBox();
+    expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBeGreaterThanOrEqual(810);
+    // The five tiers are full words, never cut ("CONSTRUC" until 12 Dec 2026).
+    // Measured as the TEXT against the chip, because the label's own box grows with
+    // its word and so never reports overflowing (a first version of this check passed
+    // on the cut chips).
+    const cut = await modal.evaluate((el) =>
+      [...el.querySelectorAll('[style*="--c-tier"]')].filter((tile) =>
+        [...tile.children].some((line) => {
+          const r = document.createRange();
+          r.selectNodeContents(line);
+          const t = tile.getBoundingClientRect();
+          const w = r.getBoundingClientRect();
+          return w.left < t.left - 0.5 || w.right > t.right + 0.5;
+        }),
+      ).length,
+    );
+    expect(cut).toBe(0);
+    // A formula keeps its lines whole: it scrolls inside its box rather than wrapping,
+    // and a box that scrolls can be reached by keyboard.
+    const pres = await modal.evaluate((el) =>
+      [...el.querySelectorAll('pre')].map((p) => ({
+        wraps: getComputedStyle(p).whiteSpace !== 'pre',
+        unreachable: p.scrollWidth > p.clientWidth + 1 && p.tabIndex < 0,
+      })),
+    );
+    expect(pres.length).toBeGreaterThan(0);
+    expect(pres.filter((p) => p.wraps || p.unreachable)).toEqual([]);
+    // Closing it returns focus to the ⋯ button: the row that opened it left with its
+    // sheet, and without this a keyboard reader lands at the top of the document.
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+    await expect(page.locator('[data-stock-more]')).toBeFocused({ timeout: 5_000 });
   });
 
   test('the price pins to the top bar once it scrolls away, and unpins', async ({ page }) => {

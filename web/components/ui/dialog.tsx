@@ -59,21 +59,51 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
  * together, far enough apart to drift, and the drift would be silent because focus
  * landing on `<body>` looks like nothing at all. One implementation, two consumers.
  */
+/**
+ * Which control opened each pop-up that is still on the page. Needed for ONE case: a
+ * pop-up opened from a row inside ANOTHER pop-up that closes as it opens (the stock
+ * page's phone ⋯ sheet opening Methodology or the report lock). That row is removed with
+ * its sheet, so returning focus to it would leave a keyboard reader at the top of the
+ * document; the sheet's own opener (the ⋯ button) is where they came from.
+ */
+const OPENERS = new WeakMap<Element, HTMLElement>();
+/** Where the last pop-up to close sent focus, and when: the sheet may be gone already. */
+let lastReturn: { el: HTMLElement; at: number } | null = null;
+
 function useOpenerFocusRestore() {
   const openerRef = React.useRef<HTMLElement | null>(null);
+  const openedAtRef = React.useRef(0);
   return {
     /** Called as the content mounts, BEFORE Radix moves focus inside. */
-    captureOpener: () => {
+    captureOpener: (event?: Event) => {
       const active = document.activeElement;
-      openerRef.current = active instanceof HTMLElement ? active : null;
+      let opener = active instanceof HTMLElement && active !== document.body ? active : null;
+      // The row that opened this one may sit in a pop-up that is closing, or (measured
+      // in Chromium) focus may already have left it for <body>: either way, return to
+      // whatever opened that closing pop-up.
+      const host =
+        opener?.closest('[role="dialog"][data-state="closed"]') ??
+        (opener ? null : document.querySelector('[role="dialog"][data-state="closed"]'));
+      if (host) opener = OPENERS.get(host) ?? opener;
+      openerRef.current = opener;
+      openedAtRef.current = Date.now();
+      const content = event?.target;
+      if (opener && content instanceof Element) OPENERS.set(content, opener);
     },
     restoreOpener: (event: Event) => {
-      const opener = openerRef.current;
+      // No opener on the page when this one opened: the closing pop-up's focus return
+      // runs on Radix's timer AFTER this one mounts and the sheet's animation can take
+      // longer still, so ask now where that pop-up sent focus (the ⋯ button) — any
+      // return made since this one opened, or within a moment before it.
+      const fallback =
+        lastReturn && lastReturn.at >= openedAtRef.current - 1000 ? lastReturn.el : null;
+      const opener = openerRef.current ?? fallback;
       // Only take over when the consumer has not, and only when the opener is still
       // on the page — a stale node would send focus nowhere, which is the bug.
       if (!event.defaultPrevented && opener && document.body.contains(opener)) {
         event.preventDefault();
         opener.focus();
+        lastReturn = { el: opener, at: Date.now() };
       }
     },
   };
@@ -100,7 +130,7 @@ export const DialogContent = React.forwardRef<
         // Capture FIRST: a consumer that moves focus itself (the Results map focuses
         // its own content) would otherwise be recorded as the opener, and closing
         // would return focus to a node that has just been removed.
-        captureOpener();
+        captureOpener(event);
         onOpenAutoFocus?.(event);
       }}
       onCloseAutoFocus={(event) => {
@@ -165,7 +195,7 @@ export const DialogSheetContent = React.forwardRef<
         ref={ref}
         data-dialog-sheet
         onOpenAutoFocus={(event) => {
-          captureOpener(); // first — see the note in DialogContent
+          captureOpener(event); // first — see the note in DialogContent
           onOpenAutoFocus?.(event);
         }}
         onCloseAutoFocus={(event) => {
