@@ -183,7 +183,13 @@ async function seedResults(page: Page): Promise<void> {
  * to 60 everywhere — would have let the ENTITLED sweep start measuring a page that had
  * barely begun to paint. The floors are the pages' real sizes, not round guesses.
  */
-const MIN_ELEMENTS = { full: 120, upsell: 60 } as const;
+/* `screener`: since the simplify plan's Stage 2 (2026-12) the Screener shows four list
+   cards, three horizon cards and one button, with the rest folded into Customise —
+   about 110 elements at rest, under `full`. Its own floor, plus the run area itself as
+   a second positive signal in `ready`, rather than lowering the floor for every page. */
+const MIN_ELEMENTS = { full: 120, upsell: 60, screener: 90 } as const;
+const floorFor = (path: string, paidOnly = false) =>
+  paidOnly ? MIN_ELEMENTS.upsell : path === '/run' ? MIN_ELEMENTS.screener : MIN_ELEMENTS.full;
 
 /**
  * Load a route and wait for it to stop being half-built.
@@ -218,6 +224,7 @@ async function ready(
       timeout: 120_000,
     })
     .toBeGreaterThan(floor);
+  if (path === '/run') await expect(page.locator('[data-run-dock] button.btn-run')).toBeVisible();
   await page.waitForTimeout(600);
 }
 
@@ -308,7 +315,7 @@ test.describe('no signed-in page scrolls sideways — FREE account', () => {
       // gets the real screener. Measured as the full page, with its own control below.
       const freeScreener = path === '/run';
       const paidOnly = PAID_ONLY.has(path) && !freeScreener;
-      await ready(page, path, paidOnly ? MIN_ELEMENTS.upsell : MIN_ELEMENTS.full);
+      await ready(page, path, floorFor(path, paidOnly));
       if (freeScreener) {
         await expect(page.locator('[data-free-runs]'), '/run should be the free screener').toBeVisible();
       }
@@ -458,7 +465,7 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
       await expect(page.getByLabel(/I understand and acknowledge/i)).toHaveCount(0);
 
       if (path === '/results') await seedResults(page);
-      await ready(page, path);
+      await ready(page, path, floorFor(path));
 
       /* THE POSITIVE CONTROL, and it is the whole reason this describe exists. An
          unentitled session renders the upsell on the paid routes, and an upsell card

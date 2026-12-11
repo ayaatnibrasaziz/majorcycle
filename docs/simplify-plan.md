@@ -73,6 +73,12 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   and the phone bottom-sheet variant for later pop-ups. The three rebuilt auth email templates
   (confirm sign-up, magic link, change email) were pasted into Supabase on 11 Dec — they now
   land on `/run`, which already exists on the live site.
+  **Stage 2 (Screener) built on the same branch (11 Dec):** list cards, horizon cards and
+  Customise (sheet / pop-up / in-place card), the run area pinned above the tab bar on
+  phones, Last Analysis with View when this browser holds the results, and the
+  no-free-screens state as the screener with a subscribe button. Kept from the code where
+  the drawing had less: the "uses 1 of your free screens" line, the empty-screen message
+  above the button, and a hint when nothing is selected.
 - **Owner rule for the build (11 Dec):** every drawing is a reference only. Where the code shows
   something the drawings missed (a state, a figure, an edge case), keep it and decide sensibly;
   never drop behaviour because a drawing left it out. The first-login acknowledgement window is

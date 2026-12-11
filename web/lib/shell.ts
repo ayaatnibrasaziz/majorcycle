@@ -3,7 +3,8 @@
  *
  * At **768px and above** the product is exactly what it has always been: a
  * permanent 220px sidebar with the header and page offset beside it. Below it the
- * sidebar becomes a drawer and the page takes the full width (Layer H · H1).
+ * same destinations are a tab bar at the foot of the screen (simplify plan, Stage 1;
+ * a drawer until 2026-12) and the page takes the full width.
  *
  * ⚠️ **Written as `min-[768px]:`, not `md:` — and NOT for the reason you would guess.**
  * `globals.css` sets `html { font-size: 14px }`, which makes every Tailwind SPACING
@@ -63,3 +64,10 @@ export const SCORECARD_STACK_PX = 680;
 
 /** What a bar row spends before drawing any bar: label + two gaps + the score. */
 export const SCORECARD_BAR_CHROME_PX = 168;
+
+/**
+ * Where the Screener's Customise panel opens IN PLACE as a card beside the reader's
+ * list, rather than as a pop-up (simplify plan, Stage 2). Below it the panel is a sheet
+ * (phone) or a centred pop-up (tablet): the page is too narrow to show it alongside.
+ */
+export const CUSTOMISE_INLINE_MIN_PX = 1024;

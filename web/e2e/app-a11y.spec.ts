@@ -8,6 +8,7 @@ import { RUN_SNAPSHOT, RUN_SNAPSHOT_ROWS, SNAPSHOT_KEY } from './fixtures/runSna
 import { TAGS, RULE_OPTIONS, rulesThatDidNotRun } from './lib/axeRules';
 import { modeFor, ringFailures, walkFocus } from './lib/focusRing';
 import { signIn, signInAs } from './lib/session';
+import { openCustomise, runButton } from './lib/screener';
 
 // ⚠️ PARALLEL within the file (2026-09-22). Every test here is an independent
 // page × width check, and run as one block on one worker this file alone set a
@@ -562,8 +563,13 @@ test.describe('the PAID product is accessible', () => {
 
     // ── The screener's own controls, which a free account never renders ──────
     await page.goto('/run');
-    await expect(page.locator('.upload-zone')).toBeVisible({ timeout: 30_000 });
+    await expect(runButton(page)).toBeVisible({ timeout: 30_000 });
     await sweep('/run (entitled)');
+    // Customise holds the CSV drop area, search and the selected list (simplify plan,
+    // Stage 2) — scanned open, or none of it is scanned at all.
+    await openCustomise(page);
+    await expect(page.locator('.upload-zone')).toBeVisible({ timeout: 30_000 });
+    await sweep('/run, Customise open (entitled)');
 
     // ── The ranked table, seeded rather than run ─────────────────────────────
     await page.evaluate(
@@ -632,8 +638,11 @@ test.describe('the PAID product is accessible', () => {
     await check(`/stocks/us/AAPL (entitled, ${width}px)`);
 
     await page.goto('/run');
-    await expect(page.locator('.upload-zone')).toBeVisible({ timeout: 30_000 });
+    await expect(runButton(page)).toBeVisible({ timeout: 30_000 });
     await check(`/run (entitled, ${width}px)`);
+    await openCustomise(page);
+    await expect(page.locator('[data-selected-count]')).toBeVisible({ timeout: 30_000 });
+    await check(`/run, Customise open (entitled, ${width}px)`);
 
     await page.evaluate(
       ([key, snap]) => sessionStorage.setItem(key as string, JSON.stringify(snap)),

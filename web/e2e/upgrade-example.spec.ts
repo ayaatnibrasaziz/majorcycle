@@ -227,11 +227,11 @@ test.describe('the example in each locked window', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page);
     // The E2E account has its three free screens untouched (lib/freeRuns.ts), so its
-    // upgrade window opens from the free-screens notice on /run. Results, with no
+    // upgrade window opens from the line under the Run button on /run. Results, with no
     // screen run yet, is the lock page, whose own button opens the window. (The menu
     // has no padlocked rows since the simplify plan's Stage 1.)
     const openers = {
-      run: () => page.locator('[data-free-runs]').getByRole('button', { name: /see what.s included/i }),
+      run: () => page.locator('[data-free-note]').getByRole('button', { name: /see what.s included/i }),
       results: () => page.locator('main').getByRole('button', { name: /see what.s included/i }).first(),
     };
     for (const [path, kind] of [['/run', 'run'], ['/results', 'results']] as const) {

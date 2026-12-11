@@ -108,6 +108,34 @@ export function buildQuickBaskets(membership: IndexMembership): Basket[] {
   return [ALL_BASKET, ...buildIndexBaskets(membership), ...TOP_BASKETS, ...THEME_BASKETS];
 }
 
+/**
+ * The Screener's four list cards (simplify plan, Stage 2): the three markets and every
+ * company we cover. A card REPLACES the selection; everything in Customise ADDS to it.
+ * Order as approved — the markets first, then All stocks.
+ */
+export function buildListCards(membership: IndexMembership): Basket[] {
+  const byId = new Map(buildIndexBaskets(membership).map((b) => [b.id, b]));
+  return [byId.get('asx200')!, byId.get('sp500')!, byId.get('tsx60')!, ALL_BASKET];
+}
+
+/** Customise's "More lists": they ADD to the selection, as the quick baskets always did. */
+export const MORE_LISTS: Basket[] = [...TOP_BASKETS, ...THEME_BASKETS];
+
+export type ListCardId = 'asx200' | 'sp500' | 'tsx60';
+
+/**
+ * The list a reader starts on: their own market (simplify plan, Stage 2). The country is
+ * the one billing uses (`effectiveBillingCountry` — saved, else where they are), so the
+ * screener and the price agree about where the reader is. Anywhere but Australia and
+ * Canada starts on the S&P 500.
+ */
+export function defaultListFor(country: string | null): ListCardId {
+  const c = (country ?? '').trim().toUpperCase();
+  if (c === 'AU') return 'asx200';
+  if (c === 'CA') return 'tsx60';
+  return 'sp500';
+}
+
 /** Distinct sectors present in the universe, alphabetical. Powers "By sector ▾". */
 export function sectorsFromUniverse(universe: UniverseStock[]): string[] {
   const set = new Set<string>();

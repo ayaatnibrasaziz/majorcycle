@@ -2477,6 +2477,32 @@ brand tokens/typography, and reframes it as a single
 - **Run complete / Last Analysis** — `RunComplete` (top pick + "Constructive or
   better" count, computed client-side) and `LastAnalysisCard` (Re-run).
 
+**Simplified, 2026-12 (simplify plan, Stage 2 — supersedes the layout above; the
+components and their behaviour are kept).** The page now shows four things: a line of
+intro, **four list cards** (ASX 200 / S&P 500 / S&P/TSX 60 / All stocks — `ListCards`,
+styled as `.preset-btn`; two by two on a phone, one row from 600px), the **three horizon
+cards**, and **"› Customise"**. A list card **replaces** the selection and stays pressed
+until the selection changes another way; the reader's own market's list is chosen on
+arrival (`defaultListFor`, from `effectiveBillingCountry`). Everything else — Top 50/100
+and the Magnificent Seven (these **add**), search, sector and industry, the selected list
+(folded to 8 with "+N more"), the three horizon numbers and the CSV import — is in
+`CustomisePanel`, drawn as a **bottom sheet below 768px**, a **centred pop-up 768–1023px**
+and an **in-place card from 1024px** (two columns; the CSV drop area there, a "Choose a
+.csv file" button elsewhere). Editing a number makes the horizon Custom: no preset stays
+pressed and a `Custom · −6 / +5 / 252` label sits beside the horizon title.
+
+The **run area** holds ONE thing at a time: the Run button (with "Uses 1 of your N free
+screens · See what's included" for a free reader — kept from the old free box because a
+tap uses something limited), the live progress, the finished summary (until the choice
+changes), or — free reader, none left — a short note and the subscribe button. On a phone
+(below 768px and at least 520px tall) the button and the progress are **pinned above the
+tab bar** (`.run-dock`, height measured into `--run-dock-h` for the page padding and the
+scroll-padding); the finished summary is too tall to pin and sits in the page. A reader
+who has never subscribed and has used their three free screens now sees this screener
+with the subscribe button rather than the lock page (nothing premium is on the setup;
+`check:entitlement-gates` allows exactly that one case). **Last Analysis** offers
+**View** only when this browser holds that run's results.
+
 Styling **ports the reference run-tab classes into `globals.css`** (mapped to the
 live tier/brand tokens: `.preset-btn`, `.set-field-*`, `.adv-toggle`, `.btn-run`,
 `.lastrun-*`, `.rc-*`, `.progress-bar-*`, `.upload-zone`, `.basket-chip`,

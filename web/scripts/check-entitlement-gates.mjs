@@ -224,9 +224,18 @@ const PREMIUM_KEYS = [
     // `free.running` (2026-12-05): /run stays the screener while the newest free screen
     // is inside its window, so the LAST one is not swapped for the lock mid-run. Still
     // read only from freeScreenerState(), still the database's own timestamp.
+    // `setupOnly` (simplify plan, Stage 2, 2026-12-11): a reader who never had a plan and
+    // has used every free screen sees the screener's SETUP with its Run button turned
+    // into "subscribe" — nothing scored is on that page, and /api/analyze still refuses
+    // them at the proxy. Allowed ONLY in this exact form: no screens left, none running,
+    // and the plain no-plan reason, so a lapsed or disputed reader still gets the lock.
+    const setupOnlyForm =
+      /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\) && !setupOnly\)/.test(src) &&
+      /const setupOnly =\s*!viewer\.entitled && free != null && free\.left === 0 && !free\.running && viewer\.reason === 'no_subscription';/.test(src);
     const freeRuns =
       (/if \(!viewer\.entitled && !\(free && free\.(left|used) > 0\)\)/.test(src) ||
-        /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\)\)/.test(src)) &&
+        /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\)\)/.test(src) ||
+        setupOnlyForm) &&
       /const free = await freeScreenerState\(viewer\)/.test(src);
     if (!(plain || freeRuns) || !/PremiumLockPage/.test(src)) {
       fail(
