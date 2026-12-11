@@ -96,15 +96,15 @@ test.describe('a free account, end to end', () => {
     test.setTimeout(420_000);
     const events = await captureEvents(page);
     await signInAs(page, reader.email, reader.password);
+    // Sign-in lands on the Screener; the "New here?" card is on Stocks.
+    await page.goto('/stocks');
 
     const card = page.getByTestId('start-here');
     await expect(card.getByRole('link', { name: /try it free/i })).toHaveAttribute('href', '/run');
 
-    // The sidebar LINKS to the screener (a padlocked row is a button that opens the
-    // upgrade window, which would make the free screens unreachable).
-    const nav = page.getByRole('navigation', { name: 'Product' }).first();
-    await expect(nav.getByRole('link', { name: /Run Analysis/ })).toBeVisible();
-    await expect(nav.getByRole('button', { name: /Results/ }), 'nothing to show yet').toBeVisible();
+    // The menu LINKS to the Screener for every reader (simplify plan, Stage 1).
+    const nav = page.getByRole('navigation', { name: 'Main' }).first();
+    await expect(nav.getByRole('link', { name: 'Screener' })).toHaveAttribute('href', '/run');
 
     await page.goto('/run');
     await expect(page.locator('[data-free-runs]')).toHaveAttribute('data-free-runs', '3');
@@ -219,9 +219,9 @@ test.describe('a free account, end to end', () => {
     await expect
       .poll(async () => (await events()).filter(([n]) => n === 'view_paywall').map(([, p]) => p))
       .toContainEqual({ feature: 'Run Analysis', location: 'page', reason: 'no_subscription', free_used: 3 });
-    const nav = page.getByRole('navigation', { name: 'Product' }).first();
-    await expect(nav.getByRole('button', { name: /Run Analysis/ }), 'Run is padlocked again').toBeVisible();
-    await expect(nav.getByRole('link', { name: /Results/ }), 'their results stay reachable').toBeVisible();
+    // The Screener tab still opens the page, which says why and what to do.
+    const nav = page.getByRole('navigation', { name: 'Main' }).first();
+    await expect(nav.getByRole('link', { name: 'Screener' })).toHaveAttribute('href', '/run');
     await expect(page.locator('button.btn-run')).toHaveCount(0);
     // Their results stay theirs.
     await page.goto('/results');

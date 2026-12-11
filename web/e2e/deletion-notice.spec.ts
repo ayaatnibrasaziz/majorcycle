@@ -93,7 +93,7 @@ test.describe('requestAccountDeletion sets the marker its own page requires', ()
     await expect(
       page,
       'a signed-in reader must be bounced before we prove anything about the marker',
-    ).toHaveURL(/\/stocks/);
+    ).toHaveURL(/\/run/);
     expect(
       (await context.cookies()).some((c) => c.name === DELETION_NOTICE_COOKIE),
       'the marker must not exist before the deletion runs',

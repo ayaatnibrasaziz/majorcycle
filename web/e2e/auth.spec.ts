@@ -251,7 +251,7 @@ test.describe('authenticated flows', () => {
     // the one that matters in practice: the guard runs on a value that is about
     // to be handed to window.location.assign WITH a live session in the jar.
     await signIn(page, { next: 'https://evil.example/harvest' });
-    await expect(page).toHaveURL(/\/stocks/);
+    await expect(page).toHaveURL(/\/run/);
     expect(page.url()).not.toContain('evil.example');
   });
 
@@ -260,7 +260,7 @@ test.describe('authenticated flows', () => {
     // prefetch cannot fire them. Signed OUT the proxy answers first (covered in
     // auth-forms.spec.ts); this is the half where there is a session to lose.
     await signIn(page);
-    await expect(page).toHaveURL(/\/stocks/);
+    await expect(page).toHaveURL(/\/run/);
 
     for (const route of ['/auth/signout', '/auth/recovery-done']) {
       const res = await page.request.get(route, { maxRedirects: 0 });
@@ -330,14 +330,13 @@ test.describe('authenticated flows', () => {
     await expect(page.getByRole('link', { name: /return to your account/i })).toHaveCount(0);
   });
 
-  test('email login → /stocks, sign-out → /login, re-gate works', async ({ page }) => {
+  test('email login → the Screener, sign-out → /login, re-gate works', async ({ page }) => {
     await page.goto('/login');
     await page.fill('input#email', EMAIL!);
     await page.fill('input#password', PASSWORD!);
     await page.getByRole('button', { name: /^sign in$/i }).click();
-    // Post-auth home is Browse, not Results (F3 Step 10) — Results is the output of
-    // a screener run, so it is empty for a new or free account. See POST_AUTH_HOME.
-    await expect(page).toHaveURL(/\/stocks/);
+    // Post-auth home is the Screener (simplify plan, Stage 1). See POST_AUTH_HOME.
+    await expect(page).toHaveURL(/\/run/);
 
     // A fresh login must have cleared any recovery marker (F0.6 self-heal).
     const cookies = await page.context().cookies();
@@ -392,7 +391,7 @@ test.describe('authenticated flows', () => {
     for (const route of ['/', '/login', '/signup', '/deletion-requested']) {
       await page.goto(route);
       await expect(page, `${route} must not render to a signed-in reader`).toHaveURL(
-        /\/stocks/
+        /\/run/
       );
     }
 
@@ -406,16 +405,14 @@ test.describe('authenticated flows', () => {
     await page.goto('/deletion-requested');
     await expect(
       page,
-      'a signed-in reader holding the marker must still go to /stocks',
-    ).toHaveURL(/\/stocks/);
+      'a signed-in reader holding the marker must still go to the post-auth home',
+    ).toHaveURL(/\/run/);
 
-    // Sign out now lives in the header account menu rather than at the foot of the
-    // sidebar (F3 Step 10) — that keeps it ONE click, which matters most on a shared
-    // computer, while clearing the nav. Open the menu, then activate by keyboard:
-    // the submit control is still a native form POST, so this works pre-hydration and
-    // mirrors a keyboard user.
-    await page.getByRole('button', { name: /account menu/i }).click();
-    const signOut = page.getByRole('menuitem', { name: /sign out/i });
+    // Sign out lives on the Account page (simplify plan, Stage 1: Account is a tab).
+    // Activate by keyboard: the control is still a native form POST, so this works
+    // pre-hydration and mirrors a keyboard user.
+    await page.goto('/account');
+    const signOut = page.getByRole('button', { name: /^sign out$/i });
     await signOut.press('Enter');
     await expect(page).toHaveURL(/\/login/);
 

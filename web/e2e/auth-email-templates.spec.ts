@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AUTH_TEMPLATES, renderAuthTemplate, type AuthTemplateSlug } from '@/lib/email/authTemplates';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 /**
  * The 13 Supabase sign-in emails (owner, 2026-10-13).
@@ -45,9 +46,9 @@ test.describe('the Supabase sign-in emails', () => {
 
   test('every link lands on the confirm route with the right type, and keeps Supabase\'s placeholders', () => {
     const EXPECT: Partial<Record<AuthTemplateSlug, [string, string]>> = {
-      'confirm-sign-up': ['email', '/stocks'],
-      'magic-link-or-otp': ['email', '/stocks'],
-      'change-email-address': ['email_change', '/stocks'],
+      'confirm-sign-up': ['email', POST_AUTH_HOME],
+      'magic-link-or-otp': ['email', POST_AUTH_HOME],
+      'change-email-address': ['email_change', POST_AUTH_HOME],
       'reset-password': ['recovery', '/account/update-password'],
       'invite-user': ['invite', '/account/update-password'],
     };

@@ -38,7 +38,7 @@ export const EARLY_REDIRECT_JS =
  * early script above, and again from React as a fallback.
  *
  * It only asks whether a session cookie EXISTS, never whether it is valid: an expired
- * one goes to /stocks, where the gatekeeper refreshes it or sends the reader to sign
+ * one goes to the Screener (POST_AUTH_HOME), where the gatekeeper refreshes it or sends the reader to sign
  * in — the same place an expired session went before. Reads no data, sends nothing.
  */
 export function SignedInRedirect() {

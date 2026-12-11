@@ -968,6 +968,8 @@
   /* Layout */
   --sidebar-w: 220px;
   --header-h: 58px;
+  /* The phone tab bar (components/AppNav.tsx). AppShell pads <main> by it below 768px. */
+  --tabbar-h: 64px;
   --font-hero: 26px;
 
   /* ── Reading scale — the SECOND type scale (Layer G) ───────────────────
@@ -1054,6 +1056,17 @@
        visible in a screenshot. One line fixes it, and it is also the line a
        future dark theme flips. */
     color-scheme: light;
+  }
+
+  /* The phone tab bar (components/AppNav.tsx) is fixed to the foot of the screen, so a
+     control reached by Tab or scrolled into view must stop ABOVE it, not under it
+     (WCAG 2.4.11 Focus Not Obscured). `scroll-padding` is what the browser reads when
+     it scrolls a focused element into view; `:has` keeps it off the public pages, which
+     have no bar. Found by `app-a11y.spec.ts` the first time the bar existed. */
+  @media (max-width: 767.98px) {
+    html:has([data-tab-bar]) {
+      scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+    }
   }
 
   body {

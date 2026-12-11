@@ -54,9 +54,8 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
  * is open. Hiding the rest of the document is the stronger of the two mechanisms, and
  * an earlier reading of this as a second defect was wrong.
  *
- * ⚠️ **A HOOK, because there are now two kinds of content** — the centred modal below
- * and the edge-anchored `DialogDrawerContent` the signed-in shell opens on a phone
- * (Layer H · H1). Two copies of this handler pair is exactly 11c: close enough to read
+ * ⚠️ **A HOOK, because there are two kinds of content** — the centred modal below and
+ * `DialogSheetContent`, which slides up from the bottom on a phone (simplify plan). Two copies of this handler pair is exactly 11c: close enough to read
  * together, far enough apart to drift, and the drift would be silent because focus
  * landing on `<body>` looks like nothing at all. One implementation, two consumers.
  */
@@ -132,30 +131,28 @@ export const DialogContent = React.forwardRef<
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 /**
- * The same dialog, anchored to the left edge and full height — the signed-in
- * navigation drawer below 768px (Layer H · H1).
+ * The same dialog as a **sheet from the bottom on a phone**, centred from 768px
+ * (simplify plan, Stage 7: "phone pop-ups slide up from the bottom; tablet and desktop
+ * are centred").
  *
- * ⚠️ **A dialog rather than a hand-rolled panel, deliberately.** The approved design
- * asks for four things a disclosure panel does not give: focus stays inside while it
- * is open, Escape closes it and returns focus to the button, the rest of the document
- * is hidden from assistive technology, and the page behind does not scroll. Radix
- * already does all four and `DialogContent` has already had the one defect they hide
- * (5A-112) found and fixed in it. Writing a second focus trap a fortnight later is how
- * two controls end up behaving differently (11c) — so this shares everything except
- * the geometry.
+ * ⚠️ **One component for both shapes**, switched by CSS at the shell's breakpoint
+ * (`lib/shell.ts`), rather than two components chosen in JavaScript: a pop-up opened on
+ * a phone and rotated to landscape stays one dialog with one focus trap, and the server
+ * render cannot pick the wrong one.
  *
- * ⚠️ Its consumer uses a real `<DialogTrigger>`, which is the case the note above says
- * no dialog in this app had. That makes Radix's own `triggerRef` live, so focus
- * restoration has two mechanisms rather than one; `useOpenerFocusRestore` stays because
- * a trigger is the consumer's choice and the guarantee should not be.
+ * ⚠️ It shares `useOpenerFocusRestore` with `DialogContent` — one focus-return rule,
+ * two consumers (11c). It replaces the left-edge drawer the phone shell used to open,
+ * which the three-tab bar made unnecessary.
  *
- * No built-in close button: the drawer's own header carries one beside the brand, where
- * the design puts it.
+ * A pop-up adopts it by swapping `DialogContent` for this; its children are unchanged.
+ * The ✕ is drawn here, top right, as in `DialogContent`.
  */
-export const DialogDrawerContent = React.forwardRef<
+export const DialogSheetContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    hideClose?: boolean;
+  }
+>(({ className, children, hideClose, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
   const { captureOpener, restoreOpener } = useOpenerFocusRestore();
 
   return (
@@ -163,6 +160,7 @@ export const DialogDrawerContent = React.forwardRef<
       <DialogOverlay />
       <DialogPrimitive.Content
         ref={ref}
+        data-dialog-sheet
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event);
           captureOpener();
@@ -172,25 +170,37 @@ export const DialogDrawerContent = React.forwardRef<
           restoreOpener(event);
         }}
         className={cn(
-          'fixed left-0 top-0 z-[200] flex h-full flex-col',
-          // Never the whole screen: a strip of the page stays visible so the reader
-          // can see what they are covering, and has somewhere obvious to tap to
-          // dismiss. 56px is comfortably wider than a thumb.
-          'w-[min(260px,calc(100vw-56px))]',
-          'overflow-y-auto bg-[var(--bg-sidebar)] border-r border-[var(--border)] shadow-[var(--shadow-lg)]',
+          'fixed z-[200] flex flex-col overflow-hidden bg-[var(--bg-surface)] shadow-[var(--shadow-lg)]',
+          // Phone: the full width, from the bottom edge, never taller than 92% of the
+          // screen so a strip of the page shows above it and says what it covers. The
+          // safe-area inset keeps its last button clear of an iPhone's home indicator.
+          'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[var(--radius)] border-t border-[var(--border)] pb-[env(safe-area-inset-bottom)]',
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-          'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+          'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+          // 768px and up: centred, as every other pop-up.
+          'min-[768px]:inset-x-auto min-[768px]:bottom-auto min-[768px]:left-1/2 min-[768px]:top-1/2',
+          'min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2',
+          'min-[768px]:w-[min(480px,calc(100vw-2rem))] min-[768px]:max-h-[85vh] min-[768px]:pb-0',
+          'min-[768px]:rounded-[var(--radius)] min-[768px]:border',
+          'min-[768px]:data-[state=closed]:slide-out-to-bottom-0 min-[768px]:data-[state=open]:slide-in-from-bottom-0',
+          'min-[768px]:data-[state=closed]:zoom-out-95 min-[768px]:data-[state=open]:zoom-in-95',
           className
         )}
         {...props}
       >
         {children}
+        {!hideClose && (
+          <DialogPrimitive.Close className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--brand-bright)]">
+            <X className="h-[18px] w-[18px]" />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   );
 });
-DialogDrawerContent.displayName = 'DialogDrawerContent';
+DialogSheetContent.displayName = 'DialogSheetContent';
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (

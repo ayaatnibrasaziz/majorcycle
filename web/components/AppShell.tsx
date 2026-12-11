@@ -1,34 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
+import { BottomTabBar } from '@/components/AppNav';
 import { Header } from '@/components/Header';
 import { PaymentBanner } from '@/components/PaymentBanner';
-import { Sidebar, SidebarBody } from '@/components/Sidebar';
-import { UpgradeDialog } from '@/components/UpgradeDialog';
-import {
-  Dialog,
-  DialogClose,
-  DialogDrawerContent,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Sidebar } from '@/components/Sidebar';
 import { AnalysisProvider } from '@/lib/analysis';
 import { planStateSlug, setAnalyticsUser } from '@/lib/analytics';
 import { planStatus } from '@/lib/planStatus';
 import type { PaymentBanner as PaymentBannerState } from '@/lib/entitlement';
-import { SHELL_DESKTOP_MIN_PX } from '@/lib/shell';
 
 /**
  * The signed-in chrome — rail, header, page — as ONE component.
  *
- * ── Why it exists (Layer H · H1, 2026-09-14) ───────────────────────────────
- * Below 768px the rail becomes a drawer, and a drawer has two halves that must agree:
- * the button in the header and the panel it opens. Left in their own components they
- * would need the same open state passed to both, and the same nav props passed to
- * both — and a rule handed to two consumers separately is the shape this codebase has
- * been bitten by repeatedly (11c-iv). One owner, one state, one set of props.
+ * ── Simplify plan, Stage 1 (2026-12) ────────────────────────────────────────
+ * Three destinations — Screener, Stocks, Account. From 768px they are the rail; below it
+ * they are a tab bar at the bottom of the screen, as a phone app keeps them. Both read
+ * ONE list (`components/AppNav.tsx`). The drawer the phone used to open is gone: three
+ * tabs fit a phone's width, so there is nothing left to hide behind a menu button.
  *
  * It also removes a duplicate that was already here: `app/(app)/layout.tsx` wrote the
  * `<main>` element, its offsets and the disclaimer strip **twice**, once in the
@@ -42,26 +33,22 @@ export function AppShell({
   userId = null,
   email,
   displayName = null,
-  lastRunAt,
   subscriptionStatus,
   entitled = false,
   billingBlocked = false,
   cancelAtPeriodEnd = false,
-  freeOpen = [],
   freeLeft = null,
   payment = null,
   children,
 }: {
-  /** Free screens left (lib/freeRuns.ts), or null with a plan — for analytics only. */
+  /** Free screens left (lib/freeRuns.ts), or null with a plan: the count the rail and the
+   *  phone header chip show, and an analytics dimension. */
   freeLeft?: number | null;
-  /** Screener pages open to a free reader through their free screens (Sidebar.tsx). */
-  freeOpen?: readonly string[];
   /** Scopes the screener results this browser keeps (lib/analysis.tsx). */
   userId?: string | null;
   email?: string | null;
   /** Prefills the support form the dispute banner opens. */
   displayName?: string | null;
-  lastRunAt?: string | null;
   subscriptionStatus?: string | null;
   entitled?: boolean;
   billingBlocked?: boolean;
@@ -71,7 +58,6 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [navOpen, setNavOpen] = useState(false);
 
   // Every event from a signed-in page can be split by plan state and free screens left
   // (lib/analytics.ts, `AnalyticsUser`). The SAME label the sidebar shows (planStatus).
@@ -83,122 +69,16 @@ export function AppShell({
     });
   }, [planLabel, freeLeft]);
 
-  /**
-   * A locked nav row explains itself in a dialog, and there is now more than one place
-   * to click one — the rail and the drawer. ONE piece of state and ONE `UpgradeDialog`,
-   * rather than an instance inside each nav: two would be two dialogs to keep in step,
-   * on the paywall surface (11c).
-   */
-  const [lockedFeature, setLockedFeature] = useState<string | null>(null);
-
-  /**
-   * Close the drawer when the viewport grows past the breakpoint.
-   *
-   * ⚠️ Not cosmetic. Above 768px the toggle is `display:none`, so a reader who opens
-   * the drawer on a phone and rotates to landscape — or drags a desktop window wider —
-   * would be left with a modal whose only visible dismissal is the backdrop, while the
-   * rail it duplicates is now permanently on screen behind it. Escape still works, but
-   * "still works" is not the same as "is discoverable".
-   */
-  useEffect(() => {
-    const wide = window.matchMedia(`(min-width: ${SHELL_DESKTOP_MIN_PX}px)`);
-    const sync = () => {
-      if (wide.matches) setNavOpen(false);
-    };
-    sync();
-    wide.addEventListener('change', sync);
-    return () => wide.removeEventListener('change', sync);
-  }, []);
-
-  const navProps = {
-    subscriptionStatus,
-    entitled,
-    billingBlocked,
-    cancelAtPeriodEnd,
-    freeOpen,
-    onLockedClick: setLockedFeature,
-  };
-
   return (
     <div className="min-h-screen bg-[var(--bg-page)]">
-      <Dialog open={navOpen} onOpenChange={setNavOpen}>
-        <Sidebar {...navProps} />
-
-        <Header
-          email={email}
-          lastRunAt={lastRunAt}
-          menuButton={
-            // A REAL `<DialogTrigger>`, which `ui/dialog.tsx` notes no other dialog in
-            // this app uses. That is the whole reason the button and the drawer live
-            // under one `<Dialog>`: it gives Radix the trigger ref, so Escape returns
-            // focus HERE rather than dropping the reader at the top of the document —
-            // the defect 5A-112 had to fix once already.
-            <DialogTrigger asChild>
-              <button
-                type="button"
-                /* A stable hook, because the accessible NAME is not unique on this
-                   page: the account button next to it is labelled "<email> — account
-                   menu", so any locator matching /menu/i finds both. Harmless for a
-                   reader (the two are in different places and read differently) and
-                   fatal for a test, which is how the drawer spec first failed. */
-                data-shell-menu-toggle
-                aria-label={navOpen ? 'Close menu' : 'Open menu'}
-                className="min-[768px]:hidden flex flex-shrink-0 items-center justify-center w-[38px] h-[38px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:text-[var(--brand-mid)] hover:border-[var(--brand-bright)]"
-              >
-                {/* Inline SVG rather than an icon dependency, and `aria-hidden`
-                    because the button already carries its name — the same control the
-                    public header draws, so both sides of the product open their menus
-                    with the same glyph. */}
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 18 18"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                >
-                  <path d="M2.5 5h13" />
-                  <path d="M2.5 9h13" />
-                  <path d="M2.5 13h13" />
-                </svg>
-              </button>
-            </DialogTrigger>
-          }
-        />
-
-        <DialogDrawerContent aria-describedby={undefined} data-shell-drawer>
-          {/* A dialog needs a name. `sr-only` because the visible equivalent is the
-              brand lockup below it, which names the product rather than the control. */}
-          <DialogTitle className="sr-only">Main navigation</DialogTitle>
-          <SidebarBody
-            {...navProps}
-            variant="drawer"
-            onNavigate={() => setNavOpen(false)}
-            headerAction={
-              <DialogClose
-                aria-label="Close menu"
-                className="ml-auto flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--brand-mid)]"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 18 18"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                >
-                  <path d="M4 4l10 10" />
-                  <path d="M14 4L4 14" />
-                </svg>
-              </DialogClose>
-            }
-          />
-        </DialogDrawerContent>
-      </Dialog>
+      <Sidebar
+        subscriptionStatus={subscriptionStatus}
+        entitled={entitled}
+        billingBlocked={billingBlocked}
+        cancelAtPeriodEnd={cancelAtPeriodEnd}
+        freeLeft={freeLeft}
+      />
+      <Header freeLeft={freeLeft} />
 
       <main
         /* The page's offset, the header's and the rail's are ONE decision written three
@@ -215,7 +95,9 @@ export function AppShell({
            Recorded rather than quietly refactored — the sub-nav is on a paid surface,
            and `p-6` costs nothing measurable: every route except the screener at 320px
            is clean with it. */
-        className="min-[768px]:ml-[var(--sidebar-w)] mt-[var(--header-h)] p-6 min-h-[calc(100vh-var(--header-h))]"
+        /* ⚠️ The bottom padding below 768px is the tab bar's height plus the usual gutter,
+           or the end of every page would sit under the bar. */
+        className="min-[768px]:ml-[var(--sidebar-w)] mt-[var(--header-h)] p-6 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)] min-[768px]:pb-6 min-h-[calc(100vh-var(--header-h))]"
         id="main-content"
       >
         {/* Not on /account: its Subscription card already says the same thing, with the
@@ -223,19 +105,16 @@ export function AppShell({
         {payment && pathname !== '/account' && (
           <PaymentBanner state={payment} email={email ?? ''} displayName={displayName ?? ''} />
         )}
-        {/* Disclaimer strip — required on all authenticated pages (#4, #12). */}
-        <div className="mb-4 px-3 py-2 bg-[var(--bg-stripe)] border border-[var(--border)] rounded-[var(--radius-sm)] text-[11px] text-[var(--text-muted)] italic">
-          ⚠ For educational and research purposes only. Not financial advice.
-          Always conduct independent due diligence.
+        {/* Disclaimer strip — required on all authenticated pages (#4, #12). ONE short
+            line in one place (simplify plan): every signed-in page carries it without
+            having to remember to, and the copies inside cards could go. */}
+        <div data-app-disclaimer className="mb-4 px-3 py-2 bg-[var(--bg-stripe)] border border-[var(--border)] rounded-[var(--radius-sm)] text-[11px] text-[var(--text-muted)]">
+          Information only — not financial advice.
         </div>
         <AnalysisProvider ownerId={userId}>{children}</AnalysisProvider>
       </main>
 
-      <UpgradeDialog
-        open={lockedFeature !== null}
-        onOpenChange={(v) => !v && setLockedFeature(null)}
-        feature={lockedFeature ?? ''}
-      />
+      <BottomTabBar />
     </div>
   );
 }

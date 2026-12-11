@@ -313,6 +313,10 @@ let analyticsUser: AnalyticsUser | null = null;
 
 /** The sidebar label as a user-property value: "Trial active" → "trial_active". */
 export function planStateSlug(label: string): string {
+  // ⚠️ The free plan's label became "Free" (simplify plan, 2026-12); its slug stays
+  // `no_plan`, so the `plan_state` dimension keeps one value for one state across the
+  // rename rather than splitting the history in two.
+  if (label.trim() === 'Free') return 'no_plan';
   return label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
 }
 

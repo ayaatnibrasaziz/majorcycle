@@ -44,6 +44,76 @@ Stage 0 of that plan (fresh news, EPS decimals) is finished and merged separatel
 
 Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 7. Then onboarding.
 
+## Status (10 Dec 2026)
+
+- **Stages 1, 2, 5 and 7: designs APPROVED by the owner. Nothing built yet.** **Stage 3 (Results): APPROVED
+  10 Dec, including the four marked items** — 34 screens (11 phone, 11 tablet, 12 desktop), a
+  Results state sheet and a decisions panel with four owner-approved items (Market filter
+  hidden on one-market runs; tablet uses cards; Simple as the default detail level; the Results lock
+  page retired). Generator: `scripts/s3.py`.
+- **Stage 6 (Public pages): part 1 APPROVED 10 Dec with its seven marked items (Home, Pricing, Sign up, Sign in). Part 2 (Learn, Articles, legal and account pages) reopened, then APPROVED 10 Dec:** the owner wanted the live look kept (grey page with glow and grid, white document page, 24/17/13/12 type, the real Learn pictures, the featured chart). Redrawn that way and APPROVED 10 Dec with its four marked items; the Learn “Try it yourself” box takes its words from the topic (three topic versions plus a general one, on the state sheet). 35 screens (Home, How it
+  works, Pricing monthly/annual, Sign up and its error, Check your email, Trial sign-up, Sign in and
+  its error, the menu) at phone, tablet and desktop, plus a state sheet and a decisions panel with
+  seven items marked "needs your OK". Generator: `scripts/s6.py`; screenshots with `scripts/shot.cjs`.
+  Widened 10 Dec at the owner's request to every other public page (Learn, Articles, Terms, Privacy,
+  Disclaimer, Contact, reset and new password, deletion scheduled, reactivate, page not found, error):
+  71 more screens, a state sheet and a second decisions panel with five more items needing OK.
+  Generator: `scripts/s6b.py`.
+- **Stage 4 (Stock page): APPROVED 11 Dec.** Four tabs (Thesis, Cycle, Fundamentals,
+  Sentiment; the Scorecard joins Thesis) under the name, price and key figures; repeats removed;
+  live wording and live button styles kept (drawdown tiles and "low points" unchanged); one merged
+  lock card whose window is the Stage 7 lock pop-up. Generator: `scripts/s4.py`.
+- **Build (started 11 Dec):** seven stages in order — 1 frame, 2 Screener, 3 Results,
+  4 Account and pop-ups, 5 stock page + first-login window, 6 Stocks, 7 public pages.
+  **ONE pull request for all seven (owner, 11 Dec):** the site has real users, so nothing
+  merges until every stage is built and the owner has checked the whole thing. Each stage is
+  audited thoroughly as it is built so the owner's check finds nothing. **Stage 1 (frame) built
+  on `simplify/1-frame`:** three tabs (bottom bar on phones, rail from 768px), sign-in lands on the
+  Screener, Sign out on the Account page, one short disclaimer strip, "Free" for the free plan,
+  and the phone bottom-sheet variant for later pop-ups. The three rebuilt auth email templates
+  (confirm sign-up, magic link, change email) were pasted into Supabase on 11 Dec — they now
+  land on `/run`, which already exists on the live site.
+- **Owner rule for the build (11 Dec):** every drawing is a reference only. Where the code shows
+  something the drawings missed (a state, a figure, an edge case), keep it and decide sensibly;
+  never drop behaviour because a drawing left it out. The first-login acknowledgement window is
+  folded into this work (designed by Claude, shown before building); the rest of onboarding comes last.
+- Designs: the private canvas `https://claude.ai/artifact/CfY8jRSHtS9SbShu24oH4j` (latest version
+  `1796912849-7b9f`). Local copies, uncommitted: `reference/simplify-designs/s1/project/` (one
+  `.dc.html` file per screen, `canvas.json` for the layout). The scripts that generate them are in
+  `reference/simplify-designs/s1/scripts/` (`states2.py` Stage 1/2/5 states, `s125.py` the two
+  "every other state" sheets, `s7.py` Stage 7, `qa.cjs` the clipping check — copy it into `web/`
+  to run, it needs `@playwright/test`).
+- Canvas layout: one labelled row per device and section (Phone/Tablet/Desktop × Screener, Stocks,
+  Account, Pop-ups), screens numbered in tap order. Each stage has a **decisions panel** (what moves
+  where and why; what each tap shows and on which screen) and **state sheets** for states that look
+  the same at every size.
+- Owner decisions inside the approved designs:
+  - Three tabs (Screener, Stocks, Account); sign-in lands on Screener; Results inside Screener.
+  - The "New here?" card is removed completely; first-time help belongs to onboarding.
+  - List cards (ASX 200, S&P 500, TSX 60, All stocks) REPLACE the selection; Customise's lists,
+    sectors, search and CSV ADD to it. Top 50 / Top 100 / Mag 7 move into Customise.
+  - Last Analysis card gains a **View** button (Results leaves the menu).
+  - The free-screens count shows once (phone header chip; tablet/desktop Licence status). Under
+    Run only "May take a minute or two" (above 100 stocks), or "Your last free screen did not
+    finish, so this run does not use another." when that applies.
+  - Request a Ticker lives inside Stocks when a search finds nothing; "Recent requests" is
+    everyone's, not "your requests".
+  - Account: a plan card plus one list (Profile, Password, Refer a friend, Contact support, Sign
+    out); delete is a small red link with a tick-to-confirm pop-up. Contact support is a new
+    entry point for everyone to the existing form (approved).
+  - Lock pop-up drops its feature list (the trial pop-up keeps it) (approved); one main button
+    per pop-up, ✕ to close. Phone pop-ups slide up from the bottom; tablet/desktop are centred.
+  - Results (Stage 3, approved): briefing holds the run line and the one disclaimer; toolbar is
+    search + Sort & filter + More (desktop adds Filter panel and the Detail switch, sorts by column
+    heading); map and downloads live in More; toolbar pinned on scroll; count only when filtered.
+    The Market filter is hidden on one-market runs; tablet shows cards; every size starts on
+    Simple; the Results lock page is retired.
+- Owner's review method (apply to every remaining stage): draw every pressed state that shows
+  something new at phone, tablet AND desktop; reuse the live site's exact styles and wording (read
+  the component, never paraphrase); measure every frame for clipping; look at pictures before
+  asking for approval.
+
+
 ## What will not change
 
 Every feature, every figure, prices, the paywall rules, the free screens, the downloadable report

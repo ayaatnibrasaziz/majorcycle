@@ -315,12 +315,13 @@ test.describe('no signed-in page scrolls sideways — FREE account', () => {
 
       /* The control for THIS describe: a free session must really be free, or it is
          silently measuring the same thing as the entitled one and the pair proves
-         nothing. The padlocks on the SCREEN group render only for an account without
-         a subscription, and they are in the DOM at every width. */
+         nothing. The rail's Licence status carries a free-screen count only for an
+         account without a subscription, and it is in the DOM at every width (hidden,
+         not removed, below 768px). */
       expect(
-        await page.locator('[aria-label="Requires a subscription"]').count(),
-        'no padlocks in the nav — this session is entitled, so it is not the free case',
-      ).toBeGreaterThan(0);
+        await page.locator('[aria-label="Subscription status"]').textContent(),
+        'no free-screen count in the licence badge — this session is entitled, so it is not the free case',
+      ).toMatch(/screens? left/i);
 
       /* And on the two paid routes, the SECOND half of that control: 97 elements is
          what the upsell card renders AND what a half-broken page renders. `role="note"`
@@ -462,13 +463,13 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
       /* THE POSITIVE CONTROL, and it is the whole reason this describe exists. An
          unentitled session renders the upsell on the paid routes, and an upsell card
          fits a phone beautifully — so without this the entitled sweep would pass by
-         measuring exactly the pages the FREE sweep already measured (11v). The
-         padlocks are the same signal the free case asserts the presence of, read the
+         measuring exactly the pages the FREE sweep already measured (11v). The free
+         count is the same signal the free case asserts the presence of, read the
          other way, so the two cannot both be true of one session. */
       expect(
-        await page.locator('[aria-label="Requires a subscription"]').count(),
-        'the nav still shows padlocks — this session is NOT entitled, so this sweep proves nothing about the paid product',
-      ).toBe(0);
+        await page.locator('[aria-label="Subscription status"]').textContent(),
+        'the licence badge shows a free-screen count — this session is NOT entitled, so this sweep proves nothing about the paid product',
+      ).not.toMatch(/screens? left/i);
 
       if (path === '/results') {
         /* Polls, because 0 rows is what the lock screen, the empty state AND a table
@@ -1086,7 +1087,7 @@ test.describe('the shell changes at exactly one width', () => {
    * ASSERTED rather than trusted: all three must flip at this exact width, and one
    * pixel below it none of them may have.
    */
-  test('the rail, the header and the page all switch at the same pixel', async ({ page }) => {
+  test('the rail, the tab bar, the header and the page all switch at the same pixel', async ({ page }) => {
     test.setTimeout(120_000);
     await signIn(page);
     await ready(page, '/stocks');
@@ -1096,8 +1097,11 @@ test.describe('the shell changes at exactly one width', () => {
         const rail = document.querySelector('[data-shell-rail]');
         const header = document.querySelector('header[role="banner"]');
         const main = document.querySelector('main#main-content');
+        const bar = document.querySelector('[data-tab-bar]');
         return {
           railShown: rail ? getComputedStyle(rail).display !== 'none' : false,
+          // The phone tab bar is the rail's other half: exactly one of the two, always.
+          tabBarShown: bar ? getComputedStyle(bar).display !== 'none' : false,
           headerLeft: header ? getComputedStyle(header).left : '',
           mainLeft: main ? getComputedStyle(main).marginLeft : '',
         };
@@ -1110,11 +1114,13 @@ test.describe('the shell changes at exactly one width', () => {
 
     expect(at, `at ${SHELL_DESKTOP_MIN_PX}px the desktop shell must be whole`).toEqual({
       railShown: true,
+      tabBarShown: false,
       headerLeft: '220px',
       mainLeft: '220px',
     });
     expect(below, `at ${SHELL_DESKTOP_MIN_PX - 1}px the page must have the full width`).toEqual({
       railShown: false,
+      tabBarShown: true,
       headerLeft: '0px',
       mainLeft: '0px',
     });

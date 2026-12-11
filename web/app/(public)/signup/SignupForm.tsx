@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { formErrorReason, track } from '@/lib/analytics';
 import { createBrowserClient, takeSignUpReplyUser } from '@/lib/supabase/client';
 import { friendlyAuthError, signUpFoundExistingAccount } from '@/lib/authErrors';
-import { getSiteURL, safeNextPath } from '@/lib/url';
+import { POST_AUTH_HOME, getSiteURL, safeNextPath } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
 import { useCaptcha } from '@/components/Turnstile';
 import { RESEND_COOLDOWN_S, elsewhereFolders, inboxFor, inboxProvider } from '@/lib/emailInbox';
@@ -168,7 +168,7 @@ export function SignupForm() {
   }
 
   if (existing) {
-    const loginHref = next === '/stocks' ? '/login' : `/login?next=${encodeURIComponent(next)}`;
+    const loginHref = next === POST_AUTH_HOME ? '/login' : `/login?next=${encodeURIComponent(next)}`;
     return (
       <AuthCard title="You already have an account">
         <div

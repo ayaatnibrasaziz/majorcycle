@@ -92,7 +92,11 @@ test.describe('billing as the customer sees it', () => {
       for (const m of mustNot) expect(t, `${state} must not show ${m}`).not.toMatch(m);
       // The sidebar badge and the card's pill name the state alike (lib/planStatus.ts).
       const pill = (await card(page).locator('.sub-plan-top > span').textContent())?.trim();
-      const badge = (await page.getByRole('group', { name: 'Subscription status' }).first().textContent())?.trim();
+      // The rail adds the free-screen count after the plan ("Free · 3 screens left");
+      // the plan half is what must match the card.
+      const badge = (await page.getByRole('group', { name: 'Subscription status' }).first().textContent())
+        ?.split(' · ')[0]
+        ?.trim();
       expect(pill, `${state}: card pill`).toBeTruthy();
       expect(badge?.toLowerCase(), `${state}: sidebar says what the card says`).toBe(pill?.toLowerCase());
       await page.context().clearCookies();
@@ -263,7 +267,7 @@ test.describe('the first-login screen does not use a free view', () => {
   test.afterAll(async () => user?.remove());
 
   test('opening a stock behind it counts nothing', async ({ page }) => {
-    // Sign-in lands on Browse, where the gate is already showing in place of the page.
+    // Sign-in lands on the Screener, where the gate is already showing in place of the page.
     await signInAs(page, user.email, user.password);
     await page.goto('/stocks/us/MSFT');
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30_000 });

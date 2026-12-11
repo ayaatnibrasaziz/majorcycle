@@ -6,6 +6,7 @@ import { reactivateAccount } from '@/app/(app)/account/actions';
 import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/button';
 import { reactivateLines } from '@/lib/deletionSubscription';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 export const metadata: Metadata = { title: 'Reactivate your account' };
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ export default async function ReactivatePage() {
     .single();
 
   // Nothing scheduled → nothing to reactivate; send them into the app.
-  if (!profile?.deletion_scheduled_at) redirect('/stocks');
+  if (!profile?.deletion_scheduled_at) redirect(POST_AUTH_HOME);
 
   const dateStr = formatDate(profile.deletion_scheduled_at);
   const { restores, note } = reactivateLines(

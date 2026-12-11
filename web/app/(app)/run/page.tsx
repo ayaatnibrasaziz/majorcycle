@@ -9,7 +9,7 @@ import { fetchIndexMembership } from '@/lib/index-membership.server';
 import { fetchRetiredTickers, fetchUniverseIndex } from '@/lib/universe.server';
 
 export const metadata: Metadata = {
-  title: 'Run Analysis',
+  title: 'Screener',
   description:
     'Screen a basket or your own list of US, Australian, and Canadian equities through the Major Cycle.',
 };

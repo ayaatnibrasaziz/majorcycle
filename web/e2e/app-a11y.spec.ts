@@ -352,61 +352,41 @@ test.describe('the signed-in product is accessible', () => {
     }
   }
 
-  test('the OPEN navigation drawer shows focus on every link at 375px', async ({ page, browserName }) => {
+  test('the phone tab bar shows focus on every tab at 375px', async ({ page, browserName }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 375, height: 812 });
     await scan(page, '/stocks');
-    await page.locator('[data-shell-menu-toggle]').click();
-    await expect(page.getByRole('dialog', { name: /main navigation/i })).toBeVisible();
     const readings = await walkFocus(page, { mode: modeFor(browserName) });
-    // The control: the walk must actually be INSIDE the drawer, or this re-measured the page.
+    // The control: the walk must actually REACH the tab bar, or this re-measured the page.
     expect(
-      readings.filter((r) => /Browse|Run|Results|Request/.test(r.who)).length,
-      'the walk never reached the drawer links',
-    ).toBeGreaterThan(0);
+      readings.filter((r) => /Screener|Stocks|Account/.test(r.who)).length,
+      'the walk never reached the tab bar',
+    ).toBeGreaterThanOrEqual(3);
     const fails = ringFailures(readings);
-    expect(fails, `the open drawer at 375px:\n${fails.join('\n')}`).toEqual([]);
+    expect(fails, `the tab bar at 375px:\n${fails.join('\n')}`).toEqual([]);
   });
 
   /**
-   * The PHONE shell, and the drawer while it is OPEN — Layer H · H1.5.
+   * The PHONE shell — Layer H · H1.5, re-shaped by the simplify plan (Stage 1).
    *
-   * ⚠️ Every scan above runs at the default desktop viewport, so until H1 there was
-   * nothing else to look at. There is now: below 768px the navigation is a different
-   * control in a different place, and it is the ONLY way a phone reader reaches Browse,
-   * Run, Results or Request.
-   *
-   * ⚠️ **A CLOSED CONTROL IS OUTSIDE EVERY SCAN WE OWN** (11ax). axe walks the rendered
-   * tree; a drawer that has not been opened is not in it, so scanning the phone shell
-   * with the menu shut would report on a page that is missing the very thing H1 added.
-   * The same reasoning found the `CsvImport` defect, which needed a paid session to put
-   * the control on the page at all.
+   * ⚠️ Every scan above runs at the default desktop viewport. Below 768px the navigation
+   * is a different control in a different place — the tab bar at the foot of the screen —
+   * and it is the ONLY way a phone reader reaches the Screener, Stocks or Account.
    */
-  test('the phone shell is accessible, including the OPEN navigation drawer', async ({ page }) => {
+  test('the phone shell is accessible, including the tab bar', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
 
-    const closed = await scan(page, '/stocks');
-    const closedFound = closed.violations.map(
+    const result = await scan(page, '/stocks');
+    /* THE CONTROL: the bar must be on the page being scanned, or this reports on a shell
+       that is missing the very thing it exists to check (14g). */
+    await expect(page.locator('[data-tab-bar]'), 'the tab bar is not on the phone page').toBeVisible();
+    const found = result.violations.map(
       (v) => `[${v.impact}] ${v.id} — ${v.nodes.length} node(s): ${v.help}`,
     );
-    expect(closedFound, `/stocks at 375px, drawer closed:\n${closedFound.join('\n')}`).toEqual([]);
-
-    await page.locator('[data-shell-menu-toggle]').click();
-    const drawer = page.getByRole('dialog', { name: /main navigation/i });
-    /* THE CONTROL. Without it a click that silently did nothing leaves this scanning
-       the closed shell a second time and reporting it as coverage of the open one —
-       which is the exact shape of every finding in this file's header (14g). */
-    await expect(drawer, 'the drawer did not open, so the scan below is of the closed shell').toBeVisible();
-
-    const open = await new AxeBuilder({ page }).withTags(TAGS).options(RULE_OPTIONS).analyze();
-    const missing = rulesThatDidNotRun(open);
-    expect(missing, `axe never evaluated ${missing.join(', ')} on the open drawer`).toEqual([]);
-    const openFound = open.violations.map(
-      (v) => `[${v.impact}] ${v.id} — ${v.nodes.length} node(s): ${v.help}`,
-    );
-    expect(openFound, `/stocks at 375px with the drawer OPEN:\n${openFound.join('\n')}`).toEqual([]);
+    expect(found, `/stocks at 375px:\n${found.join('\n')}`).toEqual([]);
   });
+
 });
 
 /**

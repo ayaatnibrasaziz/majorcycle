@@ -7,7 +7,7 @@ import { getViewerEntitlement } from '@/lib/entitlement.server';
 import { fetchUniverseIndex } from '@/lib/universe.server';
 
 export const metadata: Metadata = {
-  title: 'Browse Stocks',
+  title: 'Stocks',
   description:
     'Search and browse the MajorCycle universe of US, Australian, and Canadian equities.',
 };

@@ -136,8 +136,8 @@ async function CycleNotice({
     spec.preset === 'short'
       ? ''
       : spec.preset === 'medium'
-        ? ' Switch to the Short horizon on Browse for the full cycle read.'
-        : ' Switch to the Short or Medium horizon on Browse for the full cycle read.';
+        ? ' Switch to the Short horizon on Stocks for the full cycle read.'
+        : ' Switch to the Short or Medium horizon on Stocks for the full cycle read.';
   return (
     <div className="card card--stack-base" role="note">
       <div className="card-header">
@@ -614,14 +614,11 @@ function FreeViewLimitNotice({ limit }: { limit: number }) {
               href="/stocks"
               className="text-[13px] text-[var(--text-muted)] underline underline-offset-2"
             >
-              Back to Browse
+              Back to Stocks
             </Link>
           </div>
         </div>
       </div>
-      <p className="mt-3 text-[11px] text-[var(--text-muted)]">
-        Information only — not financial advice.
-      </p>
     </div>
   );
 }

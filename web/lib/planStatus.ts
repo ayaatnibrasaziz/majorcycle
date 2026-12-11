@@ -41,7 +41,9 @@ export function planStatus({ status, billingBlocked, entitled, cancelAtPeriodEnd
   if (status === 'active') return { label: 'Active', tone: 'ok' };
   if (status === 'trialing') return { label: 'Trial active', tone: 'ok' };
   if (status === 'canceled') return { label: 'Cancelled', tone: 'muted' };
-  return { label: 'No plan', tone: 'muted' };
+  // "Free", not "No plan" (simplify plan): a free account HAS a plan, the free one,
+  // and the rail reads "Free · 3 screens left" beside it.
+  return { label: 'Free', tone: 'muted' };
 }
 
 /**

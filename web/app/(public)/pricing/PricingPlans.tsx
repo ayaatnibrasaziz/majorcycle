@@ -1,5 +1,6 @@
 'use client';
 
+import { POST_AUTH_HOME } from '@/lib/url';
 import { useState } from 'react';
 
 import { useHydrated } from '@/lib/useHydrated';
@@ -170,7 +171,7 @@ export function PricingPlans({ currency }: { currency: BillingCurrency }) {
           <p className="mt-4 text-center text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
             Or{' '}
             <Link
-              href={`/signup?next=${encodeURIComponent('/stocks')}`}
+              href={`/signup?next=${encodeURIComponent(POST_AUTH_HOME)}`}
               className="font-semibold text-[var(--brand-mid)] underline underline-offset-2 hover:text-[var(--brand-deep)]"
             >
               create a free account

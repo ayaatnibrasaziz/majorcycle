@@ -100,12 +100,12 @@ test.describe('a signed-in reader never sees the landing page (owner, 2026-12-05
       if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
     });
     await blockAppJs(page);
-    // An invented session: /stocks then sends it on to sign in, which is fine — the
+    // An invented session: the Screener then sends it on to sign in, which is fine — the
     // point is that it left `/` without React.
     await context.addCookies([{ name: 'sb-test-auth-token', value: 'x', url: baseURL! }]);
     await page.goto('/', { waitUntil: 'commit' });
     await page.waitForURL((u) => u.pathname !== '/', { timeout: 15_000 });
-    expect(['/stocks', '/login']).toContain(new URL(page.url()).pathname);
+    expect(['/run', '/login']).toContain(new URL(page.url()).pathname);
     expect(violations, 'the inline script must be allowed by the page policy').toEqual([]);
   });
 

@@ -1025,8 +1025,8 @@ unstripped data and behaving as a live fault injection. The `stripPremium` layer
 that divergence: previews now behave like production instead of silently more permissive.
 
 **Nobody signed-in is ever sent to `/pricing`** (owner decision, 2026-07-29). A premium
-page renders `PremiumLockPage` **in place** instead: same route, same sidebar, same header,
-same account menu, and the explanation arrives in the same `UpgradeDialog` every other lock
+page renders `PremiumLockPage` **in place** instead: same route, same menu, same header,
+and the explanation arrives in the same `UpgradeDialog` every other lock
 opens. Redirecting to the public shop-window stripped the app shell away, so losing access
 looked like being logged out — and a dispute-held reader was then sent onward to `/contact`
 to retype a name and email we already hold.

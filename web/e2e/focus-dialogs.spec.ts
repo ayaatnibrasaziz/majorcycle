@@ -107,15 +107,14 @@ test.describe('every dialog shows focus at 375px', () => {
     });
   });
 
-  test('the upgrade dialog, opened from a locked item in the drawer', async ({ page, browserName }) => {
+  test('the upgrade dialog, opened from the Results lock page on a phone', async ({ page, browserName }) => {
     test.setTimeout(240_000);
     await signIn(page);
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/stocks');
-    await page.locator('[data-shell-menu-toggle]').click();
-    await expect(page.getByRole('dialog', { name: /main navigation/i })).toBeVisible();
-    // A locked feature on this account — the button that exists to explain the paywall.
-    await page.getByRole('button', { name: /run analysis|results/i }).first().click();
+    // A locked feature on this account (no screen run yet) — the button that exists to
+    // explain the paywall. The menu's padlocked rows went with the simplify plan's Stage 1.
+    await page.goto('/results');
+    await page.locator('main').getByRole('button', { name: /see what.s included/i }).first().click();
     await walkDialog(page, browserName, 'the upgrade dialog');
   });
 

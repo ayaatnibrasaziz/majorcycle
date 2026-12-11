@@ -1102,7 +1102,7 @@ the DOM to blur, un-hide or read out. What renders *is* all that exists.
 | Analyst consensus chip | `BadgeRow` | When our badges are absent the chip gains a visible **"Analysts:"** prefix. Alone in that row a bare "Buy" reads as *our* call — CLAUDE.md #2. Attribution must be on screen, not only in a `title`. |
 | Daily fence reached | page-local `FreeViewLimitNotice` | Full-width card: what happened, that it resets at midnight UTC, that already-seen stocks still open, then **See what's included** (a `PremiumLockInlineCta`, opening the dialog in place) + **Back to Browse**. Carries the standard not-advice line. |
 | Prose that needs the offer mid-sentence | `PremiumLockInlineCta` | A text button styled like a link, opening `UpgradeDialog`. Used by the daily-fence notice and the "your access ended mid-run" alert in `RunAnalysis`. Exists so those places don't `<Link href="/pricing">` — that dropped a signed-in reader out of the app shell. A client island, so Server Components can use it. |
-| A whole premium PAGE (`/run`, `/results`) | `PremiumLockPage` | Full card inside the normal app shell — sidebar, header and account menu all stay, and the route does **not** change. Lock icon + the feature name, an amber notice naming what happened when the reason isn't "no subscription yet", one sentence of blurb, then **See what's included**. When the account is on hold the CTA becomes **Contact support** (`SupportDialog`) instead, because checkout and the portal both refuse a held account. |
+| A whole premium PAGE (`/run`, `/results`) | `PremiumLockPage` | Full card inside the normal app shell — menu (rail or tab bar) and header all stay, and the route does **not** change. Lock icon + the feature name, an amber notice naming what happened when the reason isn't "no subscription yet", one sentence of blurb, then **See what's included**. When the account is on hold the CTA becomes **Contact support** (`SupportDialog`) instead, because checkout and the portal both refuse a held account. |
 
 **Locks explain themselves in place; they never navigate.** Every lock opens
 `UpgradeDialog` — same shell and blurred backdrop as the Methodology modal — so the reader
@@ -1242,17 +1242,16 @@ sentence of detail, and exactly one action.
   directly above a card reading **No plan**, in precisely the slow-webhook case the
   reconciler exists for.
 
-**One entry point per destination.** Account lives *only* in the header menu, and the
-header's old "Run Analysis" button was removed — both duplicated a nav row. The header now
-carries the page title and the account menu, nothing else.
-
-**Sign out moved to a header account menu** (top-right, `UserMenu.tsx`) rather than the foot
-of the sidebar. It stays **one click**, which matters most on a shared computer, while
-clearing the nav rail. The old `SignOutButton` component was deleted after confirming no
-remaining references. **Post-login home is `/stocks` (Browse), not `/results`** — Results is
-the *output* of a screener run, so it is empty for a new or free account. The single choke
-point is `POST_AUTH_HOME` in `web/lib/url.ts`; every auth email inherits it via
-`safeNextPath()`, so no email template hard-codes a landing path.
+**Three destinations (simplify plan, Stage 1, 2026-12).** Screener, Stocks, Account — one
+list (`components/AppNav.tsx`) read by the rail from 768px and by a tab bar at the foot of a
+phone below it. Results lives under Screener and Request a Ticker under Stocks. The header
+carries the page title only (the subtitles repeated it), the "Last run" pill from 768px, and
+on a phone the brand mark plus the free-screen chip; the rail's Licence status carries that
+count from 768px, so it shows once. No padlocked rows: a locked Screener still opens its page,
+which says why. **Sign out is on the Account page** (`SignOutCard`), a native POST that clears
+this browser's stored screens. **Post-login home is the Screener (`/run`)** — screening is the
+product. The single choke point is `POST_AUTH_HOME` in `web/lib/url.ts`; the auth email
+templates name it too, and are rebuilt and re-pasted into Supabase when it changes.
 
 ### Public chrome — the header and footer every public page wears (Layer G)
 
@@ -1411,7 +1410,7 @@ Mobile-first.
 
 | Breakpoint | Width | Layout |
 |---|---|---|
-| Default (mobile) | < 768px | Single column, **signed-in sidebar becomes a drawer** |
+| Default (mobile) | < 768px | Single column, **signed-in navigation is a tab bar at the bottom** (Screener, Stocks, Account) |
 | `md` | ≥ 768px | Two-column where appropriate; **the sidebar is pinned open, exactly as on a desktop** |
 | `lg` | ≥ 1024px | Full desktop layout |
 | `xl` | ≥ 1280px | Wider content area, larger charts |
@@ -1452,7 +1451,7 @@ iPad from the 9.7″ up keeps the desktop layout untouched.
 
 ⚠️ **768 rather than 730, deliberately.** 730 is the boundary and leaves zero margin; 768 leaves
 38px, and this project has been caught before by a guard passing with one pixel to spare
-(11i-b: assert a margin, not a boundary). The **iPad mini (744px)** therefore takes the drawer —
+(11i-b: assert a margin, not a boundary). The **iPad mini (744px)** therefore takes the phone shell (the tab bar since 2026-12) —
 it measured clean by 14px, which is luck rather than a design.
 
 ⚠️ **THE 375px COLUMN ABOVE UNDER-STATES STOCK DETAIL, and the reason matters more than the
@@ -1545,9 +1544,9 @@ can see:
 **Critical:** the existing reference HTML is desktop-only. Mobile layouts are NEW and must be designed during the build — see roadmap.md for which screens need mobile-specific treatment.
 
 **Mobile patterns:**
-- Sidebar nav becomes hamburger drawer **below 768px only** — it follows `PublicHeader`'s
-  `MenuButton` pattern (Escape returns focus to the toggle, closes on navigation, 40px rows)
-  rather than a second implementation (11c)
+- Signed-in nav becomes a **bottom tab bar below 768px only** (simplify plan, Stage 1) — the
+  same three destinations as the rail, from one list; `<main>` is padded by `--tabbar-h` so
+  nothing sits under it. Pop-ups on a phone slide up from the bottom (`DialogSheetContent`)
 - Tables: horizontal scroll OR collapse to cards (case by case)
 - Multi-column grids stack vertically
 - Tooltips become tap-to-reveal popovers (not hover) — ⚠️ and this is why an **icon-only rail**

@@ -71,17 +71,12 @@ export default async function AppLayout({
     );
   }
 
-  // Free screens (lib/freeRuns.ts): which screener pages the sidebar may link to rather
-  // than padlock. One count read, and only for a reader who is not entitled.
+  // Free screens (lib/freeRuns.ts): the count the rail and the phone header show. One
+  // count read, and only for a reader who is not entitled.
   const free = await freeScreenerState(viewer);
-  const freeOpen = [
-    ...(free && free.left > 0 ? ['/run'] : []),
-    ...(free && free.used > 0 ? ['/results'] : []),
-  ];
 
   return (
     <AppShell
-      freeOpen={freeOpen}
       freeLeft={free ? free.left : null}
       userId={viewer.userId}
       email={viewer.email}

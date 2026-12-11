@@ -17,6 +17,7 @@ import { SubscriptionCard, type NoticeTone } from '@/components/account/Subscrip
 import { PasswordForm } from '@/components/account/PasswordForm';
 import { ReferAFriendCard } from '@/components/account/ReferAFriendCard';
 import { DeleteAccountCard } from '@/components/account/DeleteAccountCard';
+import { SignOutCard } from '@/components/account/SignOutCard';
 import { deletionSubscriptionKindToday } from '@/lib/deletionSubscription';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@/lib/account';
 
@@ -276,6 +277,8 @@ export default async function AccountPage({
         )}
 
         <ReferAFriendCard initialName={profile?.display_name ?? ''} />
+
+        <SignOutCard email={email} />
 
         <DeleteAccountCard
           subscription={deletionSubscriptionKindToday(
