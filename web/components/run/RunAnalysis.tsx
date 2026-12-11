@@ -59,6 +59,14 @@ const tabRun = { started: false, changedSince: false };
  * their choice), or — for a free reader with no screens left — the way to subscribe.
  * On a phone it is pinned above the tab bar, within thumb reach (`.run-dock`).
  */
+/** The sentence form of the Run button's label when no free screens are left. */
+const UPGRADE_VERB: Record<string, string> = {
+  Resubscribe: 'resubscribe',
+  Subscribe: 'subscribe',
+  'Update card': 'update your card',
+  'Go to your account': 'finish your plan on the Account page',
+};
+
 export function RunAnalysis({
   universe,
   membership,
@@ -274,6 +282,13 @@ export function RunAnalysis({
     } else {
       const p = PRESETS[req.preset];
       setHorizonState({ preset: req.preset, ...p });
+    }
+    // No free screens left: the list is loaded for them, and the button answers with the
+    // way to keep screening rather than with nothing (startRun would silently return).
+    if (isFree && freeLeft <= 0 && !spare) {
+      setChangedSinceRun(true);
+      setUpgradeOpen(true);
+      return;
     }
     void startRun(req);
   };
@@ -517,11 +532,7 @@ export function RunAnalysis({
                   Results page
                 </Link>
                 . To keep screening,{' '}
-                {upgradeLabel === 'Resubscribe'
-                  ? 'resubscribe'
-                  : upgradeLabel === 'Subscribe'
-                    ? 'subscribe'
-                    : 'start your free trial'}
+                {UPGRADE_VERB[upgradeLabel] ?? 'start your free trial'}
                 .
               </p>
               <button type="button" onClick={() => setUpgradeOpen(true)} className="btn-run">

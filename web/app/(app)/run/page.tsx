@@ -84,7 +84,19 @@ export default async function RunPage() {
       retired={retired}
       defaultList={defaultListFor(country)}
       freeRunsLeft={viewer.entitled ? null : (free?.left ?? 0)}
-      upgradeLabel={viewer.reason === 'canceled' ? 'Resubscribe' : trialUsed ? 'Subscribe' : 'Start your free trial'}
+      // The same button the lock pop-up shows for this reader (UpgradeDialog): a lapsed
+      // card is updated, an unfinished or paused plan is fixed on Account — never "Subscribe".
+      upgradeLabel={
+        viewer.reason === 'payment_failed'
+          ? 'Update card'
+          : viewer.reason === 'setup_incomplete' || viewer.reason === 'subscription_paused'
+            ? 'Go to your account'
+            : viewer.reason === 'canceled'
+              ? 'Resubscribe'
+              : trialUsed
+                ? 'Subscribe'
+                : 'Start your free trial'
+      }
       denialReason={viewer.entitled ? null : viewer.reason}
     />
   );

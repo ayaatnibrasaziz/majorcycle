@@ -236,6 +236,13 @@ test.describe('a free account, end to end', () => {
     await runButton(page).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
+    // So does "Re-run" on their last screen: it answered with NOTHING until 2026-12-11,
+    // because the run it starts refuses quietly with no screens left.
+    const rerun = page.locator('[data-last-analysis]').getByRole('button', { name: 'Re-run' });
+    await expect(rerun).toBeVisible({ timeout: 30_000 });
+    await rerun.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
     // Their results stay theirs.
     await page.goto('/results');
     // ⚠️ Since the simplify plan's Stage 3 a refused /results REDIRECTS to /run rather

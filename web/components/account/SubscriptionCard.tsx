@@ -227,7 +227,7 @@ export function SubscriptionCard({
     ) : null;
 
   // ── The three parts ────────────────────────────────────────────────────────
-  const name = billingBlocked || !canStartTrial ? planLabel(plan) || 'Your plan' : 'Free plan';
+  const name = billingBlocked || !canStartTrial ? planLabel(plan) || 'Subscription' : 'Free plan';
   const subLine = status === 'trialing' && !billingBlocked ? 'Free trial' : null;
 
   const rows: Array<[string, ReactNode]> = [];
