@@ -9,8 +9,9 @@
  *    its tab opens;
  *  - on a phone: the ⋯ sheet, the pinned price, lists folded to five, Key Metrics
  *    grouped with Valuation open;
- *  - the downloaded report shares these components and must show EVERYTHING, so every
- *    fold rule is scoped to the live page's panels (asserted on the stylesheet).
+ *  - every fold rule is scoped to a tab panel, so printing and the no-JavaScript page
+ *    (which un-fold by naming the panel) show everything. The downloaded report has
+ *    the same tabs and folds; e2e/report-download.spec.ts drives it.
  */
 
 import { readFileSync } from 'node:fs';
@@ -36,7 +37,10 @@ test.describe('the hash → tab rule', () => {
     expect(tabForHash('')).toBeNull();
   });
 
-  test('every fold rule is scoped to the live page, so the report shows everything', () => {
+  test('every fold rule is scoped to a tab panel, so a printout and the no-JS page show everything', () => {
+    // The page and the downloaded report both put their cards in tab panels, and the
+    // print and <noscript> rules undo the folds by naming `.stock-tab-panel`. A fold rule
+    // written outside a panel would escape both.
     const css = readFileSync(resolve(__dirname, '..', 'app/globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const hiding = css
       .split('}')
@@ -47,9 +51,8 @@ test.describe('the hash → tab rule', () => {
     expect(hiding.length, 'found the fold rules').toBeGreaterThanOrEqual(3);
     for (const sel of hiding) {
       for (const part of sel.split(',')) {
-        // It must start inside a tab panel, which the report never renders.
         const s = part.trim();
-        expect(s, `"${s}" hides content outside the live page`).toMatch(/^\.stock-tab-panel\b/);
+        expect(s, `"${s}" hides content outside a tab panel`).toMatch(/^\.stock-tab-panel\b/);
       }
     }
   });
@@ -137,11 +140,21 @@ test.describe('on a desktop', () => {
         return from ? (Date.now() - Date.parse(from)) / 86_400_000 : -1;
       }, { timeout: 15_000, message: 'days from the first date in view to today' })
       .toBeLessThan(400);
-    // And a wider window keeps one year rather than showing more of the past.
-    await page.setViewportSize({ width: 1920, height: 900 });
-    await page.waitForTimeout(600);
-    const from = await chart.getAttribute('data-visible-from');
-    expect((Date.now() - Date.parse(from!)) / 86_400_000).toBeLessThan(400);
+    // And a wider or narrower window keeps one year — the price chart AND the drawdown
+    // chart that follows it (narrowed, it once showed only the last few weeks).
+    const days = async (loc: typeof chart) => {
+      const f = await loc.getAttribute('data-visible-from');
+      return f ? (Date.now() - Date.parse(f)) / 86_400_000 : -1;
+    };
+    const dd = panel(page, 'cycle').locator('[data-drawdown-chart]');
+    for (const w of [1920, 375]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.waitForTimeout(800);
+      expect(await days(chart), `price chart at ${w}px`).toBeGreaterThan(300);
+      expect(await days(chart), `price chart at ${w}px`).toBeLessThan(400);
+      expect(await days(dd), `drawdown chart at ${w}px`).toBeGreaterThan(300);
+      expect(await days(dd), `drawdown chart at ${w}px`).toBeLessThan(400);
+    }
   });
 
   for (const [hash, tab] of [

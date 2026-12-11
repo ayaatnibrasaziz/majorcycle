@@ -1019,9 +1019,13 @@ tab is the brand blue with a white dot, as the sub-nav's pill was.
   `#header-page-actions` in `Header.tsx`).
 - **Folds are CSS scoped to `.stock-tab-panel`** (`components/stocks/Fold.tsx`,
   `KeyMetricsGroup.tsx`): Company Overview's three lines and Read more, a phone list's five rows
-  and "Show all 10", Key Metrics' category groups (Valuation open on a phone). The downloaded
-  report renders the same components with no tab panels, so it always shows everything open.
-- The downloaded report keeps the five groups (`STOCK_SECTIONS`) and its own one-page nav.
+  and "Show all 10", Key Metrics' category groups (Valuation open on a phone). Without
+  JavaScript and when printed, every panel shows and nothing is folded.
+- **The downloaded report looks and behaves like the page** (owner, 12 Dec 2026): the same
+  name, price and key figures, the same four tabs (`StockTabPanels`, shared by both), the same
+  folds and the same page background. It adds a masthead band (what the file is, the horizon,
+  when it was made, Methodology) and leaves out Download and every lock. Its stylesheet is
+  compiled from `globals.css` and the page's `stock-page.css` (`report-bundle/report.css`).
 
 ### Brand logo
 

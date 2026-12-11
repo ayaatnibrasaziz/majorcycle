@@ -1,6 +1,5 @@
 'use client';
 
-import { emitStockTabShown } from '@/lib/chartSync';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, Download, Loader2, Lock, MoreHorizontal, ShieldCheck } from 'lucide-react';
@@ -8,9 +7,10 @@ import { ChevronRight, Download, Loader2, Lock, MoreHorizontal, ShieldCheck } fr
 import { UpgradeDialog } from '@/components/UpgradeDialog';
 import { warmReportExample } from '@/components/UpgradeExample';
 import { MethodologyModal } from '@/components/stocks/MethodologyModal';
+import { StockTabPanels } from '@/components/stocks/StockTabPanels';
 import { Dialog, DialogSheetContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { downloadInteractiveReport, prefetchReportBundle, prefetchReportData } from '@/lib/report-download';
-import { STOCK_TABS, tabForHash, type StockTabHash } from '@/lib/stockSections';
+import type { StockTabHash } from '@/lib/stockSections';
 import { INK } from '@/lib/ink';
 import { track } from '@/lib/analytics';
 import { useHydrated } from '@/lib/useHydrated';
@@ -21,18 +21,13 @@ import { useHydrated } from '@/lib/useHydrated';
  * tab's cards show at a time; the page used to be about ten screens of cards under five
  * sticky headings.
  *
- * ⚠️ **Every panel is in the page; the others are `hidden`, not missing.** The page is a
- * server page and each panel is rendered there, with today's Suspense boundaries, so
- * paid data still passes `stripPremium` before it reaches a client component (11b), a
- * reader without JavaScript still gets every card (`<noscript>` below lifts `hidden`),
- * and a test can read any panel's DOM. Charts in a hidden panel measure 0 wide and
- * resize when shown — each already resizes to its box.
+ * The tabs and panels themselves are `StockTabPanels`, shared with the downloaded
+ * report so the two look and behave alike; it explains why a closed panel stays in the
+ * page at full width and how old `#sec-*` links still land. Every panel is rendered on
+ * the server, with today's Suspense boundaries, so paid data still passes
+ * `stripPremium` before it reaches a client component (11b).
  *
- * ⚠️ **One address per tab, and every old one still works.** A tab writes `#cycle`; on
- * arrival `#cycle` and the old `#sec-cycle` both open Cycle (`tabForHash`). The panels
- * keep the old ids, so the section-reached analytics fire when a tab is opened.
- *
- * Also here, because they are the page's own controls: Methodology and Download Report
+ * Only here, because they are the page's own controls: Methodology and Download Report
  * (beside the tabs from 768px; behind ⋯ in the top bar on a phone), and, on a phone,
  * the ticker and price in the top bar once the reader scrolls past them.
  */
@@ -57,111 +52,30 @@ export function StockTabs({
   /** What the phone's top bar shows once the price has scrolled away. */
   pinned: { display: string; price: string | null; change: string | null; up: boolean };
 }) {
-  const [active, setActive] = useState<StockTabHash>('thesis');
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const topRef = useRef<HTMLDivElement>(null);
-
-  // The address decides the tab on arrival and after Back / Forward.
-  useEffect(() => {
-    const sync = () => {
-      const tab = tabForHash(window.location.hash);
-      if (tab) setActive(tab);
-      // An old link to the Scorecard opens Thesis AND goes to the card.
-      if (window.location.hash === '#sec-scorecard') {
-        requestAnimationFrame(() => document.getElementById('sec-scorecard')?.scrollIntoView());
-      }
-    };
-    sync();
-    window.addEventListener('hashchange', sync);
-    window.addEventListener('popstate', sync);
-    return () => {
-      window.removeEventListener('hashchange', sync);
-      window.removeEventListener('popstate', sync);
-    };
-  }, []);
-
-  const choose = useCallback((tab: StockTabHash, focus = false) => {
-    setActive(tab);
-    const url = `${window.location.pathname}${window.location.search}#${tab}`;
-    window.history.replaceState(window.history.state, '', url);
-    if (focus) tabRefs.current[tab]?.focus();
-    // Scrolled past the tabs? Bring the new tab's top into view, as an app would:
-    // otherwise the reader lands halfway down a page they have not seen.
-    const top = topRef.current;
-    if (top) {
-      const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 58;
-      const y = top.getBoundingClientRect().top;
-      if (y < headerH) window.scrollTo({ top: window.scrollY + y - headerH });
-    }
-  }, []);
-
-  function onKeyDown(e: React.KeyboardEvent) {
-    const i = STOCK_TABS.findIndex((t) => t.hash === active);
-    const n = STOCK_TABS.length;
-    const go = (j: number) => {
-      e.preventDefault();
-      choose(STOCK_TABS[(j + n) % n]!.hash, true);
-    };
-    if (e.key === 'ArrowRight') go(i + 1);
-    else if (e.key === 'ArrowLeft') go(i - 1);
-    else if (e.key === 'Home') go(0);
-    else if (e.key === 'End') go(n - 1);
-  }
-
   // Which tabs this visit has opened, for the section-reached analytics: one event
   // per tab per page view, sent when the tab is OPENED (FunnelTracker still counts the
   // Scorecard by scrolling, inside Thesis).
-  // Tell the charts in the tab that has just opened to re-apply their range
-  // (lib/chartSync.ts says why). After a frame, so the panel is laid out first.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => emitStockTabShown());
-    return () => cancelAnimationFrame(id);
-  }, [active]);
-
   const sent = useRef(new Set<string>());
-  useEffect(() => {
-    if (sent.current.has(active)) return;
-    sent.current.add(active);
-    track('view_section', { section: active, ticker: symbol, market });
-  }, [active, symbol, market]);
+  const onTabChange = useCallback(
+    (tab: StockTabHash) => {
+      if (sent.current.has(tab)) return;
+      sent.current.add(tab);
+      track('view_section', { section: tab, ticker: symbol, market });
+    },
+    [symbol, market],
+  );
 
   const actions = useStockActions({ market, ticker, horizonQuery, symbol, reportTitle, entitled });
 
   return (
     <>
-      {/* Where the tabs sit when not pinned: scrolled above this, a tab change returns here. */}
-      <div ref={topRef} aria-hidden="true" />
-      <div className="stock-tabs" data-stock-tabs>
-        <div className="stock-tabs-row">
-          <div role="tablist" aria-label="Stock sections" className="stock-tablist" onKeyDown={onKeyDown}>
-            {STOCK_TABS.map((t) => {
-              const on = t.hash === active;
-              return (
-                <button
-                  key={t.hash}
-                  ref={(el) => {
-                    tabRefs.current[t.hash] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`tab-${t.hash}`}
-                  aria-selected={on}
-                  aria-controls={t.panelId}
-                  tabIndex={on ? 0 : -1}
-                  data-tab={t.hash}
-                  className="stock-tab"
-                  onClick={() => choose(t.hash)}
-                >
-                  <span className="stock-tab-dot" aria-hidden="true" />
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* From 768px: the page's two actions beside the tabs (tablet: "Report" and a
-              Methodology icon; desktop: both in full). The live buttons, unchanged. */}
-          <div className="stock-tabs-actions">
+      <StockTabPanels
+        panels={panels}
+        onTabChange={onTabChange}
+        // From 768px: the page's two actions beside the tabs (tablet: "Report" and a
+        // Methodology icon; desktop: both in full). The live buttons, unchanged.
+        actions={
+          <>
             <button
               type="button"
               onClick={() => actions.setMethodologyOpen(true)}
@@ -211,54 +125,17 @@ export function StockTabs({
                 <span className="stock-action-narrow">Report</span>
               </button>
             )}
-          </div>
-        </div>
-        {/* Under the row, so a phone (whose Download is behind ⋯) sees it too. */}
-        {actions.error && (
-          <p role="alert" className="stock-report-error">
-            The report couldn&apos;t be prepared just now. Please try again in a moment.
-          </p>
-        )}
-      </div>
-
-      <div className="stock-tab-panels">
-        {STOCK_TABS.map((t) => {
-          const on = t.hash === active;
-          return (
-            <section
-              key={t.hash}
-              id={t.panelId}
-              role="tabpanel"
-              aria-labelledby={`tab-${t.hash}`}
-              // ⚠️ NOT `hidden` (display: none). A chart measured inside a
-              // display:none box is 0 wide: Recharts warned on every page, and the
-              // price chart fitted its 1Y range to nothing and showed 45 years when
-              // its tab was opened. A closed panel keeps its real width, out of
-              // sight and out of reach: `visibility: hidden` takes it out of the
-              // accessibility tree and the tab order, and `inert` stops clicks.
-              data-active={on}
-              aria-hidden={!on || undefined}
-              inert={!on}
-              data-tab-panel={t.hash}
-              className="stock-tab-panel"
-            >
-              {/* The group's name for a screen reader's heading list: the tab names
-                  it on screen (audit 5A-114). */}
-              <h2 className="sr-only">{t.label}</h2>
-              {panels[t.hash]}
-            </section>
-          );
-        })}
-      </div>
-      {/* Without JavaScript no tab can be chosen, so every panel shows, one after another. */}
-      <noscript>
-        <style>
-          {'.stock-tab-panel{position:static!important;visibility:visible!important;height:auto!important;overflow:visible!important}' +
-            '.stock-tab-panel .fold-text{display:block!important;-webkit-line-clamp:none!important}' +
-            '.stock-tab-panel [data-fold-list]>*{display:revert!important}.stock-tab-panel .fold-more{display:none!important}' +
-            '.stock-tab-panel .km-group tr{display:table-row!important}.stock-tab-panel .km-group-btn{display:none!important}.stock-tab-panel .km-group-label{display:flex!important}'}
-        </style>
-      </noscript>
+          </>
+        }
+        // Under the row, so a phone (whose Download is behind ⋯) sees it too.
+        below={
+          actions.error && (
+            <p role="alert" className="stock-report-error">
+              The report couldn&apos;t be prepared just now. Please try again in a moment.
+            </p>
+          )
+        }
+      />
 
       <PhoneTopBar pinned={pinned} actions={actions} entitled={entitled} display={pinned.display} />
 

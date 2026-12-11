@@ -461,7 +461,8 @@ function SmartMoneyChart({ priceBars, txs, upgrades, range, visible, currency }:
     const ro = new ResizeObserver(() => {
       if (!chartRef.current) return;
       chartRef.current.applyOptions({ width: el.clientWidth, height: el.clientHeight || 220 });
-      if (el.clientWidth !== lastW) { lastW = el.clientWidth; applyRangeRef.current?.(); }
+      // A frame later: the chart takes its new width on the next paint (see DrawdownOverlay).
+      if (el.clientWidth !== lastW) { lastW = el.clientWidth; requestAnimationFrame(() => applyRangeRef.current?.()); }
     });
     ro.observe(el);
 

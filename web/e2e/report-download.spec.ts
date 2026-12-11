@@ -258,6 +258,37 @@ test.describe('downloaded report renders from disk', () => {
       expect(controls, 'the walk reached nothing but the report has controls').toBe(0);
     }
 
+    /**
+     * ⚠️ IT BEHAVES LIKE THE STOCK PAGE (owner, 12 Dec 2026): the same four tabs, the
+     * same 1Y price chart, the same phone folds — not the long one-page layout the
+     * file had before. Driven in the file itself, because it is a second build (11d).
+     */
+    await expect(offline.getByRole('tab')).toHaveText(['Thesis', 'Cycle', 'Fundamentals', 'Sentiment']);
+    await expect(offline.locator('[data-tab-panel="thesis"]')).toHaveAttribute('data-active', 'true');
+    await offline.getByRole('tab', { name: 'Cycle' }).click();
+    await expect(offline.locator('[data-tab-panel="cycle"]')).toHaveAttribute('data-active', 'true');
+    await expect(offline.locator('[data-tab-panel="thesis"]')).toHaveAttribute('data-active', 'false');
+    const chart = offline.locator('[data-tab-panel="cycle"] [data-price-chart]');
+    await expect
+      .poll(async () => {
+        const from = await chart.getAttribute('data-visible-from');
+        return from ? (Date.now() - Date.parse(from)) / 86_400_000 : -1;
+      }, { timeout: 15_000, message: 'the report price chart opens on one year, as the page does' })
+      .toBeLessThan(400);
+    // On a phone, a long Sentiment list shows five rows and a "Show all", as the page.
+    await offline.setViewportSize({ width: 375, height: 812 });
+    await offline.getByRole('tab', { name: 'Sentiment' }).click();
+    const list = offline.locator('[data-tab-panel="sentiment"] [data-fold="list"]').first();
+    const rows = list.locator('[data-fold-list] > *');
+    expect(await rows.count(), 'AAPL has more than five rows here').toBeGreaterThan(5);
+    await expect(rows.nth(4)).toBeVisible();
+    await expect(rows.nth(5)).toBeHidden();
+    await list.locator('.fold-more').click();
+    await expect(rows.nth(5)).toBeVisible();
+    // And it never scrolls sideways on a phone.
+    const sx = await offline.evaluate(() => { window.scrollTo(10_000, window.scrollY); const x = window.scrollX; window.scrollTo(0, window.scrollY); return x; });
+    expect(sx, 'the report scrolls sideways at 375px').toBe(0);
+
     await offline.close();
     await fs.unlink(file).catch(() => {});
   });

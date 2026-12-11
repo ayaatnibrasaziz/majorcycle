@@ -1,0 +1,5 @@
+/* The offline report's stylesheet source (scripts/build-report-bundle.mjs compiles it).
+   The site's shared styles plus the Stock page's own, because the report has the same
+   tabs and folds as the page (owner, 12 Dec 2026). */
+@import "../app/globals.css";
+@import "../app/(app)/stocks/[market]/[ticker]/stock-page.css";

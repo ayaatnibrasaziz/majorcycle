@@ -38,9 +38,10 @@ const REPORT = path.join(webRoot, 'components', 'stocks', 'ReportDocument.tsx');
 // ScreenableStockProvider (2026-12-06) draws nothing: it tells the page's lock windows
 // which stock to name in the "try it free first" offer (lib/freeScreenOffer.ts). A
 // report is only ever built for an entitled reader, so it has no lock to offer from.
-// StockTabs (simplify plan, Stage 5) is the page's four tabs and its Methodology /
-// Download buttons — navigation, not analysis. The report shows every group open, one
-// after another, with its own one-page nav (STOCK_SECTIONS).
+// StockTabs (simplify plan, Stage 5) is the page's tabs WITH its page-only parts — the
+// Download button, the phone top bar, the lock pop-up. What it renders that the report
+// also renders (the tabs themselves, Methodology) is counted through PAGE_EXPANDS below,
+// so the report is held to having the page's tabs (owner, 12 Dec 2026).
 const PAGE_ONLY = new Set([
   'StockTabs',
   'PremiumLockCard',
@@ -130,9 +131,23 @@ if (brokenAliases.length) {
   process.exit(1);
 }
 
-const pageSections = new Set(
-  [...renderedStockSections(PAGE)].map((s) => PAGE_ALIASES[s] ?? s),
-);
+// A page component that draws report-relevant components inside itself. Each is
+// checked to really render what it is credited with, so the credit cannot outlive it.
+const PAGE_EXPANDS = {
+  StockTabs: ['StockTabPanels', 'MethodologyModal'],
+};
+const pageRendered = renderedStockSections(PAGE);
+for (const [outer, inner] of Object.entries(PAGE_EXPANDS)) {
+  if (!pageRendered.has(outer)) continue;
+  const drawn = renderedStockSections(path.join(webRoot, 'components', 'stocks', `${outer}.tsx`));
+  const lost = inner.filter((n) => !drawn.has(n));
+  if (lost.length) {
+    console.error(`EXPAND: ${outer} no longer renders ${lost.join(', ')} (PAGE_EXPANDS is stale)`);
+    process.exit(1);
+  }
+  for (const n of inner) pageRendered.add(n);
+}
+const pageSections = new Set([...pageRendered].map((s) => PAGE_ALIASES[s] ?? s));
 const reportSections = renderedStockSections(REPORT);
 
 const missingFromReport = [...pageSections].filter(

@@ -16,8 +16,8 @@ import { useScrollSpy } from '@/lib/useScrollSpy';
  * `href="#id"`, so the rail still WORKS; only the highlight needs the spy. A
  * navigation that stops functioning when a script fails is not a navigation.
  *
- * ⚠️ The scroll-spy is the SAME one the Stock Detail subnav and the offline
- * report use (`lib/useScrollSpy.ts`) — deliberately not a second implementation.
+ * ⚠️ The scroll-spy is the shared one (`lib/useScrollSpy.ts`), which the Stock
+ * Detail sub-nav and the offline report also used before both became tabs.
  * Its "last heading above the line" rule is what stops a short clause (and these
  * are all short) from failing to highlight at all, which is the exact defect the
  * IntersectionObserver version it replaced had.

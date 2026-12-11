@@ -124,7 +124,8 @@ export async function downloadInteractiveReport(args: DownloadReportArgs): Promi
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     `<title>${title}</title>` +
     `<style>${css}</style>` +
-    '<style>html,body{margin:0;background:#fff;}html{scroll-behavior:smooth;}' +
+    // The page's own background (the cards sit on it, as on the site), not white.
+    '<style>html,body{margin:0;background:var(--bg-page,#fff);}html{scroll-behavior:smooth;}' +
     'body{padding:24px;font-family:var(--font-sans, "Sora", sans-serif);' +
     'color:var(--text-primary, #0f172a);}</style>' +
     '</head><body class="report-page">' +

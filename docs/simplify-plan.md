@@ -113,8 +113,8 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   Current Ratio, Dividend's Payout Ratio, the drawdown Current/Typical tiles in Drawdown mode,
   and "% vs current" under the analysts' consensus. Technical Levels is the Price Chart's figure
   row; the analysts' price target opens Sentiment; Short Interest's paragraph is its ⓘ. Free
-  readers get one lock, "The Verdict and Scorecard", whose example shows both. Folds on the live
-  page only (the downloaded report shows everything): Company Overview at three lines with Read
+  readers get one lock, "The Verdict and Scorecard", whose example shows both. Folds (the
+  downloaded report has the same tabs and folds, owner 12 Dec): Company Overview at three lines with Read
   more; on a phone, long lists show five then "Show all 10"; Key Metrics has one heading per
   category (in its category colour) and on a phone only Valuation starts open. The first sign-in
   window is a bottom sheet on a phone with the rating's three parts, the five labels and the

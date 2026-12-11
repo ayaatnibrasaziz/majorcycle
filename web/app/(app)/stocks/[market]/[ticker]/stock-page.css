@@ -1,9 +1,9 @@
-/* The live Stock page's own styles (simplify plan, Stage 5): the tab strip, the
-   panels, the phone top bar's ⋯ sheet and pinned price. Imported by this route's page
-   only, so the landing and every other page do not download them — the shared
-   stylesheet is part of every page's weight budget (check:page-weight), and these
-   rules put the landing 1 KB over it. The folds and Key Metrics groups stay in
-   globals.css: the downloaded report renders those components too. */
+/* The Stock page's own styles (simplify plan, Stage 5): the tab strip, the panels, the
+   phone top bar's ⋯ sheet and pinned price. Imported by this route's page only, so the
+   landing and every other page do not download them — the shared stylesheet is part
+   of every page's weight budget (check:page-weight), and these rules put the landing
+   1 KB over it. The downloaded report compiles this file too (report-bundle/report.css),
+   because it has the same tabs. */
 
 /* ── The Stock page's tabs (simplify plan, Stage 5; components/stocks/StockTabs.tsx) ──
    One strip, pinned under the top bar, holding the four tabs and — from 768px — the
@@ -125,3 +125,11 @@
 }
 .stock-more-title { display: block; font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .stock-more-sub { display: block; font-size: 12px; color: var(--text-secondary); }
+
+/* Printed (the page or the downloaded report): every tab, one after another, and no
+   tab strip — paper cannot switch tabs, and a printout of one tab looks complete. */
+@media print {
+  .stock-tabs { display: none; }
+  .stock-tab-panel[data-active='false'] { position: static; height: auto; overflow: visible; visibility: visible; }
+  .stock-tab-panel + .stock-tab-panel { margin-top: 18px; }
+}

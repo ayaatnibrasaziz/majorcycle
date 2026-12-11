@@ -251,13 +251,15 @@ async function buildJs() {
 function buildCss() {
   // Tailwind v4 CLI auto-detects sources from the project (it scans the tracked
   // component files), so the output carries every utility the report sections
-  // use, plus the globals (:root vars, .export-btn, .report-* classes).
+  // use, plus the globals (:root vars, .export-btn, .report-* classes) and the
+  // Stock page's tab styles, which report-bundle/report.css imports.
   execFileSync(
     process.execPath,
     [
       path.join(webRoot, 'node_modules', '@tailwindcss', 'cli', 'dist', 'index.mjs'),
       '-i',
-      'app/globals.css',
+      // The shared styles AND the Stock page's own (the report has its tabs).
+      'report-bundle/report.css',
       '-o',
       'public/report-bundle/report.css',
       '--minify',
