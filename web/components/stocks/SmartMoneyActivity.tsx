@@ -14,6 +14,7 @@ import {
   type SeriesMarker,
   type Time,
 } from 'lightweight-charts';
+import { onStockTabShown } from '@/lib/chartSync';
 import { edgeSafeTickFormatter } from '@/lib/chartTicks';
 
 import { CHART_RIGHT_AXIS_WIDTH, fmtCompact, fmtPrice } from '@/lib/format';
@@ -295,6 +296,7 @@ function SmartMoneyChart({ priceBars, txs, upgrades, range, visible, currency }:
   const chartRef     = useRef<IChartApi | null>(null);
   const areaRef      = useRef<ISeriesApi<'Area'> | null>(null);
   const panelRef     = useRef<HTMLDivElement>(null);
+  const applyRangeRef = useRef<(() => void) | null>(null);
 
   // Pinned, scrollable "everything on this day" panel — opened by a click/tap.
   const [dayPanel, setDayPanel] = useState<DayPanelState | null>(null);
@@ -454,8 +456,12 @@ function SmartMoneyChart({ priceBars, txs, upgrades, range, visible, currency }:
       setDayPanel({ date: key, price, insiders, analysts, x: rect.left + param.point.x, y: rect.top + param.point.y });
     });
 
+    // A width change keeps the chosen range (see PriceChart).
+    let lastW = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (chartRef.current) chartRef.current.applyOptions({ width: el.clientWidth, height: el.clientHeight || 220 });
+      if (!chartRef.current) return;
+      chartRef.current.applyOptions({ width: el.clientWidth, height: el.clientHeight || 220 });
+      if (el.clientWidth !== lastW) { lastW = el.clientWidth; applyRangeRef.current?.(); }
     });
     ro.observe(el);
 
@@ -476,7 +482,14 @@ function SmartMoneyChart({ priceBars, txs, upgrades, range, visible, currency }:
   }, [model, currency]);
 
   // ── React to preset-range changes without rebuilding ──
-  useEffect(() => { applyRange(range); }, [range, applyRange]);
+  // …and again when its Stock page tab opens: a closed tab can lose the range
+  // (lib/chartSync.ts, onStockTabShown).
+  useEffect(() => {
+    const apply = () => applyRange(range);
+    applyRangeRef.current = apply;
+    apply();
+    return onStockTabShown(apply);
+  }, [range, applyRange]);
 
   // ── React to series-visibility toggles without rebuilding ──
   useEffect(() => {

@@ -40,6 +40,8 @@ const COVERED = [
   'components/run/RunAnalysis.tsx',
   'components/results/ResultsToolbar.tsx',
   'components/results/Results.tsx',
+  // The Stock page's phone ⋯ sheet (simplify plan, Stage 5).
+  'components/stocks/StockTabs.tsx',
 ];
 
 /** A real account in a given billing state, deleted afterwards whatever happens. */
@@ -180,12 +182,20 @@ test.describe('every dialog shows focus at 375px', () => {
     );
   });
 
-  test('the methodology modal, on Stock Detail', async ({ page, browserName }) => {
+  test('the ⋯ sheet and the methodology modal, on Stock Detail', async ({ page, browserName }) => {
     test.setTimeout(240_000);
     await signIn(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/stocks/us/AAPL');
-    await page.getByRole('button', { name: /^methodology$/i }).click({ timeout: 60_000 });
+    // On a phone Methodology lives behind ⋯ in the top bar (simplify plan, Stage 5), so
+    // the ⋯ sheet is walked first and the methodology modal is opened from it.
+    await page.locator('[data-stock-more]').click({ timeout: 60_000 });
+    await expect(page.locator('[data-stock-more-sheet]')).toBeVisible({ timeout: 20_000 });
+    await walkDialog(page, browserName, 'the Stock page ⋯ sheet');
+    await page.locator('[data-stock-more-sheet]').getByRole('button', { name: /^methodology/i }).click();
+    // The sheet closes as the modal opens; walk only once it has gone, or the walk
+    // could measure the sheet on its way out.
+    await expect(page.locator('[data-stock-more-sheet]')).toHaveCount(0, { timeout: 10_000 });
     await walkDialog(page, browserName, 'the methodology modal');
   });
 

@@ -1009,6 +1009,10 @@ tab is the brand blue with a white dot, as the sub-nav's pill was.
 - **A closed panel is not `display: none`.** It stays in the page at its real width, zero tall,
   `visibility: hidden` and `inert`: a chart measured inside `display: none` is 0 wide, which
   made the price chart fit its 1Y range to nothing and show 45 years when its tab opened.
+- **A date chart re-applies its range when its tab opens and when its width changes**
+  (`onStockTabShown` in `lib/chartSync.ts`). A resize while the Cycle tab was shut left AE.V's
+  1Y price chart on 2021–2022, and a wider window showed years more while 1Y stayed pressed.
+  Guarded by `e2e/stock-tabs.spec.ts`, which reads the chart's `data-visible-from`.
 - **Beside the tabs from 768px:** Methodology and Download Report (on a tablet, "Report" and a
   Methodology icon). **On a phone** both live behind ⋯ in the top bar, and once the price has
   scrolled away the bar carries the ticker, price and day's change (`#header-stock-slot`,

@@ -53,8 +53,6 @@ export function UpgradeExample({ kind }: { kind: ExampleKind }) {
       </p>
       {kind === 'overall' && <OverallExample />}
       {kind === 'health' && <HealthExample />}
-      {kind === 'verdict' && <VerdictExample />}
-      {kind === 'scorecard' && <ScorecardExample />}
       {kind === 'verdict-scorecard' && <VerdictScorecardExample />}
       {kind === 'report' && <ReportExample />}
       {kind === 'run' && <RunExample />}
@@ -233,91 +231,6 @@ function VerdictExample() {
           </div>
         ))}
       </dl>
-    </div>
-  );
-}
-
-/**
- * A small radar of the five pillars, WITH its labels (owner, 2026-12-04: an unlabelled
- * shape "doesn't mean anything").
- *
- * ⚠️ Drawn at a FIXED size, never scaled to the width. The labels are HTML beside an
- * SVG (CLAUDE.md: a chart label is never `<text>` inside a scaled `<svg>`, where it
- * would shrink with the chart), and a fixed box means the words keep their size and
- * their place at every width. The box is 228px wide; the narrowest place it is ever
- * drawn is the example on a 320px phone, which leaves it about 230px since the window
- * gained its phone margin (2026-12-04) — measured, and
- * asserted by e2e/upgrade-example.spec.ts, which also checks no label leaves the
- * example or touches another.
- */
-const RADAR = { w: 228, h: 134, cx: 108, cy: 76, r: 42 } as const;
-
-function PillarRadar() {
-  const n = EXAMPLE_STOCK.pillars.length;
-  const at = (i: number, r: number) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-    return { x: RADAR.cx + Math.cos(a) * r, y: RADAR.cy + Math.sin(a) * r };
-  };
-  const pts = (r: (i: number) => number) =>
-    EXAMPLE_STOCK.pillars.map((_, i) => {
-      const p = at(i, r(i));
-      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-    }).join(' ');
-  return (
-    <div
-      data-testid="example-radar"
-      className="relative mx-auto my-1.5"
-      style={{ width: RADAR.w, height: RADAR.h }}
-    >
-      <svg width={RADAR.w} height={RADAR.h} className="absolute inset-0" aria-hidden="true">
-        <g fill="none" stroke="var(--border)">
-          <polygon points={pts(() => RADAR.r)} />
-          <polygon points={pts(() => RADAR.r * 0.6)} />
-        </g>
-        <polygon
-          data-radar-shape
-          points={pts((i) => (Math.max(EXAMPLE_STOCK.pillars[i]!.score, 4) / 100) * RADAR.r)}
-          fill="var(--brand-light)"
-          stroke="var(--brand-mid)"
-          strokeWidth={2}
-        />
-      </svg>
-      {EXAMPLE_STOCK.pillars.map((p, i) => {
-        const v = at(i, RADAR.r);
-        // Each label sits just OUTSIDE its corner, aligned away from the chart.
-        const dx = v.x - RADAR.cx;
-        const dy = v.y - RADAR.cy;
-        let style: React.CSSProperties;
-        if (dy < -RADAR.r * 0.9) {
-          style = { left: v.x, top: v.y - 6, transform: 'translate(-50%, -100%)' };
-        } else if (dy > RADAR.r * 0.5) {
-          style = { left: v.x + Math.sign(dx) * 10, top: v.y + 5, transform: 'translateX(-50%)' };
-        } else if (dx > 0) {
-          style = { left: v.x + 7, top: v.y, transform: 'translateY(-50%)' };
-        } else {
-          style = { left: v.x - 7, top: v.y, transform: 'translate(-100%, -50%)' };
-        }
-        return (
-          <span
-            key={p.label}
-            data-radar-label
-            className="absolute whitespace-nowrap text-[10.5px] font-semibold leading-none text-[var(--text-secondary)]"
-            style={style}
-          >
-            {p.label}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-function ScorecardExample() {
-  return (
-    <div>
-      <CompanyLine />
-      <PillarRadar />
-      <PillarBars />
     </div>
   );
 }

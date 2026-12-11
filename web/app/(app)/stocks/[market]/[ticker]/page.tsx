@@ -30,6 +30,7 @@ import { ThesisInsights } from '@/components/stocks/ThesisInsights';
 import { SnowflakeRadar } from '@/components/stocks/SnowflakeRadar';
 import { BadgeRow, StockHeader } from '@/components/stocks/StockHeader';
 import { TechnicalLevels } from '@/components/stocks/TechnicalLevels';
+import './stock-page.css';
 import { StockTabs } from '@/components/stocks/StockTabs';
 import { fmtPrice } from '@/lib/format';
 import { ValuationHistory } from '@/components/stocks/ValuationHistory';

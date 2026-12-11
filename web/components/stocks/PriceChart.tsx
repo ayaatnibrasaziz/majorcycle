@@ -19,6 +19,7 @@ import {
   createSyncSource,
   emitCrosshairSync,
   emitTimeRangeSync,
+  onStockTabShown,
   subscribeCrosshairSync,
   subscribeTimeRangeSync,
   timeToMs,
@@ -71,6 +72,7 @@ export function PriceChart({ priceBars, ticker, figures }: Props) {
   if (syncSourceRef.current === null) syncSourceRef.current = createSyncSource();
 
   const [range,   setRange]   = useState<Range>('1y');
+  const applyRangeRef = useRef<(() => void) | null>(null);
   const [show50,  setShow50]  = useState(true);
   const [show200, setShow200] = useState(true);
 
@@ -168,8 +170,14 @@ export function PriceChart({ priceBars, ticker, figures }: Props) {
       chart.timeScale().fitContent();
     }
 
+    // A width change keeps the chosen range (1Y stays one year): the chart on its own
+    // keeps its bar spacing, so a wider window showed years more while 1Y stayed lit.
+    let lastW = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (chartRef.current) chartRef.current.applyOptions({ width: el.clientWidth });
+      if (!chartRef.current || el.clientWidth === lastW) return;
+      lastW = el.clientWidth;
+      chartRef.current.applyOptions({ width: el.clientWidth });
+      applyRangeRef.current?.();
     });
     ro.observe(el);
 
@@ -202,6 +210,9 @@ export function PriceChart({ priceBars, ticker, figures }: Props) {
 
     // ── Visible date-range sync (the Price chart is the initial authority) ──
     chart.timeScale().subscribeVisibleTimeRangeChange((range) => {
+      // The first date in view, on the element, for e2e/stock-tabs.spec.ts: the chart
+      // paints to a canvas, so this is the one place a test can read the range from.
+      if (range) el.dataset.visibleFrom = String(range.from);
       if (applyingRemoteRangeRef.current || !range) return;
       emitTimeRangeSync({ from: range.from, to: range.to }, sourceId);
     });
@@ -243,16 +254,22 @@ export function PriceChart({ priceBars, ticker, figures }: Props) {
     };
   }, [priceBars]); // range / show* changes handled by dedicated effects below
 
-  // ── Pan to selected range without rebuilding ──
+  // ── Pan to selected range without rebuilding — and again whenever its Stock page
+  //    tab opens, because a closed tab can lose it (lib/chartSync.ts, onStockTabShown) ──
   useEffect(() => {
-    if (!chartRef.current || priceBars.length === 0) return;
-    const lastBar = priceBars[priceBars.length - 1]!;
-    const fromStr = rangeStartDate(range);
-    if (fromStr) {
-      chartRef.current.timeScale().setVisibleRange({ from: fromStr as Time, to: lastBar.date as Time });
-    } else {
-      chartRef.current.timeScale().fitContent();
-    }
+    const apply = () => {
+      if (!chartRef.current || priceBars.length === 0) return;
+      const lastBar = priceBars[priceBars.length - 1]!;
+      const fromStr = rangeStartDate(range);
+      if (fromStr) {
+        chartRef.current.timeScale().setVisibleRange({ from: fromStr as Time, to: lastBar.date as Time });
+      } else {
+        chartRef.current.timeScale().fitContent();
+      }
+    };
+    applyRangeRef.current = apply;
+    apply();
+    return onStockTabShown(apply);
   }, [range, priceBars]);
 
   // ── Toggle MA visibility without rebuilding ──
@@ -333,7 +350,7 @@ export function PriceChart({ priceBars, ticker, figures }: Props) {
       </div>
       <div className="card-body card-body--chart">
         <div className="chart-canvas-wrap chart-h-lg">
-          <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+          <div ref={containerRef} data-price-chart style={{ width: '100%', height: '100%' }} />
         </div>
         {figures}
       </div>

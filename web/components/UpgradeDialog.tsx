@@ -58,16 +58,6 @@ const FEATURES: Record<string, { title: string; what: string }> = {
     what:
       'A 0–100 read on how strong the underlying business is — profitability, balance-sheet safety, growth, cash generation and shareholder returns, scored together. 80+ is very healthy; below 60 signals elevated risk.',
   },
-  'The Verdict': {
-    title: 'The Verdict',
-    what:
-      'The whole picture in one card: where this stock sits in its Major Cycle right now, its rating and valuation zone, the reasoning behind them, and the price levels that would change the conclusion.',
-  },
-  Scorecard: {
-    title: 'Scorecard',
-    what:
-      'The five pillars behind the Health Score broken out individually — profitability, balance sheet, growth, cash flow and shareholder returns — so you can see which part of the business is carrying the score and which is dragging it.',
-  },
   // The Stock page's one lock (simplify plan, Stage 5): the two sections above, together.
   'The Verdict and Scorecard': {
     title: 'The Verdict and Scorecard',

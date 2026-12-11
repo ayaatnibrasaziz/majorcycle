@@ -1,5 +1,6 @@
 'use client';
 
+import { emitStockTabShown } from '@/lib/chartSync';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, Download, Loader2, Lock, MoreHorizontal, ShieldCheck } from 'lucide-react';
@@ -110,6 +111,13 @@ export function StockTabs({
   // Which tabs this visit has opened, for the section-reached analytics: one event
   // per tab per page view, sent when the tab is OPENED (FunnelTracker still counts the
   // Scorecard by scrolling, inside Thesis).
+  // Tell the charts in the tab that has just opened to re-apply their range
+  // (lib/chartSync.ts says why). After a frame, so the panel is laid out first.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => emitStockTabShown());
+    return () => cancelAnimationFrame(id);
+  }, [active]);
+
   const sent = useRef(new Set<string>());
   useEffect(() => {
     if (sent.current.has(active)) return;

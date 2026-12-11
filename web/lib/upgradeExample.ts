@@ -86,9 +86,8 @@ export const EXAMPLE_REPORT_IMAGE = { src: '/examples/report-googl-2026-12-02.we
 export const EXAMPLE_FOR = {
   'Overall Rating': 'overall',
   'Health Score': 'health',
-  'The Verdict': 'verdict',
-  Scorecard: 'scorecard',
-  // The Stock page's single lock (simplify plan, Stage 5).
+  // The Stock page's single lock (simplify plan, Stage 5) — it replaced a lock each for
+  // the Verdict and the Scorecard, whose examples it now shows together.
   'The Verdict and Scorecard': 'verdict-scorecard',
   'The downloadable report': 'report',
   'Run Analysis': 'run',
