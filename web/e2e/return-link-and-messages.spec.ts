@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { isShareableAddress } from '@/lib/analytics';
 
 import { HAVE_E2E_CREDENTIALS, signIn } from './lib/session';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 /**
  * Four small fixes from the beta review (owner-approved, 2026-10-03), each driven on
@@ -47,10 +48,11 @@ test.describe('signing in comes back to the WHOLE link', () => {
     await signIn(page);
     await page.goto(`/login?next=${encodeURIComponent('/stocks/us/AAPL?preset=long')}`);
     await expect(page).toHaveURL(/\/stocks\/us\/AAPL\?preset=long$/);
-    // CONTROL: a hostile destination is refused, exactly as before — Browse.
+    // CONTROL: a hostile destination is refused, exactly as before — the post-auth
+    // home (the Screener since the simplify plan's Stage 1).
     for (const bad of ['//evil.com/x', '/\t/evil.com', 'https://evil.com']) {
       await page.goto(`/login?next=${encodeURIComponent(bad)}`);
-      await expect(page, bad).toHaveURL(/\/stocks$/);
+      await expect(page, bad).toHaveURL(new RegExp(`${POST_AUTH_HOME}$`));
     }
   });
 });

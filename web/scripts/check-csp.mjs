@@ -168,7 +168,7 @@ if (process.env.E2E_EMAIL && process.env.E2E_PASSWORD) {
   await appPage.fill('input#email', process.env.E2E_EMAIL);
   await appPage.fill('input#password', process.env.E2E_PASSWORD);
   await appPage.getByRole('button', { name: /^sign in$/i }).click();
-  await appPage.waitForURL(/\/stocks/, { timeout: 30_000 });
+  await appPage.waitForURL(/\/run(?:[/?#]|$)/, { timeout: 30_000 }); // POST_AUTH_HOME (lib/url.ts) — sign-in lands on the Screener
 } else {
   // Not a warning to skim past: half this sample is gated, and a run that
   // silently drops it reports a clean site it never looked at.

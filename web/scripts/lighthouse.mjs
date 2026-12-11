@@ -114,7 +114,7 @@ async function signedInCookieHeader(browser) {
     await page.fill('input#email', email);
     await page.fill('input#password', password);
     await page.getByRole('button', { name: /^sign in$/i }).click();
-    await page.waitForURL(/\/stocks/, { timeout: 30_000 });
+    await page.waitForURL(/\/run(?:[/?#]|$)/, { timeout: 30_000 }); // POST_AUTH_HOME (lib/url.ts) — sign-in lands on the Screener
     const cookies = await ctx.cookies();
     await ctx.close();
     return cookies.map((c) => `${c.name}=${c.value}`).join('; ');

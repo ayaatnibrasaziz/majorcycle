@@ -1,6 +1,6 @@
 /**
  * A signed-in reader who clicks "How it works" (or Home, or the logo) on a public page
- * goes straight to Browse — the landing page is never drawn on the way (owner,
+ * goes straight to the Screener — the landing page is never drawn on the way (owner,
  * 2026-12-06). Before the fix the click was a client-side move, the early redirect
  * script on `/` never ran, and the landing showed for a few seconds before React sent
  * the reader on (components/SignedInHomeLinks.tsx).
@@ -11,6 +11,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { HAVE_E2E_CREDENTIALS, SIGN_IN_BUDGET_MS, signIn } from './lib/session';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 const LANDING_HEADLINE = 'Which ones are worth your time?';
 
@@ -33,7 +34,7 @@ test.describe('home links for a signed-in reader', () => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'needs the E2E account');
 
   for (const name of ['How it works', 'Home']) {
-    test(`"${name}" on /articles goes to Browse without drawing the landing`, async ({ page }) => {
+    test(`"${name}" on /articles goes to the Screener without drawing the landing`, async ({ page }) => {
       await signIn(page);
       await watchForLanding(page);
       await page.goto('/articles');
@@ -45,7 +46,8 @@ test.describe('home links for a signed-in reader', () => {
           ? page.getByRole('contentinfo').getByRole('link', { name: 'Home', exact: true })
           : page.getByRole('banner').getByRole('link', { name, exact: true }).first();
       await link.click();
-      await page.waitForURL(/\/stocks(?:[/?#]|$)/, { timeout: SIGN_IN_BUDGET_MS });
+      // The post-auth home (lib/url.ts) — the Screener since the simplify plan's Stage 1.
+      await page.waitForURL(new RegExp(`${POST_AUTH_HOME}(?:[/?#]|$)`), { timeout: SIGN_IN_BUDGET_MS });
       expect(await sawLanding(page), 'the landing must never be drawn').toBe(false);
     });
   }

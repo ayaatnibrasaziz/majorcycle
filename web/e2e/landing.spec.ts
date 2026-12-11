@@ -234,6 +234,10 @@ test.describe('the landing film', () => {
   });
 
   test('the controls and the lines stay inside the film at every width', async ({ page }) => {
+    /* Seven full loads of the landing, each to `networkidle` with a video on it: 8-38s
+       on CI usually, and over the 60s default on a cold shard (main, 2026-12-09 and
+       -07; this branch, 2026-12-11, both tries). A longer WAIT, not a weaker check. */
+    test.setTimeout(180_000);
     for (const width of [320, 375, 600, 768, 1024, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/', { waitUntil: 'networkidle' });
