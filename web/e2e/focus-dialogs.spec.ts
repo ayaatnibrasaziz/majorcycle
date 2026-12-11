@@ -32,6 +32,7 @@ const COVERED = [
   'components/UpgradeDialog.tsx',
   'components/SupportDialog.tsx',
   'components/account/StartTrialModal.tsx',
+  'components/account/DeleteAccountCard.tsx',
   'components/stocks/MethodologyModal.tsx',
   'components/OnboardingModal.tsx',
   // The phone pop-ups (`DialogSheetContent`, simplify plan): Customise, Results' Sort &
@@ -89,9 +90,19 @@ test.describe('every dialog shows focus at 375px', () => {
     await signIn(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/account');
-    await expect(page.locator('input#displayName')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-plan-card]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: /start free trial|^subscribe$/i }).click();
     await walkDialog(page, browserName, 'the trial modal');
+  });
+
+  /** Opening it never submits anything: the walk only presses Tab. */
+  test('the delete-account pop-up, on /account', async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    await signIn(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/account');
+    await page.getByRole('button', { name: /^delete account$/i }).click({ timeout: 60_000 });
+    await walkDialog(page, browserName, 'the delete-account pop-up');
   });
 
   /**
@@ -109,7 +120,7 @@ test.describe('every dialog shows focus at 375px', () => {
       await signInAs(page, email, password);
       await page.goto('/account');
       // The card's button — the hold banner at the top carries one too.
-      await page.locator('.sub-plan').getByRole('button', { name: /contact support/i }).click({ timeout: 60_000 });
+      await page.locator('[data-plan-card]').getByRole('button', { name: /contact support/i }).click({ timeout: 60_000 });
       await walkDialog(page, browserName, 'the support dialog');
     });
   });

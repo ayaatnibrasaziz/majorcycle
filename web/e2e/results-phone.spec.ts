@@ -275,7 +275,7 @@ test.describe('the Results page on a phone', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     // Sign out lives on the Account page (simplify plan, Stage 1).
     await page.goto('/account');
-    await page.getByRole('button', { name: /^sign out$/i }).click();
+    await page.getByRole('button', { name: /^sign out/i }).click();
     await page.waitForURL('**/login');
     const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mc:analysis')));
     expect(left).toEqual([]);

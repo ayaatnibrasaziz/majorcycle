@@ -89,6 +89,17 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   (`check:entitlement-gates` asserts the redirect). Kept from the code: the Market filter for a
   mixed run, the stack picker on the map, the skipped-tickers list with Request, the interrupted-run
   notice, the "scroll sideways" hint when the table is wider than its box.
+  **Stage 4 (Account and pop-ups) built on the same branch (11 Dec):** the Account page is
+  the plan card ("Your plan"), one list (Profile, Password, Refer a friend, Contact support,
+  Sign out) whose first three rows open in place from 768px and as a sub-screen with a back
+  bar on a phone (Back closes it), and a small red Delete link with a tick-to-confirm pop-up.
+  Every pop-up is a bottom sheet on a phone, centred above, with a ✕ and one main button: the
+  lock pop-up lost its feature list and its "Not now" (the trial is a small line under "Run a
+  free screen"); the trial pop-up keeps its content. Kept from the code: every lock reason,
+  "Signed in as …" under Sign out, the subscription sentence in the delete pop-up, the
+  checkout notices (never "Payment received" over a trial). Decided: the free plan shows no
+  pill (it repeated "Free plan"), and the free-screen count stays in the header chip / rail
+  rather than being added to the card a second time.
 - **Owner rule for the build (11 Dec):** every drawing is a reference only. Where the code shows
   something the drawings missed (a state, a figure, an edge case), keep it and decide sensibly;
   never drop behaviour because a drawing left it out. The first-login acknowledgement window is

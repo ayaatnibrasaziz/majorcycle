@@ -6,6 +6,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { RUN_SNAPSHOT, RUN_SNAPSHOT_ROWS, SNAPSHOT_KEY } from './fixtures/runSnapshot';
 import { TAGS, RULE_OPTIONS, rulesThatDidNotRun } from './lib/axeRules';
+import { waitForHashRow } from './lib/contrastProbe';
 import { modeFor, ringFailures, walkFocus } from './lib/focusRing';
 import { signIn, signInAs } from './lib/session';
 import { openCustomise, runButton } from './lib/screener';
@@ -59,7 +60,18 @@ const PASSWORD = process.env.E2E_PASSWORD;
  * themselves are scanned on a throwaway PAID account in "the PAID product is
  * accessible" below, at three widths, with the filters and the map open.
  */
-const APP_PATHS = ['/stocks', '/stocks/us/AAPL', '/run', '/request', '/account'];
+// `/account#…`: the Account rows open from the address (simplify plan, Stage 4), and a
+// closed row hides its form from the scan, so each one is scanned OPEN.
+const APP_PATHS = [
+  '/stocks',
+  '/stocks/us/AAPL',
+  '/run',
+  '/request',
+  '/account',
+  '/account#profile',
+  '/account#password',
+  '/account#refer',
+];
 
 /**
  * How many DOM elements a page must carry before it counts as rendered.
@@ -101,7 +113,8 @@ async function scan(page: Page, path: string) {
 
   // Prove we are on the page we think we are: a signed-in route that started
   // bouncing to /login would otherwise scan clean and mean nothing.
-  expect(new URL(page.url()).pathname, `${path} did not stay put`).toBe(path);
+  expect(new URL(page.url()).pathname, `${path} did not stay put`).toBe(new URL(path, 'http://x').pathname);
+  await waitForHashRow(page, path);
 
   /* The app shell's own proof-of-stylesheet, matching app-contrast's sentinel:
      <main> is offset clear of the fixed header, which is 0 on an unstyled page.

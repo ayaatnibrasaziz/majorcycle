@@ -372,11 +372,11 @@ test.describe('authenticated flows', () => {
     // The visible page title lives in the app Header (topbar); the page's own h1
     // is sr-only for the document outline, so assert it's attached, not visible.
     await expect(page.getByRole('heading', { name: /^account$/i })).toBeAttached();
-    await expect(page.getByRole('heading', { name: /^profile$/i })).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: /^subscription$/i })
-    ).toBeVisible();
-    await expect(page.getByRole('heading', { name: /^password$/i })).toBeVisible();
+    // The plan card and the one list (simplify plan, Stage 4): Profile and Password
+    // are rows that open in place.
+    await expect(page.getByRole('heading', { name: /^your plan$/i })).toBeVisible();
+    await expect(page.locator('#profile > summary')).toBeVisible();
+    await expect(page.locator('#password > summary')).toBeVisible();
 
     // Pages whose content is only TRUE for a signed-out reader must bounce a
     // signed-in one (proxy.ts, SIGNED_OUT_ONLY_PATHS). /deletion-requested is the
@@ -412,7 +412,8 @@ test.describe('authenticated flows', () => {
     // Activate by keyboard: the control is still a native form POST, so this works
     // pre-hydration and mirrors a keyboard user.
     await page.goto('/account');
-    const signOut = page.getByRole('button', { name: /^sign out$/i });
+    // Its name carries the address it signs out of ("Sign out · Signed in as …").
+    const signOut = page.getByRole('button', { name: /^sign out/i });
     await signOut.press('Enter');
     await expect(page).toHaveURL(/\/login/);
 

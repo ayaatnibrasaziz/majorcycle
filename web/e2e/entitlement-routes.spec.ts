@@ -496,7 +496,9 @@ test.describe('entitlement enforcement across subscription states', () => {
     // Clicking a lock explains itself WITHOUT leaving the page — the regression this
     // guards is a lock silently turning back into a navigation.
     await ratingLock.click();
-    await expect(page.getByRole('dialog')).toContainText(/A subscription also includes/i);
+    // The window is named after what was clicked (simplify plan, Stage 4: one sentence,
+    // the example and one button — the feature list moved to the trial window).
+    await expect(page.getByRole('dialog', { name: /overall rating/i })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(new URL(DETAIL, page.url()).pathname);
     await page.keyboard.press('Escape');
 
@@ -611,7 +613,7 @@ test.describe('entitlement enforcement across subscription states', () => {
       expect(after?.stripe_subscription_id).toBeNull();
 
       // And the page still renders — a bad id is ignored, never an error page.
-      await expect(page.getByRole('heading', { name: /subscription/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /your plan/i })).toBeVisible();
     });
   }
 
@@ -641,7 +643,7 @@ test.describe('entitlement enforcement across subscription states', () => {
     );
     // The card's support button. The hold banner is left off /account (visual audit,
     // 2026-10-07): the card says the same thing with the same button.
-    await expect(page.locator('.sub-plan').getByRole('button', { name: /contact support/i })).toBeVisible();
+    await expect(page.locator('[data-plan-card]').getByRole('button', { name: /contact support/i })).toBeVisible();
     await expect(page.locator('.payment-banner')).toHaveCount(0);
   });
 

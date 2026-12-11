@@ -3176,34 +3176,111 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   .payment-banner-btn { height: 36px; }
 }
 
-/* Account → Subscription: the plan box (owner-approved design, 2026-10-03). Three
-   fixed parts — name + pill, a label/value list, a footer with one sentence and one
-   button — so nothing moves when the wording changes length. */
-.sub-plan {
-  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
-  background: var(--bg-surface);
-}
+/* Account → Your plan (owner-approved designs 2026-10-03, re-laid out in the simplify
+   plan, Stage 4). Three fixed parts inside the card — name + pill, a label/value list, a
+   footer with one sentence and one button — so nothing moves when the wording changes
+   length. The button takes the footer's full width at every size, as approved. */
 .sub-plan-top {
   display: flex; align-items: center; gap: 10px; padding: 14px 16px;
   border-bottom: 1px solid var(--border);
 }
 .sub-plan-name { font-size: 15px; font-weight: 700; color: var(--text-primary); }
 .sub-plan-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-.sub-plan-rows { margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.sub-plan-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 16px; align-items: baseline; }
+.sub-plan-rows {
+  margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sub-plan-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .sub-plan-row dt { font-size: 12px; color: var(--text-muted); }
-.sub-plan-row dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.sub-plan-row dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: right; }
 .sub-plan-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 12px 16px; border-top: 1px solid var(--border); background: var(--bg-stripe);
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 16px 14px; background: var(--bg-stripe);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 .sub-plan-foot > p { margin: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.55; }
-.sub-plan-foot > :last-child { flex-shrink: 0; }
-@media (max-width: 639.98px) {
-  .sub-plan-row { grid-template-columns: 110px minmax(0, 1fr); }
-  .sub-plan-foot { flex-direction: column; align-items: stretch; }
-  .sub-plan-foot > :last-child, .sub-plan-foot > :last-child button { width: 100%; }
+.sub-plan-foot > :last-child, .sub-plan-foot > :last-child button { width: 100%; }
+.sub-plan-notice { padding: 12px 16px 0; }
+
+/* Account → the one list (simplify plan, Stage 4): Profile, Password, Refer a friend,
+   Contact support, Sign out. The first three are native <details>, so they open with no
+   JavaScript and only one is open at a time (`name`). From 768px a row opens in place;
+   on a phone the open row becomes the whole screen, with its own row turned into a
+   back bar — an app's sub-screen, with no new route. */
+.acct-list { list-style: none; margin: 0; padding: 0; }
+.acct-list > li + li { border-top: 1px solid var(--border); }
+/* A link to /account#password scrolls the row into view: clear of the sticky top bar. */
+.acct-item { scroll-margin-top: 80px; }
+.acct-row {
+  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; border: 0; background: none; cursor: pointer; list-style: none;
+  font: inherit; font-size: 13px; color: var(--text-primary); text-align: left;
+  border-radius: var(--radius);
 }
+.acct-row::-webkit-details-marker { display: none; }
+.acct-row:hover { background: var(--bg-hover); }
+.acct-row:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: -2px; }
+.acct-row-icon { display: flex; color: var(--text-muted); flex-shrink: 0; }
+.acct-row-text { flex: 1; min-width: 0; }
+.acct-row-title { display: block; font-weight: 600; }
+.acct-row-sub {
+  display: block; margin-top: 1px; font-size: 11px; color: var(--text-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.acct-row-chev { display: flex; color: var(--text-muted); flex-shrink: 0; transition: transform .15s; }
+.acct-item[open] > .acct-row .acct-row-chev { transform: rotate(90deg); }
+.acct-row-back { display: none; }
+.acct-panel { padding: 8px 16px 18px; }
+.acct-panel-lead { margin: 0 0 14px; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+.acct-delete {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px;
+  border: 0; background: none; cursor: pointer; border-radius: var(--radius-sm);
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--status-danger-ink);
+}
+.acct-delete:hover { text-decoration: underline; text-underline-offset: 2px; }
+.acct-delete:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: 2px; }
+
+@media (max-width: 767.98px) {
+  /* A row opened on a phone is the screen: everything else on the page steps aside. */
+  .acct-page:has(.acct-item[open]) > :not(.acct-settings) { display: none; }
+  .acct-settings:has(.acct-item[open]) { border: 0; box-shadow: none; background: none; }
+  .acct-list:has(.acct-item[open]) > li:not(:has(> .acct-item[open])) { display: none; }
+  .acct-list:has(.acct-item[open]) > li { border-top: 0; }
+  .acct-item[open] > .acct-row {
+    min-height: 44px; padding: 0 4px; margin-bottom: 6px; border-radius: var(--radius-sm);
+  }
+  .acct-item[open] > .acct-row:hover { background: none; }
+  .acct-item[open] > .acct-row .acct-row-icon,
+  .acct-item[open] > .acct-row .acct-row-chev,
+  .acct-item[open] > .acct-row .acct-row-sub { display: none; }
+  .acct-item[open] > .acct-row .acct-row-back { display: flex; color: var(--brand-mid); }
+  .acct-item[open] > .acct-row .acct-row-title { font-size: 15px; font-weight: 700; }
+  .acct-item[open] > .acct-panel {
+    padding: 16px; background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  }
+}
+
+/* From 768px a form opens inside the list, under the plan card's own button, so its
+   button steps down to the outline style: one main button per screen. On a phone the
+   form IS the screen, and keeps the primary one. Unlayered on purpose — it must beat
+   the variant's utilities (11bc). */
+@media (min-width: 768px) {
+  .acct-form-btn {
+    background-image: none; background-color: var(--bg-surface); color: var(--brand-mid);
+    border: 1px solid var(--brand-mid); box-shadow: none;
+  }
+  .acct-form-btn:hover { background-color: var(--bg-hover); transform: none; box-shadow: none; }
+}
+
+/* A small link under a pop-up's one main button ("or start your free trial"). */
+.upgrade-alt-link {
+  align-self: center; min-height: 36px; padding: 0 8px; border: 0; background: none;
+  cursor: pointer; border-radius: var(--radius-sm);
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--brand-mid);
+}
+.upgrade-alt-link:hover { color: var(--brand-deep); text-decoration: underline; text-underline-offset: 2px; }
+.upgrade-alt-link:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: 2px; }
 
 /* Empty states */
 .results-empty {

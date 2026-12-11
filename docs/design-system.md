@@ -1205,9 +1205,51 @@ rather than a status value: a disputed account keeps whatever Stripe status it h
 paid surface. Entitlement had ranked the block above the status from the start; the badge,
 the account card and the purchase path were the three places that hadn't caught up.
 
+### `/account` — the page (simplify plan, Stage 4, 2026-12)
+
+Three things, top to bottom: the **Your plan** card, **one list**, and a small red
+**Delete account** link (`app/(app)/account/page.tsx`).
+
+- **The list** (`components/account/AccountSettings.tsx`): Profile (with "name · country"
+  under it), Password, Refer a friend, Contact support, Sign out ("Signed in as …" under it,
+  so a shared computer still says whose account is open). The first three are native
+  `<details name="account">`: they open with no JavaScript and one at a time. From 768px a
+  row opens in place and its form button steps down to the outline style (`.acct-form-btn`),
+  because the plan card's button is the page's main one. **On a phone the open row is the
+  screen**: everything else is hidden by CSS and the row itself becomes a back bar
+  (`globals.css`, "Account → the one list"). Opening a row puts `#profile` / `#password` /
+  `#refer` in the address as a new history entry, so Back closes it; a link to
+  `/account#password` opens that row.
+- **Contact support** opens the support pop-up for everyone (it used to exist only for a
+  disputed account). **Sign out** is still a native POST that clears stored screens.
+- **Delete account** opens a pop-up with the warning, the subscription sentence
+  (`deletionSubscriptionLine`), the tick box and a full-width *Schedule deletion* that stays
+  disabled until it is ticked. Closing it un-ticks the box.
+- **The free plan shows no pill**: "Free plan" beside a FREE pill said one thing twice. A
+  cancelled plan keeps its CANCELLED pill, because there the two say different things. The
+  free-screen count stays where Stage 1 put it (the phone header chip, the rail's Licence
+  status) rather than being repeated on the card.
+
+### Pop-ups (simplify plan, Stage 4)
+
+Every pop-up that sells or explains — lock, trial, support, delete — is a
+`DialogSheetContent` (a sheet from the bottom on a phone, centred from 768px) with a
+`DialogSheetHeader` (tinted band, icon, title, one sentence, the ✕) and, where it has fine
+print, a `DialogSheetFine` strip. **One main button; the ✕ closes** — there is no "Not now".
+
+- **Lock** (`UpgradeDialog`): the feature's own sentence, the reason note when there is one
+  (ended, card failed, setup not finished, paused), the free-screen offer, the worked
+  example, and ONE button. With free screens left that is *Run a free screen*, with the card
+  step as a small line under it ("or start your free trial" / "or subscribe" / "or
+  resubscribe"). **The "what a subscription includes" list left this window** — the trial
+  window it opens carries it (`PREMIUM_UNLOCKS`), and a reader going lock → trial used to
+  read it twice in two clicks.
+- **Trial** (`StartTrialModal`): unchanged content — the list, the peso card tip, "Not ready
+  to add a card?", "Prices in …" — with the server's error now ABOVE the button it is about.
+
 ### `/account` — Subscription card states (F3)
 
-`web/components/account/SubscriptionCard.tsx`. A pill (`flex-shrink-0 whitespace-nowrap`,
+`web/components/account/SubscriptionCard.tsx` (titled **Your plan** since Stage 4). A pill (`flex-shrink-0 whitespace-nowrap`,
 row `items-start` so a wrapped sentence beside it stays aligned on narrow screens), one
 sentence of detail, and exactly one action.
 
@@ -1254,7 +1296,7 @@ phone below it. Results lives under Screener and Request a Ticker under Stocks. 
 carries the page title only (the subtitles repeated it), the "Last run" pill from 768px, and
 on a phone the brand mark plus the free-screen chip; the rail's Licence status carries that
 count from 768px, so it shows once. No padlocked rows: a locked Screener still opens its page,
-which says why. **Sign out is on the Account page** (`SignOutCard`), a native POST that clears
+which says why. **Sign out is on the Account page** (a row in `AccountSettings` since Stage 4), a native POST that clears
 this browser's stored screens. **Post-login home is the Screener (`/run`)** — screening is the
 product. The single choke point is `POST_AUTH_HOME` in `web/lib/url.ts`; the auth email
 templates name it too, and are rebuilt and re-pasted into Supabase when it changes.

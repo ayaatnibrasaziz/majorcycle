@@ -205,6 +205,57 @@ export const DialogSheetContent = React.forwardRef<
 });
 DialogSheetContent.displayName = 'DialogSheetContent';
 
+/**
+ * The head of a pop-up that explains or sells (simplify plan, Stage 4): the tinted
+ * band, an icon beside a 16px title, one sentence under it, and room on the right for
+ * the ✕ that `DialogSheetContent` draws. The lock, trial, support and delete pop-ups
+ * all use it, so they cannot drift apart (11c).
+ */
+export function DialogSheetHeader({
+  icon,
+  title,
+  description,
+  className,
+}: {
+  icon?: React.ReactNode;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      data-sheet-header
+      className={cn(
+        'flex flex-shrink-0 flex-col gap-1 rounded-t-[var(--radius)] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB] py-4 pl-[18px] pr-14',
+        className
+      )}
+    >
+      <DialogTitle className="flex items-center gap-2 text-[16px]">
+        {icon}
+        {title}
+      </DialogTitle>
+      {description != null && (
+        <DialogDescription className="text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+          {description}
+        </DialogDescription>
+      )}
+    </div>
+  );
+}
+
+/** The grey fine-print strip at the foot of a pop-up (prices, "not financial advice"). */
+export function DialogSheetFine({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        'flex-shrink-0 border-t border-[var(--border)] bg-[var(--bg-stripe)] px-[18px] py-2.5 text-center text-[11px] leading-relaxed text-[var(--text-muted)]',
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div

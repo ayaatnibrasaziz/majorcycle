@@ -88,9 +88,12 @@ test.describe('the phone tab bar', () => {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const { lastBottom, barTop } = await page.evaluate(() => {
       const main = document.querySelector('main#main-content')!;
+      // `checkVisibility()`, not a box: a closed Account row (a native <details>,
+      // simplify plan Stage 4) still reports a size for the form inside it, which no
+      // reader can see — counting it put "the end of the page" 121px under the bar.
       const kids = Array.from(main.querySelectorAll('*')).filter((e) => {
         const r = e.getBoundingClientRect();
-        return r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+        return r.height > 0 && e.checkVisibility({ visibilityProperty: true });
       });
       const lastBottom = kids.reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), 0);
       const barTop = document.querySelector('[data-tab-bar]')!.getBoundingClientRect().top;

@@ -91,6 +91,10 @@ const APP_PAGES = [
   '/run',
   '/request',
   '/account',
+  // Each Account row OPEN (simplify plan, Stage 4): a closed row hides its form.
+  '/account#profile',
+  '/account#password',
+  '/account#refer',
 ];
 
 test.describe('the signed-in product is legible', () => {

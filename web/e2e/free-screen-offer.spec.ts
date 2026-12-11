@@ -176,17 +176,16 @@ test.describe('the lock window offers the free screen first', () => {
     await expect(offer).toContainText(`Pick “${ALL_BASKET.label}” and AAPL is in it.`);
 
     const free = dialog.getByRole('link', { name: 'Run a free screen' });
-    const trial = dialog.getByRole('button', { name: 'Start free trial' });
-    const notNow = dialog.getByRole('button', { name: 'Not now' });
+    // ONE main button (simplify plan, Stage 4): the free screen, with the trial as a
+    // small line under it. The ✕ closes the window, so there is no "Not now".
+    const trial = dialog.getByRole('button', { name: 'or start your free trial' });
     await expect(free).toHaveAttribute('href', '/run');
-    // On a phone the free screen takes the top row; "Not now" and the trial share the
-    // row beneath it, trial on the right. All in view unscrolled.
-    for (const el of [free, trial, notNow]) await expect(el).toBeInViewport();
+    for (const el of [free, trial]) await expect(el).toBeInViewport();
     const box = async (l: typeof free) => (await l.boundingBox())!;
-    const [f, t, n] = [await box(free), await box(trial), await box(notNow)];
-    expect(f.y + f.height).toBeLessThanOrEqual(t.y);
-    expect(Math.abs(t.y - n.y)).toBeLessThan(2);
-    expect(n.x).toBeLessThan(t.x);
+    const [f, t] = [await box(free), await box(trial)];
+    expect(f.y + f.height, 'the free screen sits above the trial line').toBeLessThanOrEqual(t.y);
+    expect(f.height, 'the free screen is the big button').toBeGreaterThan(t.height - 1);
+    await expect(dialog.getByRole('button', { name: /not now/i })).toHaveCount(0);
     // CLAUDE.md #4: the window shows a rating example, so its disclaimer stays in view.
     await expect(dialog.getByText('Information only — not financial advice.').first()).toBeInViewport();
 
@@ -209,7 +208,7 @@ test.describe('the lock window offers the free screen first', () => {
     await signIn(page);
     const dialog = await openOverallLock(page);
     await expect(dialog.getByTestId('free-screen-offer')).toContainText('You have 1 free screen.');
-    await dialog.getByRole('button', { name: 'Start free trial' }).click();
+    await dialog.getByRole('button', { name: 'or start your free trial' }).click();
     const trial = page.getByRole('dialog');
     await expect(trial).toContainText('Start your 7-day free trial');
     const note = trial.getByTestId('trial-free-screen-note');

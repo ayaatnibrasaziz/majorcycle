@@ -36,7 +36,7 @@ const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
 test.describe('the frozen example agrees with the product', () => {
   test('every locked window has an example, and nothing else does', () => {
     const dialog = read('components/UpgradeDialog.tsx');
-    const block = dialog.slice(dialog.indexOf('const FEATURES'), dialog.indexOf('const UNLOCKS'));
+    const block = dialog.slice(dialog.indexOf('const FEATURES'), dialog.indexOf('export function UpgradeDialog'));
     const keys = [...block.matchAll(/^ {2}(?:'([^']+)'|(\w+)): \{/gm)].map((m) => m[1] ?? m[2]);
     expect(keys.length, 'read the FEATURES keys').toBeGreaterThanOrEqual(6);
     expect([...keys].sort()).toEqual(Object.keys(EXAMPLE_FOR).sort());
@@ -168,7 +168,7 @@ test.describe('the example in each locked window', () => {
       if (kind === 'scorecard') await expectRadarLabelled(ex);
       // Never the stock being read: this is AAPL's page, the example is Alphabet's.
       if (kind !== 'report') await expect(ex).toContainText('GOOGL');
-      await dialog.getByRole('button', { name: /not now/i }).click();
+      await dialog.getByRole('button', { name: /^close$/i }).click();
       await expect(dialog).toBeHidden();
     }
     // Analytics records which example each window showed, and that a lock opened it.
@@ -211,7 +211,7 @@ test.describe('the example in each locked window', () => {
     for (const v of ['75', '59', '99']) await expect(ex.locator('dd', { hasText: new RegExp(`^${v}$`) })).toHaveCount(1);
     // CONTROL: no decimals reach the legend.
     await expect(ex.locator('dd', { hasText: '.' })).toHaveCount(0);
-    await dialog.getByRole('button', { name: /not now/i }).click();
+    await dialog.getByRole('button', { name: /^close$/i }).click();
 
     ({ dialog, ex } = await openLock(
       page,
@@ -236,7 +236,7 @@ test.describe('the example in each locked window', () => {
       const { dialog, ex } = await openLock(page, opener(), 'run');
       await expect(ex).toContainText('NVDA');
       await expect(ex.locator('.tier-badge')).toHaveCount(3);
-      await dialog.getByRole('button', { name: /not now/i }).click();
+      await dialog.getByRole('button', { name: /^close$/i }).click();
       await expect(dialog).toBeHidden();
     }
   });
@@ -279,7 +279,7 @@ test.describe('the example in each locked window', () => {
         // CLAUDE.md #4: the example shows ratings, so its disclaimer is in view unscrolled.
         await expect(ex.getByText('Information only — not financial advice.')).toBeInViewport();
         if (kind === 'scorecard') await expectRadarLabelled(ex);
-        await dialog.getByRole('button', { name: /not now/i }).click();
+        await dialog.getByRole('button', { name: /^close$/i }).click();
         await expect(dialog).toBeHidden();
       }
     });

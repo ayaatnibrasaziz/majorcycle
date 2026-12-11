@@ -64,7 +64,7 @@ async function as(page: Page, state: string): Promise<void> {
 }
 
 const card = (page: Page) =>
-  page.locator('section.card', { has: page.getByRole('heading', { name: 'Subscription' }) });
+  page.locator('[data-plan-card]');
 const text = async (page: Page) => (await card(page).innerText()).replace(/\s+/g, ' ');
 
 test.describe('billing as the customer sees it', () => {

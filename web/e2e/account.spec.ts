@@ -41,7 +41,9 @@ const PASSWORD = process.env.E2E_PASSWORD;
  * toPass re-navigates — never hang the full retry window on a locator not there yet.
  */
 async function gotoAccount(page: Page) {
-  await page.goto('/account');
+  // The Profile row opens from the address (simplify plan, Stage 4: one list whose rows
+  // open in place, components/account/AccountSettings.tsx).
+  await page.goto('/account#profile');
   await page.locator('#displayName').waitFor({ state: 'visible', timeout: 8000 });
 }
 
@@ -95,16 +97,32 @@ test.describe('account hub (F2)', () => {
     page,
   }) => {
     await page.goto('/account');
-    // The real page (not a fixture) — heading + all three cards present. The
-    // page h1 is sr-only (visible title is the app Header/topbar), so assert it
-    // is attached; the card headings below are visible.
+    // The real page (not a fixture): the plan card and the one list (simplify plan,
+    // Stage 4). The page h1 is the app Header's top bar.
     await expect(page.getByRole('heading', { name: /^account$/i })).toBeAttached();
-    await expect(page.getByRole('heading', { name: /^profile$/i })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /^subscription$/i })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /^password$/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^your plan$/i })).toBeVisible();
+    for (const row of ['profile', 'password', 'refer']) {
+      await expect(page.locator(`#${row} > summary`)).toBeVisible();
+    }
+    await expect(page.getByRole('button', { name: /^contact support$/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^sign out/i })).toBeVisible();
+    // A row's form is closed until it is opened, and opens in place.
+    await expect(page.locator('#email')).toBeHidden();
+    await page.locator('#profile > summary').click();
     // Email is read-only and shows the signed-in address.
     await expect(page.locator('#email')).toHaveValue(EMAIL!);
+    await expect(page.locator('#email')).toBeVisible();
     await expect(page.locator('#email')).toBeDisabled();
+    await expect(page, 'opening a row names it in the address, so Back closes it').toHaveURL(/#profile$/);
+    // One open at a time: opening Password closes Profile.
+    await page.locator('#password > summary').click();
+    await expect(page.locator('#email')).toBeHidden();
+    await expect(page.locator('#currentPassword')).toBeVisible();
+    await expect(page).toHaveURL(/#password$/);
+    // Back closes the row rather than leaving the page.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.locator('#currentPassword')).toBeHidden();
 
     await page.screenshot({ path: 'test-results/f2-account-desktop.png', fullPage: true });
     // Mobile screenshot for visual review. The account content stacks cleanly at
@@ -138,7 +156,7 @@ test.describe('account hub (F2)', () => {
   test('password form rejects a mismatch and a wrong current password (no change made)', async ({
     page,
   }) => {
-    await page.goto('/account');
+    await page.goto('/account#password');
     const current = page.locator('#currentPassword');
     const next = page.locator('#newPassword');
     const confirm = page.locator('#confirmPassword');
@@ -162,35 +180,38 @@ test.describe('account hub (F2)', () => {
     await expect(page.getByText(/current password is incorrect/i)).toBeVisible();
   });
 
-  test('delete-account card gates submission behind the acknowledgement checkbox', async ({
+  test('delete account gates submission behind the acknowledgement checkbox', async ({
     page,
   }) => {
     await page.goto('/account');
-    await page.getByRole('button', { name: /delete my account/i }).click();
+    // A small red link opens a pop-up (simplify plan, Stage 4).
+    await page.getByRole('button', { name: /^delete account$/i }).click();
+    const dialog = page.getByRole('dialog', { name: /delete account/i });
+    await expect(dialog).toBeVisible();
 
-    const schedule = page.getByRole('button', { name: /schedule deletion/i });
+    const schedule = dialog.getByRole('button', { name: /schedule deletion/i });
     await expect(schedule).toBeDisabled();
 
-    await page
-      .getByRole('checkbox', {
-        name: /i understand my account will be permanently deleted/i,
-      })
-      .check();
+    const box = dialog.getByRole('checkbox', {
+      name: /i understand my account will be permanently deleted/i,
+    });
+    await box.check();
     await expect(schedule).toBeEnabled();
 
     // Never actually submit — that would schedule deletion of the shared test
-    // account. Cancelling returns the card to its initial state.
-    await page.getByRole('button', { name: /^cancel$/i }).click();
-    await expect(
-      page.getByRole('button', { name: /delete my account/i })
-    ).toBeVisible();
+    // account. Closing and reopening starts from "not yet" again.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: /^delete account$/i }).click();
+    await expect(dialog.getByRole('checkbox')).not.toBeChecked();
+    await expect(dialog.getByRole('button', { name: /schedule deletion/i })).toBeDisabled();
   });
 
   test('refer-a-friend card validates and blocks self-referral (no email sent)', async ({
     page,
   }) => {
-    await page.goto('/account');
-    await expect(page.getByRole('heading', { name: /^refer a friend$/i })).toBeVisible();
+    await page.goto('/account#refer');
+    await expect(page.locator('#referrerName')).toBeVisible({ timeout: 30_000 });
 
     const name = page.locator('#referrerName');
     const friend = page.locator('#friendEmail');
