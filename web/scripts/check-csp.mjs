@@ -107,7 +107,9 @@ const ROUTES = [
   ['/privacy', false, false, 'a legal page — prerendered'],
   ['/disclaimer', false, false, 'the compliance page — prerendered'],
   ['/run', true, true, 'the screener entry point — per-request'],
-  ['/results', true, true, 'the screener output — per-request'],
+  // Not `/results` (simplify plan, Stage 3, 2026-12-11): the E2E account has run no
+  // screen, so it is redirected to `/run`, already read above. The results page is in
+  // the same signed-in layout and takes the same per-request policy.
   ['/request', true, true, 'Request a Ticker — per-request, and it searches listings'],
 ];
 

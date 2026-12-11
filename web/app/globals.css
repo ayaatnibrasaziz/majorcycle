@@ -2837,27 +2837,30 @@ td.num             { font-weight: 600; }
 .briefing-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; margin-bottom: 6px; }
 .briefing-top .briefing-head { margin-bottom: 0; }
 .briefing-run { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
-.briefing-run > span { white-space: nowrap; }
+.briefing-run-phrase { white-space: nowrap; }
 @media (max-width: 599.98px) {
-  /* A line each, and allowed to wrap: at 320px "Analysis run 05 Dec 2026 · 11:33"
-     alone is wider than the space beside the ring. */
-  .briefing-run span:first-child, .briefing-run span:last-child { display: block; white-space: normal; }
+  /* A line each. A group may still wrap at 320px, but only between its two phrases
+     (see RunPhrases in BriefingCard.tsx). */
+  .briefing-run-group { display: block; }
   .briefing-run-sep { display: none; }
 }
-.b-pill { min-height: 32px; padding: 0 11px; }
-@media (max-width: 399.98px) { .b-pill { padding: 0 9px; } .briefing-pills { gap: 6px; } }
-.b-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-tier-2); }
-.b-pill[aria-pressed='true'] { border-color: var(--brand-mid); background: var(--brand-light); color: var(--brand-deep); }
+/* Scoped to the Results card: the Articles index draws its featured card with the same
+   `.briefing` / `.b-pill` classes (as the landing's briefing), and an unscoped rule
+   here reshaped THAT card — on a phone its chart collapsed to zero width (11ab). */
+.briefing--results .b-pill { min-height: 32px; padding: 0 11px; }
+@media (max-width: 399.98px) { .briefing--results .b-pill { padding: 0 9px; } .briefing--results .briefing-pills { gap: 6px; } }
+.briefing--results .b-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-tier-2); }
+.briefing--results .b-pill[aria-pressed='true'] { border-color: var(--brand-mid); background: var(--brand-light); color: var(--brand-deep); }
 
 @media (max-width: 599.98px) {
   /* Phone: the ring sits beside the title and the run line; the sentences, the pills and
      the disclaimer take the card's full width underneath. */
-  .briefing { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 0; padding: 14px 16px; }
-  .briefing-body { display: contents; }
-  .briefing-ring-block { grid-row: 1; grid-column: 1; }
-  .briefing-top { grid-row: 1; grid-column: 2; align-self: center; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 0; }
-  .briefing-text, .briefing-pills, .briefing-disclaimer { grid-column: 1 / -1; }
-  .briefing-text { margin-top: 10px; }
+  .briefing--results { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 0; padding: 14px 16px; }
+  .briefing--results .briefing-body { display: contents; }
+  .briefing--results .briefing-ring-block { grid-row: 1; grid-column: 1; }
+  .briefing--results .briefing-top { grid-row: 1; grid-column: 2; align-self: center; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 0; }
+  .briefing--results .briefing-text, .briefing--results .briefing-pills { grid-column: 1 / -1; }
+  .briefing--results .briefing-text { margin-top: 10px; }
 }
 
 /* A control reached by Tab, or scrolled to, must stop BELOW the pinned toolbar and the

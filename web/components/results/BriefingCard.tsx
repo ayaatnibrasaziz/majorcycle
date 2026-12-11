@@ -49,7 +49,7 @@ export function BriefingCard({
   const horizon = horizonLabel(params);
 
   return (
-    <div className="briefing" data-briefing>
+    <div className="briefing briefing--results" data-briefing>
       <BriefingRing constructive={briefing.constructivePlus} total={rows.length} />
       <div className="briefing-body">
         <div className="briefing-top">
@@ -62,11 +62,13 @@ export function BriefingCard({
               financial advice.
             </InfoTip>
           </div>
-          {/* Two spans so a phone can break the line between the date and the horizon. */}
+          {/* Two groups so a phone can put the date and the horizon on lines of their
+              own, and two unbreakable phrases inside each so a 320px phone wraps only
+              between phrases — never "· / 11:33" or "+5% / / 252d". */}
           <p className="briefing-run" data-run-line>
-            {when && <span>{when}</span>}
+            {when && <RunPhrases parts={when} />}
             {when && horizon && <span className="briefing-run-sep" aria-hidden="true"> · </span>}
-            {horizon && <span>{horizon}</span>}
+            {horizon && <RunPhrases parts={horizon} />}
           </p>
         </div>
 
@@ -124,28 +126,42 @@ export function BriefingCard({
 }
 
 /** "Medium horizon (-5% / +5% / 252d)", or null before a run has parameters. */
-function horizonLabel(params: AnalyzeRequest | null): string | null {
+/** A run-line group: phrases that each stay whole, separated by ordinary spaces. */
+function RunPhrases({ parts }: { parts: readonly [string, string] }) {
+  return (
+    <span className="briefing-run-group">
+      <span className="briefing-run-phrase">{parts[0]}</span>{' '}
+      <span className="briefing-run-phrase">{parts[1]}</span>
+    </span>
+  );
+}
+
+/** ["Medium horizon", "(-5% / +5% / 252d)"], or null when there are no run settings. */
+function horizonLabel(params: AnalyzeRequest | null): [string, string] | null {
   if (!params) return null;
   if (params.preset === 'custom') {
     const p = params.pullbackThreshold ?? '?';
     const pr = params.profitThreshold ?? '?';
     const lb = params.lookbackBars ?? '?';
-    return `Custom horizon (${p}% / +${pr}% / ${lb}d)`;
+    return ['Custom horizon', `(${p}% / +${pr}% / ${lb}d)`];
   }
   const key = params.preset as PresetKey;
   const preset = PRESETS[key];
-  return `${PRESET_LABELS[key]} horizon (${preset.pullbackThreshold}% / +${preset.profitThreshold}% / ${preset.lookbackBars}d)`;
+  return [
+    `${PRESET_LABELS[key]} horizon`,
+    `(${preset.pullbackThreshold}% / +${preset.profitThreshold}% / ${preset.lookbackBars}d)`,
+  ];
 }
 
-/** "Analysis run 05 Dec 2026 · 11:32", or null when the run has no time. */
-function runTimeLabel(runMeta: RunMeta | null): string | null {
+/** ["Analysis run", "05 Dec 2026 · 11:32"], or null when the run has no time. */
+function runTimeLabel(runMeta: RunMeta | null): [string, string] | null {
   const iso = runMeta?.finishedAt ?? runMeta?.startedAt;
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   const date = d.toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' });
   const time = d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
-  return `Analysis run ${date} · ${time}`;
+  return ['Analysis run', `${date} · ${time}`];
 }
 
 // The score-ring avatar — mirrors the Stock Detail Verdict score-ring (a brand-blue

@@ -133,10 +133,11 @@ const BUDGETS = [
    * Measured on 2026-09-05, three consecutive readings each, none moving by a KB.
    * Budgets are that figure plus roughly a quarter, the same rule as above.
    *
-   * ⚠️ `/results` is measured on the E2E account, which holds no subscription,
-   * so it renders the upsell rather than the screener table. An entitled run with
-   * 25 rows of charts is heavier and is NOT covered by this number — saying so is
-   * cheaper than letting the row imply a coverage it does not have.
+   * ⚠️ `/results` is NOT measured (simplify plan, Stage 3, 2026-12-11). The E2E
+   * account holds no subscription and has run no screen, so `/results` redirects it
+   * to `/run` — already measured below — and the row would weigh /run twice under a
+   * different name. The results themselves render only from a run held in the
+   * browser, which this script cannot seed; that is a gap, stated rather than implied.
    */
   ['/privacy', 340, false, 'a legal page a reader may be sent straight to'],   // 268
   ['/disclaimer', 340, false, 'the compliance page, linked from every rating'], // 267
@@ -145,7 +146,6 @@ const BUDGETS = [
   // the real screener for it instead of the 303 KB lock card. Measured 395 KB; the
   // budget is that plus about a quarter, the rule above.
   ['/run', 480, true, 'the screener entry point — the real screener since free screens'], // 395
-  ['/results', 540, true, 'the screener output — UNENTITLED; an entitled table is heavier'], // 427
   ['/request', 370, true, 'Request a Ticker, which loads the listings search'], // 294
 ];
 
