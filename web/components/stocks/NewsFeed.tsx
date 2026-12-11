@@ -1,6 +1,7 @@
 import type { NewsItem } from '@/lib/types';
 import { newestFirst } from '@/lib/newsOrder';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { FoldList } from '@/components/stocks/Fold';
 
 interface Props {
   news: NewsItem[];
@@ -50,6 +51,9 @@ export function NewsFeed({ news }: Props) {
         </div>
       </div>
       <div className="card-body" style={{ padding: 0 }}>
+        {/* Five headlines, then "Show 5 more", on a phone (simplify plan, Stage 5). */}
+        <FoldList count={shown.length} moreLabel={`Show ${shown.length - 5} more`}>
+        <div data-fold-list>
         {shown.map((item, i) => (
           <a
             key={i}
@@ -101,6 +105,8 @@ export function NewsFeed({ news }: Props) {
             </div>
           </a>
         ))}
+        </div>
+        </FoldList>
       </div>
     </div>
   );

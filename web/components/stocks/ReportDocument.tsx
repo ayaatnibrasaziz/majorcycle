@@ -33,7 +33,7 @@ import { cn } from '@/lib/utils';
 import { useScrollSpy } from '@/lib/useScrollSpy';
 // ⚠️ The report keeps its own nav COMPONENT — deliberately, so the report↔page drift
 // guard ignores it — but it no longer keeps its own COPY of the labels. Those were
-// identical to StockSubnav's and unlinked (11c). A constant is not a component, and
+// identical to the old sub-nav's and unlinked (11c). A constant is not a component, and
 // `check-report-sections.mjs` only scans imports from '@/components/stocks/*'.
 import {
   STOCK_SECTIONS as NAV,
@@ -52,7 +52,7 @@ function ReportSection({ children }: { children: React.ReactNode }) {
 
 /**
  * Sticky section-nav for the report. Uses the same deterministic scroll-spy as
- * the live Stock Detail subnav (useScrollSpy), with the active line tracking this
+ * the live Stock Detail's old sub-nav (useScrollSpy), with the active line tracking this
  * nav's own bottom so it adapts whether the report renders inside the app shell
  * (preview) or as the standalone offline file. Anchor links also scroll natively,
  * so navigation still works even with JS disabled. Defined locally (not a
@@ -208,8 +208,7 @@ export function ReportDocument({ data }: { data: ReportData }) {
               badgeSlot={
                 cycle ? (
                   <BadgeRow
-                    overallLabel={cycle.overallLabel}
-                    valuationZone={cycle.valuationZone}
+                                  valuationZone={cycle.valuationZone}
                     analystRecommendation={stock.fundamentals.analystRecommendation}
                     numAnalysts={stock.fundamentals.numAnalystOpinions}
                   />
@@ -280,16 +279,21 @@ export function ReportDocument({ data }: { data: ReportData }) {
 
         <section id="sec-cycle" className="report-group">
           <h2 className="sr-only">{sectionHeading('sec-cycle')}</h2>
-          {stock.priceBars.length > 0 && (
-            <ReportSection>
-              <TechnicalLevels
-                priceBars={stock.priceBars}
-                currency={stock.fundamentals.currency}
-              />
-            </ReportSection>
-          )}
           <ReportSection>
-            <PriceChart priceBars={stock.priceBars} ticker={stored} />
+            {/* Technical Levels is the chart's figure row, as on the page (Stage 5). */}
+            <PriceChart
+              priceBars={stock.priceBars}
+              ticker={stored}
+              figures={
+                stock.priceBars.length > 0 ? (
+                  <TechnicalLevels
+                    priceBars={stock.priceBars}
+                    currency={stock.fundamentals.currency}
+                    embedded
+                  />
+                ) : null
+              }
+            />
           </ReportSection>
           {cycle && (
             <ReportSection>

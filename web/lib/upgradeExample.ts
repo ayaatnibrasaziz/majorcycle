@@ -88,6 +88,8 @@ export const EXAMPLE_FOR = {
   'Health Score': 'health',
   'The Verdict': 'verdict',
   Scorecard: 'scorecard',
+  // The Stock page's single lock (simplify plan, Stage 5).
+  'The Verdict and Scorecard': 'verdict-scorecard',
   'The downloadable report': 'report',
   'Run Analysis': 'run',
   // No 'Results' (simplify plan, Stage 3): /results has no lock of its own any more —

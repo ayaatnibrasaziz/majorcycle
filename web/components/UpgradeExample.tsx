@@ -55,6 +55,7 @@ export function UpgradeExample({ kind }: { kind: ExampleKind }) {
       {kind === 'health' && <HealthExample />}
       {kind === 'verdict' && <VerdictExample />}
       {kind === 'scorecard' && <ScorecardExample />}
+      {kind === 'verdict-scorecard' && <VerdictScorecardExample />}
       {kind === 'report' && <ReportExample />}
       {kind === 'run' && <RunExample />}
     </figure>
@@ -321,12 +322,31 @@ function ScorecardExample() {
   );
 }
 
+/**
+ * The Stock page's ONE lock (simplify plan, Stage 5) stands for the Verdict and the
+ * Scorecard together, so its example shows both: the verdict, then the five pillar
+ * bars (the radar would make the window too tall for a phone).
+ */
+function VerdictScorecardExample() {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <VerdictExample />
+      <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+        <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.6px] text-[var(--text-muted)]">
+          Scorecard · {EXAMPLE_STOCK.ticker}
+        </p>
+        <PillarBars />
+      </div>
+    </div>
+  );
+}
+
 let reportExampleWarmed = false;
 
 /**
  * Fetch the report example picture ahead of the click, so the locked window opens with
  * it already in the browser's cache. 31 KB, once per page, only for a reader who will
- * see the lock rather than download (StockSubnav decides when).
+ * see the lock rather than download (StockTabs decides when).
  */
 export function warmReportExample() {
   if (reportExampleWarmed || typeof window === 'undefined') return;
@@ -350,7 +370,7 @@ function ReportExample() {
         height={EXAMPLE_REPORT_IMAGE.height}
         // Eager, not lazy: this is only ever drawn inside an OPEN window, where lazy
         // only delayed the request until after the window had appeared (owner,
-        // 2026-12-05). StockSubnav warms it before the click (warmReportExample).
+        // 2026-12-05). StockTabs warms it before the click (warmReportExample).
         loading="eager"
         fetchPriority="high"
         decoding="async"

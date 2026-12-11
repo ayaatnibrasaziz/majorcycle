@@ -997,19 +997,27 @@ Helpers in `web/lib/ticker.ts`:
 - Country map is locked: `{ us: 'US', au: 'AU', ca: 'CA' }`.
 - **Index proper-nouns stay** — the Run baskets ("ASX 200", "S&P/TSX 60") and the Relative-Performance benchmark legend ("ASX 200", "S&P/TSX") name a *specific index*, not a country, so they keep their familiar names.
 
-### Stock Detail sub-nav (sticky scroll-spy)
+### Stock Detail tabs (simplify plan, Stage 5)
 
-`StockSubnav.tsx` is the sticky pill strip (Thesis / Scorecard / Cycle /
-Fundamentals / Sentiment). An `IntersectionObserver` highlights the section
-currently in the band just below the sticky chrome (`rootMargin: -120px 0 -60% 0`).
-- **Click → smooth-scroll, no "walking" highlight.** Clicking a pill sets it
-  active immediately and smooth-scrolls to the section. During that programmatic
-  scroll the observer is **suppressed** (`scrollLockRef`) so it doesn't light up
-  every pill the viewport passes through; the lock releases ~140ms after scrolling
-  settles (with a 1.5s safety for the already-at-target case). Genuine *manual*
-  scrolling still drives the highlight normally.
-- Offsets match the sections' own `scroll-mt-[120px]` so a heading lands just
-  below the strip, not behind it.
+`components/stocks/StockTabs.tsx` replaced the sticky scroll-spy sub-nav on 12 Dec 2026. The page
+is four tabs — **Thesis, Cycle, Fundamentals, Sentiment** (`STOCK_TABS` in `lib/stockSections.ts`)
+— under the name, price and the four key figures, in a strip pinned under the header. The pressed
+tab is the brand blue with a white dot, as the sub-nav's pill was.
+- **One address per tab** (`#cycle`), and every old `#sec-*` anchor opens its tab, so links
+  written before the tabs still land. Switching tab after scrolling past the strip returns the
+  reader to the top of the new tab.
+- **A closed panel is not `display: none`.** It stays in the page at its real width, zero tall,
+  `visibility: hidden` and `inert`: a chart measured inside `display: none` is 0 wide, which
+  made the price chart fit its 1Y range to nothing and show 45 years when its tab opened.
+- **Beside the tabs from 768px:** Methodology and Download Report (on a tablet, "Report" and a
+  Methodology icon). **On a phone** both live behind ⋯ in the top bar, and once the price has
+  scrolled away the bar carries the ticker, price and day's change (`#header-stock-slot`,
+  `#header-page-actions` in `Header.tsx`).
+- **Folds are CSS scoped to `.stock-tab-panel`** (`components/stocks/Fold.tsx`,
+  `KeyMetricsGroup.tsx`): Company Overview's three lines and Read more, a phone list's five rows
+  and "Show all 10", Key Metrics' category groups (Valuation open on a phone). The downloaded
+  report renders the same components with no tab panels, so it always shows everything open.
+- The downloaded report keeps the five groups (`STOCK_SECTIONS`) and its own one-page nav.
 
 ### Brand logo
 
@@ -1101,8 +1109,8 @@ the DOM to blur, un-hide or read out. What renders *is* all that exists.
 | Where | Component | Treatment |
 |---|---|---|
 | KPI strip cards 1–2 (Overall Rating, Health Score) | `PremiumLockKpi` | Keeps the exact `kpi-card` shape so the 4-up grid stays aligned. Muted `--text-muted` accent, lock icon + the word **Unlock**. The tile is a **button** that opens the upgrade dialog, `aria-label` "<label> — included with a subscription. See what's included." |
-| Verdict, Scorecard | `PremiumLockCard` | Standard `card` + `card-header`/`card-body`, lock icon beside the title, one sentence naming what it unlocks, ending in a **See what's included** button. Takes an optional `id` so a locked section still answers the subnav's anchor. |
-| Download Report | `StockSubnav` | Swaps the blue `.export-btn` for a neutral bordered button with a lock, opening the same dialog. It must **not** attempt the download: the gated route answers 402, which the generic catch could only report as "try again in a moment". |
+| Verdict and Scorecard (ONE card since Stage 5, top of Thesis) | `PremiumLockCard` | Standard `card` + `card-header`/`card-body`, lock icon beside the title, one sentence naming what it unlocks, ending in a **See what's included** button whose example shows the Verdict and the pillar bars. Carries `id="sec-scorecard"` so an old Scorecard link still lands. |
+| Download Report | `StockTabs` | Swaps the blue `.export-btn` for a neutral bordered button with a lock, opening the same dialog. It must **not** attempt the download: the gated route answers 402, which the generic catch could only report as "try again in a moment". |
 | Run Analysis, Results (sidebar) | `Sidebar` | Locked rows render as buttons, not links, and open the dialog in place. |
 | Rating + valuation-zone badges | — | **Absent**, not locked. A lock chip beside the company name would be noise, and the locked KPI tiles directly below already make the offer. |
 | Analyst consensus chip | `BadgeRow` | When our badges are absent the chip gains a visible **"Analysts:"** prefix. Alone in that row a bare "Buy" reads as *our* call — CLAUDE.md #2. Attribution must be on screen, not only in a `title`. |
@@ -1551,7 +1559,7 @@ because theirs lives **below 768**, where there is no rail and the card is exact
 `window − 78`. Copying either rule to the other band would be wrong.
 
 ⚠️ **`<main>` keeps `p-6` at every width, and that is load-bearing.** The first draft narrowed it
-to `p-4` on a phone to buy 14px of content; the Stock Detail sub-nav is `sticky … -mx-6 px-6` and
+to `p-4` on a phone to buy 14px of content; the Stock Detail tab strip (`.stock-tabs`, formerly the sub-nav) uses `margin-inline: -1.5rem` and
 bleeds 21px each side to reach the edges of `main`'s padding, so it hung 7px past both edges at
 **every width from 320 to 760**. The sub-nav holds a second copy of the page gutter (11c-v). Do not
 narrow one without the other.

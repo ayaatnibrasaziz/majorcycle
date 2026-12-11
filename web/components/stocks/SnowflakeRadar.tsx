@@ -309,11 +309,11 @@ export function SnowflakeRadar({ cycle }: Props) {
             &amp; REITs) and the rest are reweighted.
           </InfoTip>
         </h3>
-        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-          {financialHealthScore !== null
-            ? `Health Score ${Math.round(financialHealthScore)}/100`
-            : 'Not enough data to score financial health'}
-        </div>
+        {/* The score itself is the Health Score figure above the tabs (simplify plan,
+            Stage 5); only its absence is said here. */}
+        {financialHealthScore === null && (
+          <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Not enough data to score financial health</div>
+        )}
       </div>
       <div className="card-body">
         <div className="radar-grid">

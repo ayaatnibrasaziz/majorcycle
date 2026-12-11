@@ -123,7 +123,9 @@ export function FunnelTracker() {
       );
       for (const id of STOCK_SECTION_IDS) {
         const el = document.getElementById(id);
-        if (el) observer.observe(el);
+        // A tab panel is counted by StockTabs when its tab is OPENED (simplify plan,
+        // Stage 5): a closed panel is zero tall, which an observer can read as seen.
+        if (el && el.getAttribute('role') !== 'tabpanel') observer.observe(el);
       }
     };
     // The page streams in; give the sections a moment to exist.

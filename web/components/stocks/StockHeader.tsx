@@ -9,10 +9,8 @@ import { fmtPrice, fmtPriceDelta } from '@/lib/format';
 import { marketLabel, tickerToUrlParts } from '@/lib/ticker';
 import type {
   AnalystRecommendation,
-  OverallLabel,
   ValuationZone,
 } from '@/lib/types';
-import { RATING_SUMMARY } from '@/lib/ratingDefinition';
 import { ZONE_DISPLAY, ZONE_TIER } from '@/lib/ratings';
 
 // Match the Browse page: show the clean symbol + a country badge rather than the
@@ -158,25 +156,9 @@ export function StockHeader({ stock, badgeSlot }: Props) {
   // bars alone and is internally consistent. See lib/quoteBasis.ts.
   const quoteUsable = quoteMatchesHistory(priceBars, fundamentals.week52High);
 
-  // Upside-to-analyst-target (if target is available)
-  const target = quoteUsable ? fundamentals.analystTargetPrice : null;
-  const upsidePct = target ? ((target - currentClose) / currentClose) * 100 : null;
-  const upsideColor = upsidePct === null
-    ? null
-    : upsidePct >= 0
-      // Same defect as `changeColor` above, three lines apart, found by grepping the
-      // file rather than fixing only the line the audit named (CLAUDE.md 11c x).
-      // #1E7C1E -> #1B741B: imperceptible, and it takes the last rating token off a
-      // figure that is a direction. The DOWN case stays `--analyst-downside` on
-      // purpose -- a price above the analyst target is not bad news, so its grey is
-      // a deliberate choice and not a colour I am entitled to repaint (11l).
-      ? INK.up
-      : 'var(--analyst-downside)';
-  const upsideText = upsidePct === null
-    ? null
-    : upsidePct >= 0
-      ? `+${upsidePct.toFixed(1)}% upside to target`
-      : `${Math.abs(upsidePct).toFixed(1)}% above target`;
+  // The "upside to target" line that sat under the price left with Stage 5 of the
+  // simplify plan: the same figure is the Analyst Price Target card's own sentence, in
+  // Sentiment, beside the range it comes from.
 
   return (
     // ⚠️ A grid, so the rating tags can take the full width on a phone (beta review
@@ -224,8 +206,8 @@ export function StockHeader({ stock, badgeSlot }: Props) {
       </div>
       <div className="stock-head-badges min-w-0">{badgeSlot}</div>
 
-      {/* Price + delta + upside + 52W gauge */}
-      <div className="stock-head-price text-right flex flex-col items-stretch justify-start">
+      {/* Price + delta + 52W gauge */}
+      <div data-stock-price className="stock-head-price text-right flex flex-col items-stretch justify-start">
         <div className="font-[family-name:var(--font-mono)] text-[var(--font-hero)] font-semibold text-[var(--text-primary)] leading-[1.1]">
           {fmtPrice(currentClose, currency)}
         </div>
@@ -240,20 +222,6 @@ export function StockHeader({ stock, badgeSlot }: Props) {
             {' ('}
             {change.pct >= 0 ? '+' : '−'}
             {Math.abs(change.pct).toFixed(2)}%{')'}
-          </div>
-        )}
-        {upsideText && (
-          <div
-            /* ⚠️ `opacity-90` here until 2026-08-22. It dimmed a tier colour that clears the
-               floor on its own (4.80) down to 4.03 -- a real WCAG failure produced by
-               nothing but a utility class, and invisible to anyone reading the token.
-               Recede with a COLOUR, never with transparency (CLAUDE.md 11q): a token
-               can be measured, an opacity could not be until the probe learned to
-               composite it. */
-            className="text-[11px] font-semibold mt-[3px] tracking-[0.3px] uppercase"
-            style={{ color: upsideColor ?? 'var(--text-muted)' }}
-          >
-            {upsideText}
           </div>
         )}
         {quoteUsable && fundamentals.week52Low != null && fundamentals.week52High != null && (
@@ -271,35 +239,23 @@ export function StockHeader({ stock, badgeSlot }: Props) {
 
 // ── Badge row ────────────────────────────────────────────────────────────────
 
-const LABEL_TIER: Record<OverallLabel, number> = {
-  'High Conviction': 1, Constructive: 2, Neutral: 3, Cautious: 4, Bearish: 5,
-};
 
 // Zone names and tiers come from lib/ratings.ts — one table, read everywhere.
 
 export function BadgeRow({
-  overallLabel,
   valuationZone,
   analystRecommendation,
   numAnalysts,
 }: {
-  /** Omitted for an unentitled viewer — our rating is premium (F3 Step 10). */
-  overallLabel?: OverallLabel;
-  /** Omitted for an unentitled viewer — premium. */
+  /** Omitted for an unentitled viewer — premium (F3 Step 10). The overall label
+   *  chip left this row in Stage 5 of the simplify plan: the Overall Rating figure
+   *  and the Verdict both carry it. */
   valuationZone?: ValuationZone;
   analystRecommendation: AnalystRecommendation | null;
   numAnalysts: number | null;
 }) {
   return (
     <div className="flex flex-wrap gap-[6px] mt-[10px]">
-      {overallLabel && (
-        <span
-          className={`tier-badge tier-badge--${LABEL_TIER[overallLabel]}`}
-          title={`Overall rating: ${overallLabel}. ${RATING_SUMMARY}`}
-        >
-          {overallLabel}
-        </span>
-      )}
       {valuationZone && (
         <span
           className={`tier-badge tier-badge--${ZONE_TIER[valuationZone]}`}
@@ -331,13 +287,13 @@ export function BadgeRow({
         </span>
       )}
       <InfoTip title="Rating badges">
-        {overallLabel ? (
+        {valuationZone ? (
           <>
-            Three quick reads at a glance. The first is MajorCycle&apos;s overall label
-            (High Conviction → Bearish). The second is the Valuation Zone — how the
+            Two quick reads at a glance. The first is the Valuation Zone — how the
             current dip compares with this stock&apos;s typical pullback (
-            {`${ZONE_DISPLAY['DEEP VALUE']} → ${ZONE_DISPLAY.STRETCHED}`}). The third, if shown, is the Wall Street analyst consensus —
-            third-party data, not our rating.
+            {`${ZONE_DISPLAY['DEEP VALUE']} → ${ZONE_DISPLAY.STRETCHED}`}). The second, if shown, is the Wall Street analyst consensus —
+            third-party data, not our rating. Our own overall label (High Conviction →
+            Bearish) is in the Verdict.
           </>
         ) : (
           <>

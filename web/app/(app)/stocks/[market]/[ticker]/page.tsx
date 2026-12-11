@@ -30,11 +30,11 @@ import { ThesisInsights } from '@/components/stocks/ThesisInsights';
 import { SnowflakeRadar } from '@/components/stocks/SnowflakeRadar';
 import { BadgeRow, StockHeader } from '@/components/stocks/StockHeader';
 import { TechnicalLevels } from '@/components/stocks/TechnicalLevels';
-import { StockSubnav } from '@/components/stocks/StockSubnav';
+import { StockTabs } from '@/components/stocks/StockTabs';
+import { fmtPrice } from '@/lib/format';
 import { ValuationHistory } from '@/components/stocks/ValuationHistory';
 import { VerdictCard } from '@/components/stocks/VerdictCard';
 import { benchmarkSinceFor } from '@/lib/benchmarks';
-import { sectionHeading, type StockSectionId } from '@/lib/stockSections';
 import { fetchCycleAnalysis, type CycleSpec } from '@/lib/cycle';
 import { getViewerEntitlement } from '@/lib/entitlement.server';
 import { shouldShowOnboarding } from '@/lib/entitlement';
@@ -99,7 +99,6 @@ async function CycleBadges({
   }
   return (
     <BadgeRow
-      overallLabel={cycle.overallLabel}
       valuationZone={cycle.valuationZone}
       analystRecommendation={fundamentals.analystRecommendation}
       numAnalysts={fundamentals.numAnalystOpinions}
@@ -164,14 +163,9 @@ async function CycleVerdict({
   const cycle = await fetchCycleAnalysis(ticker, spec, entitled);
   // PREMIUM: the Verdict is the single most concentrated piece of judgement on the
   // page — the rating, the label and the valuation zone in one card.
-  if (!entitled) {
-    return (
-      <PremiumLockCard
-        title="The Verdict"
-        blurb="Where this stock sits in its Major Cycle right now, its rating and valuation zone, in one read — included with a subscription."
-      />
-    );
-  }
+  // A free reader gets ONE lock for this and the Scorecard, at the top of Thesis
+  // (simplify plan, Stage 5); this stays a second check that nothing paid renders.
+  if (!entitled) return null;
   return isFullCycle(cycle) ? (
     <VerdictCard
       cycle={cycle}
@@ -205,18 +199,8 @@ async function CycleThesis({
 async function CycleScorecard({ ticker, spec, entitled }: CycleProps) {
   const cycle = await fetchCycleAnalysis(ticker, spec, entitled);
   // PREMIUM: the radar is built entirely from the five Financial Health pillars.
-  if (!entitled) {
-    return (
-      <PremiumLockCard
-        // Carries the section's anchor id so the subnav's "Scorecard" pill still
-        // scrolls here and the scroll-spy can still highlight it. Without it the
-        // pill was a dead click for exactly the viewers being sold to.
-        id="sec-scorecard"
-        title="Scorecard"
-        blurb="The five-pillar financial-health breakdown — profitability, balance sheet, growth, cash flow and shareholder returns — is included with a subscription."
-      />
-    );
-  }
+  // Free: covered by the one lock at the top of Thesis (see CycleVerdict).
+  if (!entitled) return null;
   return isFullCycle(cycle) ? (
     <SnowflakeRadar cycle={cycle} />
   ) : (
@@ -226,29 +210,6 @@ async function CycleScorecard({ ticker, spec, entitled }: CycleProps) {
       note="The financial-health scorecard isn't available at this Major Cycle horizon — see the note above."
     />
   );
-}
-
-/**
- * The invisible heading that names one of the five Stock Detail groups.
- *
- * ⚠️ AUDIT 5A-114 (option B, owner-approved 2026-09-04). Until this, the whole
- * signed-in product had NO headings: every section title was a `div` styled bold,
- * so "list the headings" returned one entry for the page. Sighted readers had the
- * sticky sub-nav; nobody else had anything.
- *
- * ⚠️ It is `sr-only` because the groups have no visible titles BY DESIGN — the
- * sub-nav is their label and the approved layout runs cards straight into one
- * another. A visible heading here would be a design change nobody asked for.
- *
- * ⚠️ And it is layout-neutral only because of how Tailwind v4 compiles `space-y`
- * here: `> :not(:last-child) { margin-block-end }`. So the new FIRST child takes an
- * 18px bottom margin and, being `position: absolute`, is out of flow — its margin
- * moves nothing. Under v3's `* + *` rule the card below it would have gained 18px.
- * **Measured rather than argued** (11i-b): every card's box was compared before and
- * after, and every one is identical.
- */
-function SectionHeading({ id }: { id: StockSectionId }) {
-  return <h2 className="sr-only">{sectionHeading(id)}</h2>;
 }
 
 async function CycleDrawdown({ ticker, spec, entitled }: CycleProps) {
@@ -377,20 +338,25 @@ export default async function StockDetailPage({
     preload(historyUrl(stored, historyVersion), { as: 'fetch', crossOrigin: 'anonymous' });
   }
 
+  // What the phone's top bar carries once the price has scrolled away.
+  const lastBar = stock.priceBars[stock.priceBars.length - 1];
+  const prevBar = stock.priceBars[stock.priceBars.length - 2];
+  const lastClose = lastBar ? lastBar.close : null;
+  const pinned = {
+    display: reportSymbol,
+    price: lastBar ? fmtPrice(lastBar.close, stock.fundamentals.currency) : null,
+    change:
+      lastBar && prevBar
+        ? `${lastBar.close >= prevBar.close ? '+' : '\u2212'}${Math.abs(((lastBar.close - prevBar.close) / prevBar.close) * 100).toFixed(2)}%`
+        : null,
+    up: Boolean(lastBar && prevBar && lastBar.close >= prevBar.close),
+  };
+
   return (
     // The stock this page is about, for the lock window's "try it free first" offer:
     // named only while a free screen of "All stocks" would include it (lib/freeScreenOffer.ts).
     <ScreenableStockProvider symbol={shouldShowDelistedNotice(stock) ? null : reportSymbol}>
     <div className="-mt-2">
-      <StockSubnav
-        market={market}
-        ticker={ticker}
-        horizonQuery={reportHorizonQuery}
-        symbol={reportSymbol}
-        reportTitle={reportTitle}
-        entitled={entitled}
-      />
-
       {/* Counts toward the Browse "start here" card's eight stocks (lib/startHere.ts). */}
       {!entitled && viewer.userId && <CountStockForStartHere userId={viewer.userId} ticker={stored} />}
 
@@ -419,12 +385,10 @@ export default async function StockDetailPage({
             <span className="text-[var(--text-secondary)]">{horizonLabel}</span>
           </div>
         )}
-        <section id="sec-thesis" className="scroll-mt-[120px]">
-          {/* ⚠️ The identity strip comes FIRST, before the group heading, because it
-              carries the page's h1 (the company's name) and an h1 may not follow an
-              h2. Only the invisible <SectionHeading> moved — the strip, the section
-              boundary and the "Thesis" anchor target are all exactly where they were,
-              so nothing on screen and nothing the sub-nav scrolls to has changed. */}
+        {/* ABOVE THE TABS (simplify plan, Stage 5): the name, the price and the key
+            figures — what a reader needs whichever tab is open. The identity strip
+            carries the page's h1 (the company's name), so it comes before every h2. */}
+        <div>
           <StockHeader
             stock={stock}
             badgeSlot={
@@ -438,7 +402,6 @@ export default async function StockDetailPage({
               </Suspense>
             }
           />
-          <SectionHeading id="sec-thesis" />
           <Suspense fallback={null}>
             <CycleNotice
               ticker={stored}
@@ -451,125 +414,145 @@ export default async function StockDetailPage({
             <CycleKpi ticker={stored} spec={spec}
               entitled={entitled} />
           </Suspense>
-          <Suspense fallback={<SectionSkeleton className="h-[200px]" />}>
-            <CycleVerdict
-              ticker={stored}
-              spec={spec}
-              entitled={entitled}
-              fundamentals={stock.fundamentals}
-            />
-          </Suspense>
-          <CompanyOverview overview={stock.companyOverview} />
-          <Suspense fallback={<SectionSkeleton className="h-[160px]" />}>
-            <CycleThesis
-              ticker={stored}
-              spec={spec}
-              entitled={entitled}
-              fundamentals={stock.fundamentals}
-              priceBars={stock.priceBars}
-            />
-          </Suspense>
-        </section>
-        {/* Scorecard is the one group that is a single card rather than a run of
-            them, so it has no <section> of its own — the anchor id lives on the card,
-            deliberately, so the sub-nav pill still works for an unentitled viewer who
-            gets the lock instead. This wrapper exists ONLY to hang the heading on:
-            without it the Scorecard's h3 would read as belonging to Thesis, which is
-            the group above. It carries no classes, so it inherits the same
-            space-y child margin the Suspense's output had. */}
-        <section>
-          <SectionHeading id="sec-scorecard" />
-          <Suspense
-            fallback={<SectionSkeleton className="h-[320px] scroll-mt-[120px]" />}
-          >
-            <CycleScorecard ticker={stored} spec={spec}
-              entitled={entitled} />
-          </Suspense>
-        </section>
-        <section id="sec-cycle" className="scroll-mt-[120px] space-y-[18px]">
-          <SectionHeading id="sec-cycle" />
-        {stock.priceBars.length > 0 && (
-          <TechnicalLevels
-            priceBars={stock.priceBars}
-            currency={stock.fundamentals.currency}
-          />
-        )}
-        <LivePriceChart ticker={stored} />
-        <Suspense fallback={<SectionSkeleton className="h-[260px]" />}>
-          <CycleDrawdown ticker={stored} spec={spec} entitled={entitled} />
-        </Suspense>
-        {stock.priceBars.length > 0 && (
-          <AnalystTargetTrack
-            fundamentals={stock.fundamentals}
-            currentClose={stock.priceBars[stock.priceBars.length - 1]!.close}
-            currency={stock.fundamentals.currency}
-            priceBars={stock.priceBars}
-          />
-        )}
-        {stock.priceBars.length > 0 && (
-          <LiveRelativePerformance ticker={stored} market={market} benchSince={benchSince} />
-        )}
-        </section>
-        <section id="sec-fundamentals" className="scroll-mt-[120px] space-y-[18px]">
-          <SectionHeading id="sec-fundamentals" />
-          {/* Statement figures are in the REPORTING currency, not the price
-              currency — see statementCurrency(). BHP.AX trades in AUD and
-              reports in USD, so `fundamentals.currency` here would print A$ in
-              front of US dollars. */}
-          <EarningsHistory
-            earningsHistory={stock.earningsHistory ?? []}
-            currency={statementCurrency(stock.fundamentals)}
-            currencyNote={reportingCurrencyNote(stock.fundamentals)}
-          />
-          <QuarterlyFinancials
-            incomeStatementQuarterly={stock.incomeStatementQuarterly}
-            cashflowQuarterly={stock.cashflowQuarterly}
-            incomeStatementAnnual={stock.incomeStatementAnnual}
-            cashflowAnnual={stock.cashflowAnnual}
-            currency={statementCurrency(stock.fundamentals)}
-            currencyNote={reportingCurrencyNote(stock.fundamentals)}
-          />
-          <ValuationHistory
-            unavailableReason={peHistoryUnavailableReason(stock.fundamentals)}
-            peHistory={stock.peHistory ?? []}
-            currentPe={stock.fundamentals.pe}
-            lossMaking={(stock.fundamentals.netMargin ?? 0) < 0}
-          />
-          <BalanceSheet
-            balanceSheetAnnual={stock.balanceSheetAnnual}
-            fundamentals={stock.fundamentals}
-          />
-          <DividendHistory
-            dividendHistory={stock.fundamentals.dividendHistory}
-            fundamentals={stock.fundamentals}
-            currentClose={
-              stock.priceBars.length > 0
-                ? stock.priceBars[stock.priceBars.length - 1]!.close
-                : null
-            }
-          />
-          <MetricsTable
-            fundamentals={stock.fundamentals}
-            industry={stock.industry}
-            sector={stock.sector}
-            market={market}
-            medians={medians}
-          />
-        </section>
-        <section id="sec-sentiment" className="scroll-mt-[120px] space-y-[18px]">
-          <SectionHeading id="sec-sentiment" />
-          <LiveSmartMoneyActivity
-            insiderTransactions={stock.insiderTransactions}
-            analystUpgradesDowngrades={stock.analystUpgradesDowngrades}
-            currency={stock.fundamentals.currency}
-          />
-          <OwnershipStructure
-            topHolders={stock.topHolders}
-            fundamentals={stock.fundamentals}
-          />
-          <ShortInterest fundamentals={stock.fundamentals} />
-          <NewsFeed news={stock.news} />
-        </section>
+        </div>
+
+        <StockTabs
+          market={market}
+          ticker={ticker}
+          horizonQuery={reportHorizonQuery}
+          symbol={reportSymbol}
+          reportTitle={reportTitle}
+          entitled={entitled}
+          pinned={pinned}
+          panels={{
+            thesis: (
+              <>
+                {!entitled && (
+                  <PremiumLockCard
+                    id="sec-scorecard"
+                    title="The Verdict and Scorecard"
+                    blurb="Our verdict on this stock and its five-pillar financial-health scorecard are included with a subscription."
+                  />
+                )}
+                {entitled && (
+                  <Suspense fallback={<SectionSkeleton className="h-[200px]" />}>
+                    <CycleVerdict
+                      ticker={stored}
+                      spec={spec}
+                      entitled={entitled}
+                      fundamentals={stock.fundamentals}
+                    />
+                  </Suspense>
+                )}
+                <CompanyOverview overview={stock.companyOverview} />
+                <Suspense fallback={<SectionSkeleton className="h-[160px]" />}>
+                  <CycleThesis
+                    ticker={stored}
+                    spec={spec}
+                    entitled={entitled}
+                    fundamentals={stock.fundamentals}
+                    priceBars={stock.priceBars}
+                  />
+                </Suspense>
+                {entitled && (
+                  <Suspense fallback={<SectionSkeleton className="h-[320px]" />}>
+                    <CycleScorecard ticker={stored} spec={spec} entitled={entitled} />
+                  </Suspense>
+                )}
+              </>
+            ),
+            cycle: (
+              <>
+                <LivePriceChart
+                  ticker={stored}
+                  figures={
+                    stock.priceBars.length > 0 ? (
+                      <TechnicalLevels
+                        priceBars={stock.priceBars}
+                        currency={stock.fundamentals.currency}
+                        embedded
+                      />
+                    ) : null
+                  }
+                />
+                <Suspense fallback={<SectionSkeleton className="h-[260px]" />}>
+                  <CycleDrawdown ticker={stored} spec={spec} entitled={entitled} />
+                </Suspense>
+                {stock.priceBars.length > 0 && (
+                  <LiveRelativePerformance ticker={stored} market={market} benchSince={benchSince} />
+                )}
+              </>
+            ),
+            fundamentals: (
+              <>
+                {/* Statement figures are in the REPORTING currency, not the price
+                    currency — see statementCurrency(). BHP.AX trades in AUD and
+                    reports in USD, so `fundamentals.currency` here would print A$ in
+                    front of US dollars. */}
+                <EarningsHistory
+                  earningsHistory={stock.earningsHistory ?? []}
+                  currency={statementCurrency(stock.fundamentals)}
+                  currencyNote={reportingCurrencyNote(stock.fundamentals)}
+                />
+                <QuarterlyFinancials
+                  incomeStatementQuarterly={stock.incomeStatementQuarterly}
+                  cashflowQuarterly={stock.cashflowQuarterly}
+                  incomeStatementAnnual={stock.incomeStatementAnnual}
+                  cashflowAnnual={stock.cashflowAnnual}
+                  currency={statementCurrency(stock.fundamentals)}
+                  currencyNote={reportingCurrencyNote(stock.fundamentals)}
+                />
+                <ValuationHistory
+                  unavailableReason={peHistoryUnavailableReason(stock.fundamentals)}
+                  peHistory={stock.peHistory ?? []}
+                  currentPe={stock.fundamentals.pe}
+                  lossMaking={(stock.fundamentals.netMargin ?? 0) < 0}
+                />
+                <BalanceSheet
+                  balanceSheetAnnual={stock.balanceSheetAnnual}
+                  fundamentals={stock.fundamentals}
+                />
+                <DividendHistory
+                  dividendHistory={stock.fundamentals.dividendHistory}
+                  fundamentals={stock.fundamentals}
+                  currentClose={lastClose}
+                />
+                <MetricsTable
+                  fundamentals={stock.fundamentals}
+                  industry={stock.industry}
+                  sector={stock.sector}
+                  market={market}
+                  medians={medians}
+                />
+              </>
+            ),
+            sentiment: (
+              <>
+                {/* The analysts' price target opens Sentiment: it is what Wall Street
+                    thinks, beside what insiders and holders do (simplify plan, Stage 5). */}
+                {lastClose != null && (
+                  <AnalystTargetTrack
+                    fundamentals={stock.fundamentals}
+                    currentClose={lastClose}
+                    currency={stock.fundamentals.currency}
+                    priceBars={stock.priceBars}
+                  />
+                )}
+                <LiveSmartMoneyActivity
+                  insiderTransactions={stock.insiderTransactions}
+                  analystUpgradesDowngrades={stock.analystUpgradesDowngrades}
+                  currency={stock.fundamentals.currency}
+                />
+                <OwnershipStructure
+                  topHolders={stock.topHolders}
+                  fundamentals={stock.fundamentals}
+                />
+                <ShortInterest fundamentals={stock.fundamentals} />
+                <NewsFeed news={stock.news} />
+              </>
+            ),
+          }}
+        />
       </div>
       </PriceHistoryProvider>
     </div>

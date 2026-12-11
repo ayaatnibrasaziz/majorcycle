@@ -38,8 +38,11 @@ const REPORT = path.join(webRoot, 'components', 'stocks', 'ReportDocument.tsx');
 // ScreenableStockProvider (2026-12-06) draws nothing: it tells the page's lock windows
 // which stock to name in the "try it free first" offer (lib/freeScreenOffer.ts). A
 // report is only ever built for an entitled reader, so it has no lock to offer from.
+// StockTabs (simplify plan, Stage 5) is the page's four tabs and its Methodology /
+// Download buttons — navigation, not analysis. The report shows every group open, one
+// after another, with its own one-page nav (STOCK_SECTIONS).
 const PAGE_ONLY = new Set([
-  'StockSubnav',
+  'StockTabs',
   'PremiumLockCard',
   'PremiumLockInlineCta',
   'PriceHistoryProvider',

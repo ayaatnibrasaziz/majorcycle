@@ -368,7 +368,12 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
         </div>
       </div>
       <div className="card-body card-body--chart">
-        <div className="stats-row">
+        <div className={`stats-row${isDD ? ' stats-row--two' : ''}`}>
+          {/* Drawdown mode: Current and Typical are the two drawdown figures above
+              the tabs, so they are not repeated here (simplify plan, Stage 5). Profit
+              mode keeps them — they appear nowhere else. */}
+          {!isDD && (
+            <>
           <div
             className="stat-pill"
             title={isDD
@@ -391,6 +396,8 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
                 (audit 2026-09-10). They now share one token. */}
             <div className="stat-pill-val reference">{typicalVal !== null ? `${fmt(typicalVal)}%` : '—'}</div>
           </div>
+            </>
+          )}
           <div
             className="stat-pill"
             // The bounds are the EXTREMES of the recorded history, not a band a live

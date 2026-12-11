@@ -68,6 +68,12 @@ const FEATURES: Record<string, { title: string; what: string }> = {
     what:
       'The five pillars behind the Health Score broken out individually — profitability, balance sheet, growth, cash flow and shareholder returns — so you can see which part of the business is carrying the score and which is dragging it.',
   },
+  // The Stock page's one lock (simplify plan, Stage 5): the two sections above, together.
+  'The Verdict and Scorecard': {
+    title: 'The Verdict and Scorecard',
+    what:
+      'Our verdict on this stock — where it sits in its Major Cycle, its rating and the price levels that would change the conclusion — and the five pillars behind its Health Score, scored one by one.',
+  },
   'The downloadable report': {
     title: 'The downloadable report',
     what:

@@ -1882,8 +1882,9 @@ feedback. The design rationale and both rounds of measurements are in `design-sy
   pinned, every clause click marking the clause it names, and — measured in the browser at
   1280 and 375 — that an auth card and a legal document render the SAME title and body
   size, including `AuthCard`'s 22px phone step-down.
-- **The scroll-spy is `lib/useScrollSpy.ts`** — the same one the Stock Detail subnav and
-  the offline report use, not a second implementation. It gained ONE opt-in option,
+- **The scroll-spy is `lib/useScrollSpy.ts`** — the same one the offline report uses (and the
+  Stock Detail sub-nav used until the page became tabs in Stage 5 of the simplify plan), not a
+  second implementation. It gained ONE opt-in option,
   `keepClickedAtPageEnd`, defaulting off so both existing callers are byte-identical.
 - **`LEGAL_DOCS` in `lib/publicNav.ts`** is the single source for the three documents;
   `FOOTER_LINKS` spreads it and `legal-doc.spec.ts` iterates it, so a fourth document is

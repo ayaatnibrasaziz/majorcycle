@@ -3,20 +3,15 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { AlertTriangle } from 'lucide-react';
+import { Dialog, DialogSheetContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { track } from '@/lib/analytics';
 import { Label } from '@/components/ui/label';
 import { acknowledgeDisclaimer } from '@/app/(app)/actions';
-import { RATING_PARTS, RATING_PARTS_TEXT } from '@/lib/ratingDefinition';
+import { RATING_PARTS } from '@/lib/ratingDefinition';
+import { OVERALL_LABELS, tierFromLabel } from '@/lib/ratings';
 
 export function OnboardingModal() {
   const router = useRouter();
@@ -54,122 +49,126 @@ export function OnboardingModal() {
 
   return (
     <Dialog open>
-      <DialogContent hideClose className="max-w-lg">
-        <DialogHeader>
-          <div className="flex items-center gap-3 mb-1">
+      {/* The shared pop-up shell (simplify plan, Stage 5, owner-approved 2026-12-11):
+          a sheet from the bottom on a phone, centred from 768px. No ✕ — the window is
+          the acknowledgement, and Escape cannot close it either (no onOpenChange). */}
+      <DialogSheetContent
+        hideClose
+        data-onboarding
+        className="min-[768px]:w-[min(520px,calc(100vw-2rem))] min-[768px]:max-h-[92vh]"
+      >
+        <DialogSheetHeader
+          className="pr-[18px]"
+          icon={
             <Image
               src="/logo.png"
-              alt="MajorCycle logo"
+              alt=""
               width={36}
               height={36}
-              className="w-9 h-9 rounded-[8px] flex-shrink-0 shadow-[0_2px_8px_rgba(30,92,179,.3)]"
+              className="h-9 w-9 flex-shrink-0 rounded-[8px] shadow-[0_2px_8px_rgba(30,92,179,.3)]"
             />
-            <DialogTitle>Welcome to MajorCycle</DialogTitle>
-          </div>
-          <DialogDescription>
-            Before you begin, please read and acknowledge the following.
-          </DialogDescription>
-        </DialogHeader>
+          }
+          title="Welcome to MajorCycle"
+          description="Two things to know before you start."
+        />
 
-        <div className="px-5 py-4 space-y-4 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-          {/* Methodology summary */}
-          <div>
-            <h2 className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-[0.6px] mb-2">
-              How MajorCycle Works
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-[18px] py-4 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+          <section aria-labelledby="onb-rating">
+            <h2
+              id="onb-rating"
+              className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.6px] text-[var(--text-muted)]"
+            >
+              How the rating works
             </h2>
-            <p>
-              MajorCycle identifies historical drawdown and recovery &quot;cycles&quot; in a
-              stock&apos;s price history. For each ticker it calculates:
-            </p>
-            <ul className="mt-2 space-y-1 pl-4 list-disc">
+            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {/* The three parts of the rating, from the ONE definition every surface
-                  reads (lib/ratingDefinition.ts). This list used to name "Cycle
-                  Position" as a part and never mention Cycle Payoff or a weight, so
-                  it described a different rating from the paywall and the landing page
-                  (beta review D-15). Strings, not JSX text, so no entity can eat a
-                  space here (CLAUDE.md 11ac). */}
+                  reads (lib/ratingDefinition.ts), weights included. Strings, not JSX
+                  text, so no entity can eat a space here (CLAUDE.md 11ac). */}
               {RATING_PARTS.map((part) => (
-                <li key={part.key}>
-                  <strong>{part.name}</strong>
-                  {` — ${part.what}`}
+                <li key={part.key} className="flex items-start gap-2.5">
+                  <span className="mt-px min-w-[40px] flex-shrink-0 rounded-[4px] bg-[var(--brand-light)] py-[3px] text-center font-[family-name:var(--font-mono)] text-[11px] font-bold text-[var(--brand-mid)]">
+                    {`${part.weight}%`}
+                  </span>
+                  <span>
+                    <strong className="text-[var(--text-primary)]">{part.name}</strong>
+                    {` — ${part.what}`}
+                  </span>
                 </li>
               ))}
+            </ul>
+            <p className="mb-2 mt-3">
+              {'Together they make the '}
+              <strong className="text-[var(--text-primary)]">Overall Rating</strong>
+              {', 0–100, shown as one of five labels:'}
+            </p>
+            <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="The five labels">
+              {OVERALL_LABELS.map((label) => (
+                <li key={label} className={`tier-badge tier-badge--${tierFromLabel(label)}`}>
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section
+            aria-labelledby="onb-disclaimer"
+            className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-stripe)] px-3.5 py-3"
+          >
+            <h2
+              id="onb-disclaimer"
+              className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-primary)]"
+            >
+              <AlertTriangle className="h-[15px] w-[15px] flex-shrink-0 text-[var(--status-warning-ink)]" aria-hidden="true" />
+              Information only — not financial advice
+            </h2>
+            {/* The same three statements the window has always made (decision #23/#24):
+                not advice, the labels are not recommendations, the past does not predict. */}
+            <ul className="m-0 flex list-disc flex-col gap-1.5 pl-4 text-[12px]">
               <li>
-                <strong>Overall Rating</strong>
-                {` — a 0–100 score made of those three parts: ${RATING_PARTS_TEXT}, mapped to one of five labels: `}
-                <span className="font-semibold text-[var(--c-tier-1)]">High Conviction</span>
-                ,{' '}
-                <span className="font-semibold text-[var(--c-tier-2)]">Constructive</span>
-                ,{' '}
-                <span className="font-semibold text-[var(--c-tier-3)]">Neutral</span>
-                ,{' '}
-                <span className="font-semibold text-[var(--c-tier-4)]">Cautious</span>
-                ,{' '}
-                <span className="font-semibold text-[var(--c-tier-5)]">Bearish</span>
+                {'MajorCycle is an educational and informational tool only. Nothing here is financial or investment advice, or a recommendation to buy or sell any security.'}
+              </li>
+              <li>
+                {'The five labels are '}
+                <strong className="text-[var(--text-primary)]">algorithmic summaries, not recommendations</strong>
+                {'. Analyst views are shown word for word, as third-party data.'}
+              </li>
+              <li>
+                {'Past performance does not indicate future results. Do your own research, and speak to a qualified financial adviser before you invest.'}
               </li>
             </ul>
-          </div>
-
-          {/* Disclaimer */}
-          <div className="bg-[var(--bg-stripe)] border border-[var(--border)] rounded-[var(--radius-sm)] px-4 py-3">
-            <h2 className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-[0.6px] mb-2">
-              ⚠ Important Disclaimer
-            </h2>
-            <p>
-              MajorCycle is an <strong>educational and informational tool only</strong>. It does
-              not constitute financial advice, investment advice, or a recommendation to buy or
-              sell any security.
-            </p>
-            <p className="mt-2">
-              <strong>Past performance does not indicate future results.</strong> Historical cycle
-              data is no guarantee of future price behaviour. Always conduct your own independent
-              research and consult a qualified financial adviser before making any investment
-              decision.
-            </p>
-            <p className="mt-2">
-              The ratings shown (High Conviction, Constructive, Neutral, Cautious, Bearish) are
-              <strong> algorithmic summaries, not recommendations</strong>. Analyst consensus data
-              is displayed verbatim as third-party information.
-            </p>
-          </div>
+          </section>
         </div>
 
-        {error && (
-          <p role="alert" className="px-5 -mt-1 text-[12px] text-[var(--status-danger-ink)]">
-            {error}
-          </p>
-        )}
-
-        {/* Stacked, not side-by-side. The acknowledgement is a full sentence and the
-            button is fixed-width, so sharing one row squeezed the label into a
-            three-line column against the dialog's max-w-lg. It now gets the full
-            width and the button sits beneath it. */}
-        <DialogFooter className="flex-col items-stretch gap-3">
+        <div className="flex flex-shrink-0 flex-col gap-3 border-t border-[var(--border)] px-[18px] py-3.5">
+          {error && (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-sm)] border border-[var(--status-danger-tint-strong)] bg-[var(--status-danger-tint)] px-3 py-2 text-[12px] text-[var(--status-danger-ink)]"
+            >
+              {error}
+            </p>
+          )}
           <div className="flex items-start gap-2.5">
             <Checkbox
               id="ack"
-              className="mt-[1px] flex-shrink-0"
+              className="mt-[2px] flex-shrink-0"
               checked={acknowledged}
               onCheckedChange={(v) => setAcknowledged(v === true)}
             />
             <Label
               htmlFor="ack"
-              className="text-[12px] font-medium leading-relaxed text-[var(--text-secondary)] cursor-pointer"
+              className="cursor-pointer text-[13px] font-medium normal-case tracking-normal leading-snug text-[var(--text-primary)]"
             >
               I understand and acknowledge — this is not financial advice
             </Label>
           </div>
-          <Button
-            onClick={handleProceed}
-            disabled={!acknowledged || loading}
-            size="default"
-          >
+          <Button onClick={handleProceed} disabled={!acknowledged || loading} size="lg" className="w-full">
             {loading ? 'Continuing…' : 'Continue to MajorCycle →'}
           </Button>
           {/* The documents this screen asks the reader to accept, and a way out for
               someone who would rather not (beta review D-10: it had neither). The
               links open beside this screen so nobody loses their place in it. */}
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11.5px] text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11.5px] text-[var(--text-muted)]">
             <a href="/terms" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[var(--brand-mid)]">
               Terms of Service
             </a>
@@ -182,8 +181,8 @@ export function OnboardingModal() {
               </button>
             </form>
           </div>
-        </DialogFooter>
-      </DialogContent>
+        </div>
+      </DialogSheetContent>
     </Dialog>
   );
 }

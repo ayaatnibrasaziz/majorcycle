@@ -1,7 +1,7 @@
 'use client';
 
 import { CANDLE, CHART_CHROME, CHART_INK } from '@/lib/chartTheme';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import {
   ColorType,
@@ -54,9 +54,11 @@ function rangeStartDate(range: Range): string | null {
 interface Props {
   priceBars: PriceBar[];
   ticker: string;
+  /** The figure row under the chart: Technical Levels, computed on the server. */
+  figures?: ReactNode;
 }
 
-export function PriceChart({ priceBars, ticker }: Props) {
+export function PriceChart({ priceBars, ticker, figures }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef     = useRef<IChartApi | null>(null);
   const sma50Ref     = useRef<ISeriesApi<'Line'> | null>(null);
@@ -333,6 +335,7 @@ export function PriceChart({ priceBars, ticker }: Props) {
         <div className="chart-canvas-wrap chart-h-lg">
           <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
         </div>
+        {figures}
       </div>
     </section>
   );

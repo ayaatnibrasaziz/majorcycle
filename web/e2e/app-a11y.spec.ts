@@ -214,8 +214,8 @@ test.describe('the signed-in product is accessible', () => {
   /**
    * Stock Detail's heading TREE, not just its h1.
    *
-   * ⚠️ AUDIT 5A-114, option B (owner-approved 2026-09-04). One `h1` from the shared
-   * header, one `h2` per sub-nav group, one `h3` per card — so a screen-reader user
+   * ⚠️ AUDIT 5A-114, option B (owner-approved 2026-09-04). One `h1` (the company), one
+   * `h2` per tab (four since Stage 5 of the simplify plan), one `h3` per card — so a screen-reader user
    * gets the same five-part map the sticky sub-nav gives everyone else, instead of a
    * single entry for a 7,700px page.
    *
@@ -269,9 +269,11 @@ test.describe('the signed-in product is accessible', () => {
     ).toMatch(/Apple/i);
 
     const groups = tree.filter((h) => h.level === 2).map((h) => h.text);
-    expect(groups, 'the five sub-nav groups must each be a heading').toEqual([
+    // Four since the page became tabs (simplify plan, Stage 5): the Scorecard is a card
+    // inside Thesis. Each tab panel's h2 names the tab, and a CLOSED panel keeps its
+    // headings in the DOM (it is invisible, not removed), so the whole tree is here.
+    expect(groups, 'the four tab groups must each be a heading').toEqual([
       'Thesis',
-      'Scorecard',
       'Cycle',
       'Fundamentals',
       'Sentiment',

@@ -37,3 +37,34 @@ export type StockSectionId = (typeof STOCK_SECTIONS)[number]['id'];
 export function sectionHeading(id: StockSectionId): string {
   return STOCK_SECTIONS.find((s) => s.id === id)!.label;
 }
+
+/**
+ * The live page's FOUR tabs (simplify plan, Stage 5, owner-approved 2026-12-11): the
+ * five groups above, with the Scorecard folded into Thesis — a tab holding one card is a
+ * wasted tap, and four labels fit a phone's width. The downloadable report keeps the
+ * five groups (`STOCK_SECTIONS`); only the live page has tabs.
+ *
+ * `hash` is the tab's own address (`/stocks/us/AAPL#cycle`). `panelId` is the group's
+ * old anchor id, kept on the tab's panel so every old `#sec-cycle` link still lands on
+ * the right tab and the section-reached analytics (`FunnelTracker`) still fire — now
+ * when a tab is OPENED, which is what "reached" means on a tabbed page.
+ */
+export const STOCK_TABS = [
+  { hash: 'thesis', panelId: 'sec-thesis', label: 'Thesis' },
+  { hash: 'cycle', panelId: 'sec-cycle', label: 'Cycle' },
+  { hash: 'fundamentals', panelId: 'sec-fundamentals', label: 'Fundamentals' },
+  { hash: 'sentiment', panelId: 'sec-sentiment', label: 'Sentiment' },
+] as const;
+
+export type StockTabHash = (typeof STOCK_TABS)[number]['hash'];
+
+/**
+ * Which tab an address names: its own hash (`#cycle`), or any old section anchor
+ * (`#sec-cycle`; `#sec-scorecard` is inside Thesis). Anything else: none.
+ */
+export function tabForHash(hash: string): StockTabHash | null {
+  const h = hash.replace(/^#/, '');
+  if (h === 'sec-scorecard') return 'thesis';
+  const tab = STOCK_TABS.find((t) => t.hash === h || t.panelId === h);
+  return tab ? tab.hash : null;
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { FoldList } from '@/components/stocks/Fold';
 import { BRAND, CANDLE, CHART_CHROME, CHART_INK } from '@/lib/chartTheme';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -759,7 +760,8 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
             {txs.length === 0 ? (
               <div className="smart-empty">No transactions available.</div>
             ) : (
-              <div className="smart-timeline">
+              <FoldList count={Math.min(txs.length, 10)}>
+              <div className="smart-timeline" data-fold-list>
                 {txs.slice(0, 10).map((tx, i) => {
                   const s = INSIDER_STYLE[tx.type];
                   return (
@@ -780,6 +782,7 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
                   );
                 })}
               </div>
+              </FoldList>
             )}
           </div>
 
@@ -810,7 +813,8 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
             {upgrades.length === 0 ? (
               <div className="smart-empty">No rating changes available.</div>
             ) : (
-              <div className="smart-timeline">
+              <FoldList count={Math.min(upgrades.length, 10)}>
+              <div className="smart-timeline" data-fold-list>
                 {upgrades.slice(0, 10).map((ac, i) => {
                   const cls = classifyAction(ac.action);
                   const gc  = gradeColor(ac.to_grade);
@@ -834,6 +838,7 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
                   );
                 })}
               </div>
+              </FoldList>
             )}
           </div>
         </div>

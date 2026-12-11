@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
 /**
@@ -51,7 +52,28 @@ interface HeaderProps {
 export function Header({ freeLeft = null }: HeaderProps) {
   const pathname = usePathname();
   const { title, ownsHeading } = getPageMeta(pathname);
-  const parent = PARENTS[pathname] ?? null;
+  const router = useRouter();
+  const stockDetail = pathname.startsWith('/stocks/');
+
+  // Where the reader was before this page, inside the app (pathname + query). The
+  // Stock page's back link returns THERE — Stocks with its filters, or Results — the
+  // way an app's back button does (simplify plan, Stage 5: "where you came from").
+  // The header persists across client navigations, so a ref sees every move.
+  const here = useRef<string | null>(null);
+  const [prev, setPrev] = useState<string | null>(null);
+  useEffect(() => {
+    const now = window.location.pathname + window.location.search;
+    if (here.current !== null && here.current !== now) setPrev(here.current);
+    here.current = now;
+  }, [pathname]);
+  const prevPath = prev?.split('?')[0] ?? null;
+  const cameFrom = stockDetail && (prevPath === '/stocks' || prevPath === '/results') ? prev : null;
+
+  const parent = stockDetail
+    ? cameFrom && prevPath === '/results'
+      ? { href: '/results', label: 'Results' }
+      : { href: cameFrom ?? '/stocks', label: 'Stocks' }
+    : (PARENTS[pathname] ?? null);
 
   // On a page that names itself, this strip is a label, not the page's heading.
   const Title = ownsHeading ? 'div' : 'h1';
@@ -76,9 +98,19 @@ export function Header({ freeLeft = null }: HeaderProps) {
           href={parent.href}
           data-header-back
           className="header-back flex-shrink-0"
+          onClick={(e) => {
+            // Back, not forward: the reader returns to the page they left, scroll and
+            // all, and the history does not grow a loop.
+            if (cameFrom && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+              e.preventDefault();
+              router.back();
+            }
+          }}
         >
           <ChevronLeft className="h-[18px] w-[18px]" aria-hidden="true" />
-          <span className="max-[767.98px]:sr-only">{parent.label}</span>
+          {/* On a phone the Stock page shows its label (there is room, and nothing
+              else in the bar until the ticker arrives); Results shows the arrow alone. */}
+          <span className={stockDetail ? 'stock-back-label' : 'max-[767.98px]:sr-only'}>{parent.label}</span>
           <span className="max-[767.98px]:hidden text-[var(--text-muted)]" aria-hidden="true">
             /
           </span>
@@ -121,9 +153,15 @@ export function Header({ freeLeft = null }: HeaderProps) {
             its own h1, so an unknown ticker was serving TWO — a state the "exactly one"
             test above could not see, because no unknown ticker is in APP_PATHS. */}
         {/* Truncate rather than wrap: the strip is a fixed 58px tall. */}
-        <Title className="text-[15px] font-bold text-[var(--text-primary)] tracking-[-0.3px] truncate">
+        <Title
+          className={`text-[15px] font-bold text-[var(--text-primary)] tracking-[-0.3px] truncate${stockDetail ? ' max-[767.98px]:hidden' : ''}`}
+        >
           {title}
         </Title>
+        {/* Phone, Stock page: once the reader scrolls past the price, the page puts the
+            ticker and price here (components/stocks/StockTabs.tsx) — the app pattern for
+            a page with a large title. Empty until then. */}
+        {stockDetail && <div id="header-stock-slot" className="min-[768px]:hidden min-w-0" />}
       </div>
 
       <div className="flex items-center gap-[10px] flex-shrink-0">
@@ -137,6 +175,8 @@ export function Header({ freeLeft = null }: HeaderProps) {
             {freeLeft} free screen{freeLeft === 1 ? '' : 's'}
           </span>
         )}
+        {/* A page's own actions on a phone (the Stock page's ⋯), placed by that page. */}
+        <div id="header-page-actions" className="contents" />
         {/* Account and Sign out lived in an email menu here. Account is a tab now and
             Sign out is on the Account page (simplify plan, Stage 1). */}
       </div>

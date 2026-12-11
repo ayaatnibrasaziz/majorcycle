@@ -1290,29 +1290,6 @@
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--verdict-color, var(--brand-mid));
 }
-.verdict-score-block {
-  display: flex; flex-direction: column; align-items: center;
-  gap: 6px; flex-shrink: 0; cursor: help;
-}
-.verdict-score-ring { position: relative; width: 84px; height: 84px; }
-.verdict-score-ring svg { width: 84px; height: 84px; transform: rotate(-90deg); }
-.verdict-score-ring-bg  { stroke: var(--border-faint); stroke-width: 6; fill: none; }
-.verdict-score-ring-fg  {
-  stroke: var(--verdict-color, var(--brand-mid));
-  stroke-width: 6; fill: none; stroke-linecap: round;
-  transition: stroke-dashoffset .6s cubic-bezier(.4,0,.2,1);
-}
-.verdict-score-num {
-  position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 24px; font-weight: 700;
-  color: var(--verdict-color, var(--brand-mid)); line-height: 1;
-}
-.verdict-score-caption {
-  font-family: 'Sora', sans-serif; font-size: 9px; font-weight: 600;
-  color: var(--text-muted); letter-spacing: 1.2px; text-transform: uppercase;
-}
 .verdict-thesis {
   padding: 14px 0 4px;
   font-family: 'Sora', sans-serif; font-size: 13px;
@@ -1367,10 +1344,8 @@
   font-family: 'Sora', sans-serif; font-size: 10px; color: var(--text-muted);
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; letter-spacing: .1px;
 }
-.verdict-footnote-divider { width: 1px; height: 10px; background: var(--border); }
 /* Where the two notes wrap onto separate lines the divider was left at the start of the
    second one, pointing at nothing. */
-@media (max-width: 640px) { .verdict-footnote-divider { display: none; } }
 @media (max-width: 640px) {
   .verdict-top { grid-template-columns: 1fr; gap: 14px; }
   .verdict-bands { grid-template-columns: 1fr; }
@@ -1613,6 +1588,8 @@
   display: grid; grid-template-columns: repeat(4, 1fr);
   gap: 10px; margin: 12px 0;
 }
+/* Drawdown mode keeps two figures (Lower Bound, Low points): see DrawdownOverlay. */
+.stats-row.stats-row--two { grid-template-columns: repeat(2, 1fr); }
 .stat-pill {
   background: var(--bg-stripe); border: 1px solid var(--border);
   border-radius: var(--radius-sm); padding: 10px 14px; text-align: center;
@@ -1924,16 +1901,38 @@ td.num             { font-weight: 600; }
 }
 /* Not sortable — neutralise the global `thead th:hover` colour shift. */
 .km-table thead th:hover { color: var(--text-muted); }
-.km-th-metric, .km-th-cat { text-align: left; }
+.km-th-metric { text-align: left; }
 .km-num { text-align: right; font-family: 'JetBrains Mono', monospace; }
 .km-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
-.km-table tbody tr:last-child { border-bottom: none; }
-.km-table tbody tr:nth-child(even) { background: var(--bg-stripe); }
+.km-table tbody:last-child tr:last-child { border-bottom: none; }
+/* Striping counts from each group's first metric (its heading is row 1). */
+.km-table tbody tr:not(.km-group-row):nth-child(odd) { background: var(--bg-stripe); }
+/* The group headings (components/stocks/KeyMetricsGroup.tsx). */
+.km-table tbody tr.km-group-row, .km-table tbody tr.km-group-row:hover { background: transparent; }
+.km-group-row th { padding: 12px 12px 8px; text-align: left; }
+.km-group-label, .km-group-btn {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
+  font-family: 'Sora', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--mt-cat, var(--brand-deep));
+}
+.km-group-count { display: inline-flex; align-items: center; gap: 4px; font-family: 'JetBrains Mono', monospace; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
+.km-group-btn { display: none; min-height: 40px; text-align: left; }
+.km-group-chev { width: 14px; height: 14px; transition: transform .15s; }
+.km-group[data-km-open='true'] .km-group-chev { transform: rotate(180deg); }
+/* Phone, live page: each heading is a button and a closed group shows only its heading. */
+@media (max-width: 767.98px) {
+  .stock-tab-panel .km-group-label { display: none; }
+  /* The table can be wider than the card (it scrolls sideways), so the heading is
+     held to the visible width — the card is the window less its 21px gutters, less
+     the cell's 12px padding each side — or its count and chevron sit off-screen. */
+  .stock-tab-panel .km-group-btn { display: flex; position: sticky; left: 12px; width: calc(100vw - 66px); }
+  .stock-tab-panel .km-group-row th { padding-block: 2px; }
+  .stock-tab-panel .km-group[data-km-open='false'] tr:not(.km-group-row) { display: none; }
+}
 .km-table tbody tr:hover { background: var(--bg-hover); }
 .km-table tbody td { padding: 8px 12px; vertical-align: middle; }
 .km-metric-cell { text-align: left; }
 .km-metric-label { display: inline-flex; align-items: center; gap: 4px; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-primary); cursor: help; }
-.km-cat-cell { text-align: left; }
 .km-value { font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
 .km-cmp { font-size: 11.5px; font-weight: 600; cursor: help; }
 .km-cmp--better { color: var(--c-up-ink); }
@@ -1962,10 +1961,8 @@ td.num             { font-weight: 600; }
    The fill and the border are now mixed from the ink, which also means they can
    never drift out of step with it. The fallback is there so a class nobody has
    defined renders readable prose rather than voiding the declaration. */
-.mt-cat-pill        { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 4px; font-family: 'Sora', sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap;
-                      color: var(--mt-cat, var(--text-secondary));
-                      background: color-mix(in srgb, var(--mt-cat, var(--text-secondary)) 10%, transparent);
-                      border: 1px solid color-mix(in srgb, var(--mt-cat, var(--text-secondary)) 28%, transparent); }
+/* Since Stage 5 of the simplify plan the category colour is the Key Metrics GROUP
+   HEADING's ink (`.km-group-label` / `.km-group-btn`), not a chip on every row. */
 .mt-cat-valuation     { --mt-cat: var(--cat-valuation); }
 .mt-cat-growth        { --mt-cat: var(--cat-growth); }
 .mt-cat-profitability { --mt-cat: var(--cat-profitability); }
@@ -2093,6 +2090,36 @@ td.num             { font-weight: 600; }
 /* Short interest */
 .si-grid                                    { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; }
 .si-arc-wrap                                { text-align: center; padding: 8px 0; }
+/* The Stock page's folds (components/stocks/Fold.tsx). Scoped to the live page's tab
+   panels, so the downloaded report — same components, no panels — shows everything. */
+.fold-more { display: none; }
+.stock-tab-panel .fold-more {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--brand-mid);
+}
+.stock-tab-panel .fold-more:hover { color: var(--brand-deep); }
+.fold-more-chev { width: 14px; height: 14px; transition: transform .15s; }
+[data-fold-open='true'] > .fold-more .fold-more-chev { transform: rotate(180deg); }
+.stock-tab-panel [data-fold='list'] > .fold-more { display: flex; justify-content: center; width: 100%; }
+.stock-tab-panel [data-fold='text'][data-fold-open='false'] .fold-text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+@media (max-width: 767.98px) {
+  .stock-tab-panel [data-fold='list'][data-fold-open='false'] [data-fold-list] > :nth-child(n+6) { display: none; }
+}
+/* A list folds on a phone only; from 768px every row shows and the button goes. */
+@media (min-width: 768px) {
+  .stock-tab-panel [data-fold='list'] > .fold-more { display: none; }
+}
+/* Technical Levels as the Price Chart's figure row (simplify plan, Stage 5). */
+.tech-embedded { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.tech-embedded-title {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
+  font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text-muted);
+}
+/* Beside the gauge, vertically centred on it; a reading width rather than the card's. */
+.si-grid                                    { align-items: center; }
+.si-stats                                   { max-width: 260px; margin-top: 0; }
 
 /* ⚠️ SHRINK PROTECTION IS UNCONDITIONAL — audit 5A-116.
    These three rules used to live inside the `max-width: 600px` block below, under a
@@ -4008,7 +4035,6 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   /* Chips: the wash is gone, so the shape has to come from an outline. */
   .tier-badge,
   .smart-pill,
-  .mt-cat-pill,
   .score-num,
   .stat-pill {
     border: 1px solid currentColor;
@@ -4041,16 +4067,6 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   width: 10px; height: 10px; border: 1px solid; border-radius: 2px; flex-shrink: 0;
 }
 
-/* Key Metrics on a phone (beta review B-22): the Category column took the width the
-   Value needed, so a reader saw "Gross Margin · PROFITABILITY ·" and the number was off
-   the right edge. Below 560px the category moves under the metric's name. */
-.km-cat-inline { display: none; }
-@media (max-width: 559.98px) {
-  .km-th-cat, .km-cat-cell { display: none; }
-  .km-cat-inline { display: inline-flex; margin-top: 4px; font-size: 8.5px; }
-  .km-metric-cell .km-metric-label { display: flex; }
-}
-
 /* The Stock Detail header (components/stocks/StockHeader.tsx, beta review B-29).
    Wide: identity over tags on the left, price block spanning both rows on the right —
    the old two-column layout. Phone: the tags take a full-width row of their own, so
@@ -4080,10 +4096,57 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   .stock-head-price { margin-top: 10px; }
 }
 
-/* A failed report download, said beside the button instead of in a browser pop-up
-   (components/stocks/StockSubnav.tsx, beta review B-35). Hangs below the sticky strip. */
-.report-error {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 5;
+/* ── The Stock page's tabs (simplify plan, Stage 5; components/stocks/StockTabs.tsx) ──
+   One strip, pinned under the top bar, holding the four tabs and — from 768px — the
+   page's two actions. It bleeds to the page edges as the sub-nav it replaced did, so it
+   reads as part of the top bar when pinned. The tabs keep the sub-nav's live look: the
+   pressed tab is the brand blue with a white dot, the others grey with a grey dot. */
+.stock-tabs {
+  position: sticky; top: var(--header-h); z-index: 50;
+  margin-inline: -1.5rem; padding-inline: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background-color: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.stock-tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
+.stock-tablist { display: flex; align-items: center; gap: 4px; }
+.stock-tab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; padding: 7px 14px; border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
+  transition: background-color .15s, color .15s; user-select: none;
+}
+.stock-tab:hover { background: var(--bg-stripe); color: var(--brand-mid); }
+.stock-tab[aria-selected='true'] { background: var(--brand-mid); color: #fff; box-shadow: 0 1px 0 var(--brand-deep) inset; }
+.stock-tab-dot { width: 5px; height: 5px; border-radius: 999px; background: currentColor; opacity: .6; }
+.stock-tab[aria-selected='true'] .stock-tab-dot { background: rgb(255 255 255 / 0.7); opacity: 1; }
+.stock-tabs-actions { position: relative; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+/* The live Methodology / locked-Download button, unchanged. */
+.stock-action-secondary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #fff;
+  padding: 6px 12px; font-size: 11px; font-weight: 600; color: var(--text-secondary);
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.stock-action-secondary:hover { background: var(--bg-hover); color: var(--brand-mid); border-color: var(--brand-bright); }
+.stock-action-narrow { display: none; }
+.stock-tab-panels { position: relative; }
+/* The open panel is in the flow; the others sit on top of it with their real width,
+   invisible and zero tall, so a chart inside one is already the right size when its
+   tab opens (StockTabs explains why not display: none). */
+.stock-tab-panel { padding-top: 2px; }
+.stock-tab-panel[data-active='false'] {
+  position: absolute; inset: 0 0 auto 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
+}
+.stock-tab-panel > * + * { margin-top: 18px; }
+/* The tab panels keep their h2 first (sr-only, absolutely placed): no gap before card 1. */
+.stock-tab-panel > h2.sr-only + * { margin-top: 0; }
+
+/* A failed report download, said under the strip instead of in a browser pop-up
+   (beta review B-35). Right-aligned under the button from 768px; full width on a phone,
+   whose Download is behind ⋯. */
+.stock-report-error {
+  position: absolute; top: calc(100% + 8px); right: 1.5rem; z-index: 5;
   width: max-content; max-width: min(320px, calc(100vw - 32px));
   margin: 0; padding: 8px 10px; border-radius: var(--radius-sm);
   /* Tint over an opaque surface: the strip behind it is frosted glass. */
@@ -4092,6 +4155,68 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   border: 1px solid var(--status-danger-tint-strong);
   color: var(--status-danger-ink); font-size: 12px; line-height: 1.45;
 }
+
+/* Tablet (768–1023px): "Report" and a Methodology icon, and tighter tabs, so four
+   tabs and two actions fit beside the 220px rail (500px of row at 768). */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .stock-tabs-row { gap: 8px; }
+  .stock-tablist { gap: 0; }
+  .stock-tab { padding: 7px 9px; gap: 5px; }
+  .stock-tabs-actions { gap: 6px; }
+  .stock-tabs-actions .stock-action-wide { display: none; }
+  .stock-tabs-actions .stock-action-narrow { display: inline; }
+  .stock-tabs-actions > .stock-action-secondary:first-child { padding: 6px 9px; }
+  .stock-tabs-actions .export-btn, .stock-tabs-actions .stock-action-secondary { padding-inline: 10px; }
+}
+@media (min-width: 768px) and (max-width: 859.98px) {
+  .stock-tab-dot { display: none; }
+}
+
+/* Phone: the four tabs share the width; the actions live behind ⋯ in the top bar. */
+@media (max-width: 767.98px) {
+  .stock-tabs-row { min-height: 56px; }
+  .stock-tablist { display: flex; gap: 2px; width: 100%; }
+  /* Each tab as wide as its word plus an equal share of what is left. */
+  .stock-tab { flex: 1 1 auto; min-height: 40px; padding: 7px 8px; font-size: 12px; }
+  .stock-tab-dot { display: none; }
+  .stock-tabs-actions { display: none; }
+  .stock-report-error { left: 1.5rem; right: 1.5rem; width: auto; max-width: none; }
+  /* Pinned: the bar's back link gives way to the ticker and price. */
+  /* Visually hidden, NOT display: none — it is the link's only name. */
+  html[data-stock-pinned] .stock-back-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+@media (max-width: 359.98px) {
+  .stock-tab { font-size: 11px; padding-inline: 4px; }
+}
+
+/* The phone top bar's ⋯ and the pinned ticker + price (placed there by StockTabs). */
+.stock-more-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: var(--radius-sm); color: var(--text-secondary);
+}
+.stock-more-btn:hover { background: var(--bg-hover); color: var(--brand-mid); }
+@media (min-width: 768px) { .stock-more-btn { display: none; } }
+.stock-pinned { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.stock-pinned-ticker { font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.stock-pinned-price { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.stock-pinned-change { font-family: var(--font-mono); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.stock-more-list { list-style: none; margin: 0; padding: 4px 0 8px; }
+.stock-more-list > li + li { border-top: 1px solid var(--border); }
+.stock-more-row {
+  display: flex; width: 100%; align-items: center; gap: 12px; min-height: 60px;
+  padding: 10px 18px; text-align: left;
+}
+.stock-more-row:hover { background: var(--bg-hover); }
+.stock-more-icon {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  background: var(--brand-light); color: var(--brand-mid);
+}
+.stock-more-title { display: block; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.stock-more-sub { display: block; font-size: 12px; color: var(--text-secondary); }
+
 
 /* The verb for pressing something: "tap" on a touch screen, "click" with a mouse
    (components/results/OpportunityMap.tsx). Hidden with display, so a screen reader

@@ -16,9 +16,6 @@ import { CHART_RIGHT_AXIS_WIDTH, fmtPerShare } from '@/lib/format';
 import type { FundamentalsSnapshot } from '@/lib/types';
 import {
   DISTRESS_YIELD_PCT,
-  PAYOUT_COMFORTABLE_MAX,
-  PAYOUT_DISPLAY_CAP,
-  PAYOUT_STRAINED_MAX,
   STREAK_EXCEPTIONAL_YEARS,
   STREAK_GREEN_YEARS,
   annualDividendSeries,
@@ -167,8 +164,6 @@ export function DividendHistory({ dividendHistory, fundamentals, currentClose }:
   // Consecutive years of growth; a resumption after a gap year is not growth.
   const streak = dividendStreak(completeHistory);
 
-  const { payoutRatioPct } = fundamentals;
-
   return (
     <div className="card card--stack-base">
       <div className="card-header">
@@ -309,39 +304,8 @@ export function DividendHistory({ dividendHistory, fundamentals, currentClose }:
             </div>
           </div>
 
-          {payoutRatioPct !== null && (
-            <div
-              className="summary-strip-item"
-              title={
-                Math.abs(payoutRatioPct) > PAYOUT_DISPLAY_CAP
-                  ? `Payout Ratio % — Dividends ÷ Net Income × 100. Actual ${payoutRatioPct.toFixed(1)}% (capped for display). A reading this far above 100% means the company is paying out far more than it earns — usually unsustainable.`
-                  : `Payout Ratio % — Dividends ÷ Net Income × 100. Below ${PAYOUT_COMFORTABLE_MAX}% = sustainable and room to grow · ${PAYOUT_COMFORTABLE_MAX}–${PAYOUT_STRAINED_MAX}% = moderately high · Above ${PAYOUT_STRAINED_MAX}% = potentially unsustainable.`
-              }
-            >
-              <div className="summary-strip-label">Payout Ratio</div>
-              <div
-                className="summary-strip-val"
-                style={{
-                  // A 0% payout, or any reading alongside a distressed yield, must
-                  // not flash green "sustainable" — that contradicts the ⚠ on the
-                  // yield. Show those neutral; colour the genuine sustainable/strained
-                  // bands only when the dividend isn't in distress.
-                  color:
-                    yieldDistressed || payoutRatioPct === 0
-                      ? 'var(--text-secondary)'
-                      : payoutRatioPct < PAYOUT_COMFORTABLE_MAX
-                        ? INK.up
-                        : payoutRatioPct < PAYOUT_STRAINED_MAX
-                          ? INK.neutral
-                          : INK.down,
-                }}
-              >
-                {Math.abs(payoutRatioPct) > PAYOUT_DISPLAY_CAP
-                  ? `${payoutRatioPct > 0 ? '>+' : '<−'}${PAYOUT_DISPLAY_CAP}%`
-                  : `${payoutRatioPct.toFixed(1)}%`}
-              </div>
-            </div>
-          )}
+          {/* Payout Ratio was a fourth pill; it is a Key Metrics row, with its sector
+              median and the same sustainable / strained bands (simplify plan, Stage 5). */}
         </div>
       </div>
     </div>

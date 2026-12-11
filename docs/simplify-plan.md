@@ -44,7 +44,7 @@ Stage 0 of that plan (fresh news, EPS decimals) is finished and merged separatel
 
 Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 7. Then onboarding.
 
-## Status (10 Dec 2026)
+## Status (12 Dec 2026)
 
 - **Stages 1, 2, 5 and 7: designs APPROVED by the owner. Nothing built yet.** **Stage 3 (Results): APPROVED
   10 Dec, including the four marked items** — 34 screens (11 phone, 11 tablet, 12 desktop), a
@@ -100,6 +100,27 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   checkout notices (never "Payment received" over a trial). Decided: the free plan shows no
   pill (it repeated "Free plan"), and the free-screen count stays in the header chip / rail
   rather than being added to the card a second time.
+  **Stage 5 (Stock page + first sign-in window) built on the same branch (12 Dec):** four tabs
+  (Thesis, Cycle, Fundamentals, Sentiment) under the name, price and key figures, pinned under
+  the header; the address carries the tab (`#cycle`) and every old `#sec-*` link still opens the
+  right one (`lib/stockSections.ts` `STOCK_TABS`, `components/stocks/StockTabs.tsx`). A closed
+  tab is kept in the page at its real width but invisible (not `display: none`, which drew the
+  charts 0 wide). Header: "‹ Stocks / Stock Detail" from 768px; on a phone "‹ Stocks" (back to
+  where the reader came from, Stocks or Results), ⋯ with Download Report and Methodology, and the
+  ticker and price in the bar once the price scrolls away. Repeats removed: the header rating
+  chip and upside line, the Verdict ring (its definition is in the ⓘ) and its disclaimer line,
+  the Scorecard's Health Score line, Valuation's Current P/E, Balance Sheet's Debt/Equity and
+  Current Ratio, Dividend's Payout Ratio, the drawdown Current/Typical tiles in Drawdown mode,
+  and "% vs current" under the analysts' consensus. Technical Levels is the Price Chart's figure
+  row; the analysts' price target opens Sentiment; Short Interest's paragraph is its ⓘ. Free
+  readers get one lock, "The Verdict and Scorecard", whose example shows both. Folds on the live
+  page only (the downloaded report shows everything): Company Overview at three lines with Read
+  more; on a phone, long lists show five then "Show all 10"; Key Metrics has one heading per
+  category (in its category colour) and on a phone only Valuation starts open. The first sign-in
+  window is a bottom sheet on a phone with the rating's three parts, the five labels and the
+  disclaimer, and the same write-once acknowledgement. Kept from the code: every empty and
+  "not available" state, the horizon note, the delisted banner, the free daily-view notice,
+  Profit mode's tiles, and section analytics (now sent when a tab is opened).
 - **Owner rule for the build (11 Dec):** every drawing is a reference only. Where the code shows
   something the drawings missed (a state, a figure, an edge case), keep it and decide sensibly;
   never drop behaviour because a drawing left it out. The first-login acknowledgement window is
