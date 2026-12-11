@@ -66,13 +66,18 @@ test.describe('the phone tab bar', () => {
     await expect(bar(page).getByRole('link', { name: 'Stocks' })).toHaveAttribute('aria-current', 'page');
 
     await bar(page).getByRole('link', { name: 'Account' }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    // 45s: a client-side move keeps the OLD address until the new page has been
+    // fetched, and the first visit to /account on a cold CI dev server compiles it —
+    // on 2026-12-11 that took longer than the default 15s and the test went flaky
+    // reading "/stocks" while the page was still on its way. A slower wait, not a
+    // weaker assertion: a tab that never navigates still fails.
+    await expect(page).toHaveURL(/\/account$/, { timeout: 45_000 });
     await expect(bar(page).getByRole('link', { name: 'Account' })).toHaveAttribute('aria-current', 'page');
     // Exactly one current tab, or a screen reader hears two "current page"s.
     await expect(bar(page).locator('[aria-current="page"]')).toHaveCount(1);
 
     await bar(page).getByRole('link', { name: 'Screener' }).click();
-    await expect(page).toHaveURL(/\/run$/);
+    await expect(page).toHaveURL(/\/run$/, { timeout: 45_000 });
     await expect(bar(page).getByRole('link', { name: 'Screener' })).toHaveAttribute('aria-current', 'page');
   });
 
