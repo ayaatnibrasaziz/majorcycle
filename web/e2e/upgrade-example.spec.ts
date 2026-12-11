@@ -38,7 +38,7 @@ test.describe('the frozen example agrees with the product', () => {
     const dialog = read('components/UpgradeDialog.tsx');
     const block = dialog.slice(dialog.indexOf('const FEATURES'), dialog.indexOf('const UNLOCKS'));
     const keys = [...block.matchAll(/^ {2}(?:'([^']+)'|(\w+)): \{/gm)].map((m) => m[1] ?? m[2]);
-    expect(keys.length, 'read the FEATURES keys').toBeGreaterThanOrEqual(7);
+    expect(keys.length, 'read the FEATURES keys').toBeGreaterThanOrEqual(6);
     expect([...keys].sort()).toEqual(Object.keys(EXAMPLE_FOR).sort());
     expect(exampleFor('Something we never lock')).toBeNull();
   });
@@ -227,18 +227,15 @@ test.describe('the example in each locked window', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page);
     // The E2E account has its three free screens untouched (lib/freeRuns.ts), so its
-    // upgrade window opens from the line under the Run button on /run. Results, with no
-    // screen run yet, is the lock page, whose own button opens the window. (The menu
-    // has no padlocked rows since the simplify plan's Stage 1.)
-    const openers = {
-      run: () => page.locator('[data-free-note]').getByRole('button', { name: /see what.s included/i }),
-      results: () => page.locator('main').getByRole('button', { name: /see what.s included/i }).first(),
-    };
-    for (const [path, kind] of [['/run', 'run'], ['/results', 'results']] as const) {
+    // upgrade window opens from the line under the Run button on /run. /results has no
+    // lock of its own since the simplify plan's Stage 3: it sends this reader to /run.
+    const opener = () => page.locator('[data-free-note]').getByRole('button', { name: /see what.s included/i });
+    for (const path of ['/run', '/results'] as const) {
       await page.goto(path);
-      const { dialog, ex } = await openLock(page, openers[kind](), kind);
+      await page.waitForURL(/\/run/);
+      const { dialog, ex } = await openLock(page, opener(), 'run');
       await expect(ex).toContainText('NVDA');
-      await expect(ex.locator('.tier-badge')).toHaveCount(kind === 'run' ? 3 : 5);
+      await expect(ex.locator('.tier-badge')).toHaveCount(3);
       await dialog.getByRole('button', { name: /not now/i }).click();
       await expect(dialog).toBeHidden();
     }

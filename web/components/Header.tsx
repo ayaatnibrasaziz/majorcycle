@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ChevronLeft } from 'lucide-react';
 
 /**
  * Title only (simplify plan, Stage 1): the subtitles repeated their titles. Titles
@@ -15,6 +16,11 @@ const PAGE_TITLES: Record<string, { title: string }> = {
   '/request': { title: 'Request a Ticker' },
   '/stocks': { title: 'Stocks' },
   '/account': { title: 'Account' },
+};
+
+/** A page that sits inside another tab, and the way back to it. */
+const PARENTS: Record<string, { href: string; label: string }> = {
+  '/results': { href: '/run', label: 'Screener' },
 };
 
 function getPageMeta(pathname: string) {
@@ -45,6 +51,7 @@ interface HeaderProps {
 export function Header({ freeLeft = null }: HeaderProps) {
   const pathname = usePathname();
   const { title, ownsHeading } = getPageMeta(pathname);
+  const parent = PARENTS[pathname] ?? null;
 
   // On a page that names itself, this strip is a label, not the page's heading.
   const Title = ownsHeading ? 'div' : 'h1';
@@ -61,9 +68,26 @@ export function Header({ freeLeft = null }: HeaderProps) {
     >
       {/* Phone: the mark stands where the rail's lockup stands on a wider screen, and
           takes the reader to the Screener — the product's home since Stage 1. */}
-      <Link href="/run" aria-label="MajorCycle — Screener" className="min-[768px]:hidden flex-shrink-0">
-        <Image src="/logo.png" alt="" width={28} height={28} className="w-[28px] h-[28px] rounded-[7px]" />
-      </Link>
+      {/* Results lives INSIDE the Screener tab (simplify plan, Stage 3), so its strip
+          leads back there: a back arrow on a phone in place of the mark, and a
+          "Screener / Results" trail from 768px. One link, two looks. */}
+      {parent ? (
+        <Link
+          href={parent.href}
+          data-header-back
+          className="header-back flex-shrink-0"
+        >
+          <ChevronLeft className="h-[18px] w-[18px]" aria-hidden="true" />
+          <span className="max-[767.98px]:sr-only">{parent.label}</span>
+          <span className="max-[767.98px]:hidden text-[var(--text-muted)]" aria-hidden="true">
+            /
+          </span>
+        </Link>
+      ) : (
+        <Link href="/run" aria-label="MajorCycle — Screener" className="min-[768px]:hidden flex-shrink-0">
+          <Image src="/logo.png" alt="" width={28} height={28} className="w-[28px] h-[28px] rounded-[7px]" />
+        </Link>
+      )}
       {/* `min-w-0` is load-bearing: a flex child defaults to `min-width: auto`, so
           without it the title refuses to shrink below its own text and pushes the
           free-screens chip off a 375px screen instead of truncating. The same

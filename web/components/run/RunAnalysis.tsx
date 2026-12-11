@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronRight, Play } from 'lucide-react';
 
 import { UpgradeDialog } from '@/components/UpgradeDialog';
+import { useMinWidth } from '@/lib/useMinWidth';
 import { PremiumLockInlineCta } from '@/components/stocks/PremiumLock';
 import { Dialog, DialogSheetContent, DialogTitle } from '@/components/ui/dialog';
 import { hasSpareFreeTicket, startFreeRun, useAnalysis } from '@/lib/analysis';
@@ -44,19 +45,6 @@ const DEFAULT_HORIZON: HorizonValue = {
  * where the button was, not an "earlier analysis" card. A reload starts afresh.
  */
 const tabRun = { started: false, changedSince: false };
-
-/** True from `px` wide up, once hydrated; false on the server and on a first paint. */
-function useMinWidth(px: number): boolean {
-  const [matches, setMatches] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(`(min-width: ${px}px)`);
-    const update = () => setMatches(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, [px]);
-  return matches;
-}
 
 /**
  * The Screener (simplify plan, Stage 2 — owner-approved 2026-12-10).

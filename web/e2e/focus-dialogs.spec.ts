@@ -4,6 +4,8 @@ import { join, relative } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
+import { SNAPSHOT_KEY } from '../lib/analysis';
+import { RUN_SNAPSHOT } from './fixtures/runSnapshot';
 import { modeFor, ringFailures, walkFocus } from './lib/focusRing';
 import { signIn, signInAs } from './lib/session';
 
@@ -16,7 +18,7 @@ import { signIn, signInAs } from './lib/session';
  * so none of them was measured at all. This file opens each one and walks it.
  *
  * ⚠️ And the list is GUARDED, not remembered: the last test reads the codebase and
- * fails if a component renders a `DialogContent` that nothing here opens. A hand-written
+ * fails if a component renders a `DialogContent` or `DialogSheetContent` that nothing here opens. A hand-written
  * list is exactly what left `/articles` unmeasured for a whole section's life.
  */
 
@@ -32,6 +34,11 @@ const COVERED = [
   'components/account/StartTrialModal.tsx',
   'components/stocks/MethodologyModal.tsx',
   'components/OnboardingModal.tsx',
+  // The phone pop-ups (`DialogSheetContent`, simplify plan): Customise, Results' Sort &
+  // filter and More, and the Opportunity map.
+  'components/run/RunAnalysis.tsx',
+  'components/results/ResultsToolbar.tsx',
+  'components/results/Results.tsx',
 ];
 
 /** A real account in a given billing state, deleted afterwards whatever happens. */
@@ -107,15 +114,59 @@ test.describe('every dialog shows focus at 375px', () => {
     });
   });
 
-  test('the upgrade dialog, opened from the Results lock page on a phone', async ({ page, browserName }) => {
+  test('the upgrade dialog, opened from the Screener on a phone', async ({ page, browserName }) => {
     test.setTimeout(240_000);
     await signIn(page);
     await page.setViewportSize({ width: 375, height: 812 });
-    // A locked feature on this account (no screen run yet) — the button that exists to
-    // explain the paywall. The menu's padlocked rows went with the simplify plan's Stage 1.
-    await page.goto('/results');
+    // The free-screens line under the Run button — the button that exists to explain the
+    // paywall. (It was the Results lock page; since the simplify plan's Stage 3 /results
+    // sends a reader without access to the Screener, which shows them this.)
+    await page.goto('/run');
     await page.locator('main').getByRole('button', { name: /see what.s included/i }).first().click();
     await walkDialog(page, browserName, 'the upgrade dialog');
+  });
+
+  test('Customise, on the Screener', async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    await signIn(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/run');
+    await page.locator('[data-customise-toggle]').click({ timeout: 60_000 });
+    await walkDialog(page, browserName, 'Customise');
+  });
+
+  /**
+   * Results' three pop-ups — Sort & filter, More and the Opportunity map — on a PAID
+   * account with a finished run seeded, because on the shared free account /results
+   * sends the reader to the Screener and none of them exists (11bd).
+   */
+  test('Sort & filter, More and the map, on Results', async ({ page, browserName }) => {
+    test.setTimeout(360_000);
+    test.skip(!SERVICE_KEY || !SUPABASE_URL, 'set SUPABASE_SERVICE_ROLE_KEY + NEXT_PUBLIC_SUPABASE_URL');
+    await withThrowawayAccount(
+      { subscription_status: 'active', grace_until: null, billing_blocked: false, acknowledged_disclaimer_at: new Date().toISOString() },
+      async (email, password) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await signInAs(page, email, password);
+        await page.goto('/stocks');
+        await page.evaluate(([k, snap]) => sessionStorage.setItem(k as string, JSON.stringify(snap)), [SNAPSHOT_KEY, RUN_SNAPSHOT] as const);
+        const open = async () => {
+          await page.goto('/results');
+          await expect(page.locator('.result-card').first()).toBeVisible({ timeout: 30_000 });
+        };
+        await open();
+        await page.locator('[data-filter-trigger]').click();
+        await walkDialog(page, browserName, 'Sort & filter');
+        await open();
+        await page.locator('[data-more-trigger]').click();
+        await walkDialog(page, browserName, 'More');
+        await open();
+        await page.locator('[data-more-trigger]').click();
+        await page.locator('[data-more="map"]').click();
+        await expect(page.locator('[data-map-dialog] .opp-legend-item').first()).toBeVisible({ timeout: 20_000 });
+        await walkDialog(page, browserName, 'the Opportunity map');
+      },
+    );
   });
 
   test('the methodology modal, on Stock Detail', async ({ page, browserName }) => {
@@ -161,7 +212,7 @@ test.describe('every dialog shows focus at 375px', () => {
     walk(join(root, 'components'));
     walk(join(root, 'app'));
     const dialogs = files
-      .filter((p) => /<DialogContent/.test(readFileSync(p, 'utf8')))
+      .filter((p) => /<Dialog(Sheet)?Content\b/.test(readFileSync(p, 'utf8')))
       .map((p) => relative(root, p).replace(/\\/g, '/'))
       .filter((p) => p !== 'components/ui/dialog.tsx' && !p.includes('dev-fixtures'));
     expect(dialogs.length, 'found no dialogs at all — the scan is broken').toBeGreaterThan(3);

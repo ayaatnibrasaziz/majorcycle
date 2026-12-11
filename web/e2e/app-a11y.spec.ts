@@ -53,13 +53,13 @@ const PASSWORD = process.env.E2E_PASSWORD;
 // never runs is indistinguishable from one that passes.
 
 /**
- * The signed-in pages. `/run` and `/results` render the locked panel for this
- * account (it holds no subscription) — a real state, but not the screener. The
- * entitled table's CONTRAST is covered in `app-contrast.spec.ts`; extending this
- * scan to it is a follow-up, and saying so here is cheaper than letting the file
- * imply a coverage it does not have.
+ * The signed-in pages, as the shared FREE account sees them. `/results` is not here:
+ * since the simplify plan's Stage 3 it has no page of its own for this account (no
+ * screen run yet) and redirects to `/run`, which is already on the list. The results
+ * themselves are scanned on a throwaway PAID account in "the PAID product is
+ * accessible" below, at three widths, with the filters and the map open.
  */
-const APP_PATHS = ['/stocks', '/stocks/us/AAPL', '/run', '/results', '/request', '/account'];
+const APP_PATHS = ['/stocks', '/stocks/us/AAPL', '/run', '/request', '/account'];
 
 /**
  * How many DOM elements a page must carry before it counts as rendered.
@@ -653,5 +653,23 @@ test.describe('the PAID product is accessible', () => {
       .poll(() => page.locator('.score-num').count(), { timeout: 45_000 })
       .toBeGreaterThanOrEqual(RUN_SNAPSHOT_ROWS);
     await check(`/results (entitled, ${width}px)`);
+
+    // Results' filters live in a pop-up (below 1024px) or a panel (1024px and up) since
+    // the simplify plan's Stage 3, and the map behind More — scanned OPEN, with a rule
+    // added, or none of those controls is scanned at all (11ax).
+    const wide = width >= 1024;
+    await page.locator(wide ? '[data-filter-trigger-wide]' : '[data-filter-trigger]').click();
+    const box = page.locator(wide ? '[data-filter-panel]' : '[data-filter-sheet]');
+    await expect(box).toBeVisible();
+    await box.getByRole('button', { name: /^More filters/ }).click();
+    await box.getByRole('button', { name: '+ Add filter' }).click();
+    await expect(box.locator('.adv-rule')).toHaveCount(1);
+    await check(`/results, filters open (entitled, ${width}px)`);
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+    await page.locator('[data-more-trigger]').click();
+    await page.locator('[data-more="map"]').click();
+    await expect(page.locator('[data-map-dialog] .opp-legend-item').first()).toBeVisible({ timeout: 20_000 });
+    await check(`/results, map open (entitled, ${width}px)`);
   });
 });

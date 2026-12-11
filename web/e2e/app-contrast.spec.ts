@@ -83,14 +83,12 @@ const unexpected = (p: Probe): Fail[] => p.fails.filter((f) => !isLogotype(f));
 const APP_PAGES = [
   '/stocks',
   '/stocks/us/AAPL',
-  // ⚠️ For the shared E2E account these two render the LOCKED panel, not the
-  // screener — that account has no subscription. Measuring them here is real
-  // coverage of a real state (it is what an expired subscriber sees), but it is
-  // NOT coverage of the product. The entitled table gets its own describe at the
-  // foot of this file, on a throwaway paid account, with a control that fails if
-  // it ever silently measures the lock screen instead.
+  // The shared E2E account has never subscribed and has its free screens left, so
+  // `/run` is the screener itself. `/results` is not listed: for an account with no
+  // screen run it redirects to `/run` (simplify plan, Stage 3). The results are
+  // measured on a throwaway PAID account at the foot of this file, with a control
+  // that fails if it ever measures an empty page.
   '/run',
-  '/results',
   '/request',
   '/account',
 ];

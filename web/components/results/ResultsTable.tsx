@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { InfoTip } from '@/components/ui/InfoTip';
 import {
@@ -30,9 +30,9 @@ import {
   type ViewMode,
 } from './columns';
 
-// The ranked results table. Desktop renders a banded, sortable table driven by the
-// active view mode (Simple / Analyst / Full); below `md` it collapses to stacked
-// cards (no horizontal scroll at 375px). A row click opens that stock's detail
+// The ranked results table. From 1024px it renders a banded, sortable table driven by
+// the active view mode (Simple / Analyst / Full); below that it is stacked cards (no
+// horizontal scroll at 320px). A row click opens that stock's detail
 // page; the Overall tier badge is clickable and filters by that tier instead of
 // navigating. Labels are our compliant tiers/zones — only the Analyst column shows
 // the Wall-Street consensus verbatim (third-party, CLAUDE.md #17).
@@ -67,19 +67,46 @@ export function ResultsTable({
 }) {
   const router = useRouter();
   const bands = VIEW_MODES[viewMode];
-  const columns: Field[] = bands.flatMap((b) => columnsForBand(b));
+  // Sector is shown UNDER the company's name rather than as a column of its own
+  // (simplify plan, Stage 3): the same line a card shows, and one column narrower.
+  // It is still a field — sortable from the Company heading's neighbour in a CSV, and
+  // filterable under "More filters".
+  const columnsOf = (b: BandKey) => columnsForBand(b).filter((c) => c.key !== 'sector');
+  const columns: Field[] = bands.flatMap(columnsOf);
 
   const open = (ticker: string) => router.push(tickerToPath(ticker) + horizonQuery);
+
+  // Does the table run past its box? Then say so: the columns beyond the edge are not
+  // otherwise visible, and a laptop shows no scrollbar until it is touched.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return undefined;
+    const ro = new ResizeObserver(() => setOverflows(wrap.scrollWidth > wrap.clientWidth + 1));
+    ro.observe(wrap);
+    const table = wrap.firstElementChild;
+    if (table) ro.observe(table);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <>
       {/* Desktop / tablet table */}
-      <div className="results-table-wrap hidden md:block">
+      {/* ⚠️ The table from 1024px, cards below it — tablets included (simplify plan,
+          Stage 3). A tablet beside the 220px rail had a table it could only read by
+          scrolling sideways; `RESULTS_TABLE_MIN_PX` in lib/shell.ts. */}
+      {overflows && (
+        <p className="results-table-hint hidden min-[1024px]:block" data-table-hint>
+          Scroll the table sideways for more columns →
+        </p>
+      )}
+      <div ref={wrapRef} className="results-table-wrap hidden min-[1024px]:block">
         <table className="results-table">
           <thead>
             <tr>
               {bands.map((b) => {
-                const cols = columnsForBand(b);
+                const cols = columnsOf(b);
                 return (
                   <th
                     key={b}
@@ -147,7 +174,7 @@ export function ResultsTable({
       </div>
 
       {/* Mobile cards */}
-      <div className="results-cards flex flex-col gap-2.5 md:hidden">
+      <div className="results-cards flex flex-col gap-2.5 min-[1024px]:hidden">
         {rows.map((r) => (
           <ResultCard
             key={r.ticker}
@@ -191,6 +218,13 @@ function renderCell(
       );
     case 'overall':
       return <OverallCell row={r} onTierFilter={onTierFilter} />;
+    case 'company':
+      return (
+        <span className="company-cell">
+          <span className="company-cell-name">{r.name ?? '—'}</span>
+          {r.sector && <span className="company-cell-sector">{r.sector}</span>}
+        </span>
+      );
     case 'valuation':
       // The Valuation score is health-gated; its label (Compelling…Expensive) is
       // derived from the SAME score tier that colours it, so the number and word

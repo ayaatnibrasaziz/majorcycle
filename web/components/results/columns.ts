@@ -68,7 +68,7 @@ export type BandKey =
   | 'growth';
 export type ViewMode = 'simple' | 'analyst' | 'full';
 export type FieldType = 'numeric' | 'categorical' | 'text';
-export type CellKind = 'ticker' | 'overall' | 'valuation' | 'health' | 'cyclePos' | 'analyst' | 'default';
+export type CellKind = 'ticker' | 'company' | 'overall' | 'valuation' | 'health' | 'cyclePos' | 'analyst' | 'default';
 export type TintKind = 'roe' | 'fcf' | 'de' | 'peg' | 'upside' | 'positive';
 export type Fmt =
   | 'price'
@@ -173,7 +173,7 @@ const targetIfComparable = (r: ResultRow): number | null => {
 export const FIELDS: Field[] = [
   // Identity
   { key: 'ticker', label: 'Ticker', type: 'text', band: 'identity', cell: 'ticker', fmt: 'text', align: 'left', get: (r) => r.ticker, filterable: false },
-  { key: 'name', label: 'Company', type: 'text', band: 'identity', cell: 'default', fmt: 'text', align: 'left', get: (r) => r.name, filterable: false },
+  { key: 'name', label: 'Company', type: 'text', band: 'identity', cell: 'company', fmt: 'text', align: 'left', get: (r) => r.name, filterable: false },
   { key: 'sector', label: 'Sector', type: 'categorical', band: 'identity', cell: 'default', fmt: 'text', align: 'left', get: (r) => r.sector, filterable: true },
 
   // MajorCycle Verdict

@@ -97,8 +97,11 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       onOpenAutoFocus={(event) => {
-        onOpenAutoFocus?.(event);
+        // Capture FIRST: a consumer that moves focus itself (the Results map focuses
+        // its own content) would otherwise be recorded as the opener, and closing
+        // would return focus to a node that has just been removed.
         captureOpener();
+        onOpenAutoFocus?.(event);
       }}
       onCloseAutoFocus={(event) => {
         onCloseAutoFocus?.(event);
@@ -162,8 +165,8 @@ export const DialogSheetContent = React.forwardRef<
         ref={ref}
         data-dialog-sheet
         onOpenAutoFocus={(event) => {
+          captureOpener(); // first — see the note in DialogContent
           onOpenAutoFocus?.(event);
-          captureOpener();
         }}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);

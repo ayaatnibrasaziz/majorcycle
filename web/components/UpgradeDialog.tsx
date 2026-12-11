@@ -81,11 +81,7 @@ const FEATURES: Record<string, { title: string; what: string }> = {
     what:
       'The screener. Point it at a ready-made basket, your own list or the whole universe, and it runs the Major Cycle analysis across every ticker at once instead of one stock at a time.',
   },
-  Results: {
-    title: 'Results',
-    what:
-      'The ranked output of a screener run — every stock you analysed sorted by rating, with filters, the opportunity map and CSV export, so you can narrow hundreds of names down to a short list.',
-  },
+
 };
 
 // Shared with StartTrialModal via lib/pricing — see PREMIUM_UNLOCKS for why the

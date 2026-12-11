@@ -79,6 +79,16 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   no-free-screens state as the screener with a subscribe button. Kept from the code where
   the drawing had less: the "uses 1 of your free screens" line, the empty-screen message
   above the button, and a hint when nothing is selected.
+  **Stage 3 (Results) built on the same branch (11 Dec):** the briefing carries the run line
+  (date, time, horizon) and loses its own disclaimer (the strip above says it); cards below
+  1024px and the table from 1024px, Simple first; one toolbar (search, Filter, Detail, More)
+  pinned under the header except on a phone held sideways; every filter in one place — a
+  "Sort & filter" sheet below 1024px, a Filter panel above — with removable chips and a count
+  shown only when filtered; More holds the Opportunity map (now a pop-up) and both downloads.
+  `/results` for a reader without access now redirects to `/run` on the server
+  (`check:entitlement-gates` asserts the redirect). Kept from the code: the Market filter for a
+  mixed run, the stack picker on the map, the skipped-tickers list with Request, the interrupted-run
+  notice, the "scroll sideways" hint when the table is wider than its box.
 - **Owner rule for the build (11 Dec):** every drawing is a reference only. Where the code shows
   something the drawings missed (a state, a figure, an edge case), keep it and decide sensibly;
   never drop behaviour because a drawing left it out. The first-login acknowledgement window is

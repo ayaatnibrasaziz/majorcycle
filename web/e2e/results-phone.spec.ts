@@ -47,6 +47,17 @@ async function openResults(page: Page, width: number): Promise<void> {
   await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 30_000 });
 }
 
+/** The "Sort & filter" pop-up, where Sort and Detail level live below 1024px. */
+async function openSheet(page: Page): Promise<void> {
+  await page.locator('[data-filter-trigger]').click();
+  await expect(page.locator('[data-filter-sheet]')).toBeVisible();
+}
+
+async function closeSheet(page: Page): Promise<void> {
+  await page.locator('.rf-show').click();
+  await expect(page.locator('[data-filter-sheet]')).toHaveCount(0);
+}
+
 const firstColumn = (page: Page) =>
   page.locator('.result-card .result-card-ticker').allTextContents();
 
@@ -90,7 +101,9 @@ test.describe('the Results page on a phone', () => {
   test('each detail level shows its own groups on the card', async ({ page }) => {
     await openResults(page, 375);
     for (const [mode, groups] of Object.entries(GROUPS)) {
+      await openSheet(page);
       await page.getByRole('button', { name: mode, exact: true }).click();
+      await closeSheet(page);
       const shown = await page.locator('.result-card').first().locator('.result-card-band').allTextContents();
       expect(shown.map((s) => s.trim()), `${mode} view`).toEqual(groups);
     }
@@ -98,7 +111,9 @@ test.describe('the Results page on a phone', () => {
 
   test('a card reads exactly as the desktop table does, cell for cell', async ({ page }) => {
     await openResults(page, 375);
+    await openSheet(page);
     await page.getByRole('button', { name: 'Full', exact: true }).click();
+    await closeSheet(page);
     const mismatches = await page.evaluate(() => {
       const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
       const heads = [...document.querySelectorAll('.results-table thead tr:last-child th')].map((th) =>
@@ -131,25 +146,108 @@ test.describe('the Results page on a phone', () => {
     expect(mismatches.out).toEqual([]);
   });
 
-  test('Sort by reorders the cards, and the arrow flips the order', async ({ page }) => {
+  test('Sort by reorders the cards, and the direction button flips the order', async ({ page }) => {
     await openResults(page, 375);
     const tickers = RUN_SNAPSHOT.results.map((r) => r.ticker);
+    await openSheet(page);
     await page.getByLabel('Sort by').selectOption('ticker');
+    await expect(page.locator('.rf-dir')).toHaveText('A to Z');
+    await closeSheet(page);
     expect(await firstColumn(page)).toEqual([...tickers].sort());
-    await page.locator('.rt-sort-dir').click();
+    await openSheet(page);
+    await page.locator('.rf-dir').click();
+    await closeSheet(page);
     expect(await firstColumn(page)).toEqual([...tickers].sort().reverse());
     // CONTROL: the default order is by Overall, highest first, and differs from both.
+    await openSheet(page);
     await page.getByLabel('Sort by').selectOption('overall');
+    await expect(page.locator('.rf-dir')).toHaveText('High to low');
+    await closeSheet(page);
     expect((await firstColumn(page))[0]).toBe('AAAA');
   });
 
-  test('the Market filter narrows the cards and the map', async ({ page }) => {
+  test('a one-market run offers no Market choice; a mixed one does, and it narrows', async ({ page }) => {
     await openResults(page, 375);
-    await page.getByLabel('Market').selectOption('au');
-    await expect(page.locator('.result-card')).toHaveCount(0);
-    await expect(page.getByText('No stocks match your filters')).toBeVisible();
-    await page.getByLabel('Market').selectOption('us');
+    await openSheet(page);
+    await expect(page.locator('[data-filter-sheet]').getByRole('heading', { name: 'Market' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    // The same run with one Australian ticker in it.
+    const mixed = {
+      ...RUN_SNAPSHOT,
+      results: RUN_SNAPSHOT.results.map((r) => (r.ticker === 'EEEE' ? { ...r, ticker: 'EEEE.AX' } : r)),
+    };
+    await page.evaluate(([k, snap]) => sessionStorage.setItem(k as string, JSON.stringify(snap)), [SNAPSHOT_KEY, mixed] as const);
+    await page.reload();
+    await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 30_000 });
+    await openSheet(page);
+    const sheet = page.locator('[data-filter-sheet]');
+    await sheet.getByRole('button', { name: 'AU', exact: true }).click();
+    await expect(sheet.locator('.rf-show')).toHaveText('Show 1 result');
+    await closeSheet(page);
+    await expect(page.locator('.result-card')).toHaveCount(1);
+    await expect(page.locator('[data-applied-chip="market"]')).toHaveText(/AU only/);
+    // The chip's ✕ removes just that filter.
+    await page.locator('[data-applied-chip="market"]').click();
     await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS);
+    await expect(page.locator('[data-applied-filters]')).toHaveCount(0);
+  });
+
+  test('the count shows only when filtered, and a filter reads back as a chip', async ({ page }) => {
+    await openResults(page, 375);
+    const count = page.locator('[data-result-count]');
+    await expect(count).toHaveClass(/sr-only/);
+    await expect(page.locator('[data-filter-trigger] .tool-badge')).toHaveCount(0);
+
+    await openSheet(page);
+    await page.locator('[data-filter-sheet]').getByRole('button', { name: '65+', exact: true }).click();
+    await closeSheet(page);
+    await expect(page.locator('[data-applied-chip="min"]')).toHaveText(/Min rating 65\+/);
+    await expect(count).toHaveText(`2 of ${RUN_SNAPSHOT_ROWS} results`);
+    await expect(count).not.toHaveClass(/sr-only/);
+    await expect(page.locator('[data-filter-trigger] .tool-badge')).toHaveText('1');
+
+    // The chip's ✕ takes the minimum off again.
+    await page.locator('[data-applied-chip="min"]').click();
+    await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS);
+    // A tier badge on a card narrows to that tier, and the chip names it.
+    await page.locator('.result-card').filter({ hasText: 'CCCC' }).locator('.result-card-filter').click();
+    await expect(page.locator('[data-applied-chip="tiers"]')).toHaveText(/Neutral/);
+    await expect(page.locator('.result-card')).toHaveCount(2);
+
+    // "Clear all" puts everything back, and the count leaves the screen (but not the
+    // page: its live region announces the change).
+    await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS);
+    await expect(count).toHaveClass(/sr-only/);
+    await expect(count).toHaveText(`${RUN_SNAPSHOT_ROWS} results`);
+  });
+
+  test('the briefing pills filter, read as pressed, and press again to undo', async ({ page }) => {
+    await openResults(page, 375);
+    const pill = page.locator('[data-pill="weak"]');
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.result-card')).toHaveCount(2);
+    await expect(page.locator('[data-applied-chip="tiers"]')).toHaveText(/Cautious \/ Bearish/);
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS);
+  });
+
+  test('More holds the map and both downloads; the map opens over the page and closes back', async ({ page }) => {
+    await openResults(page, 375);
+    await page.locator('[data-more-trigger]').click();
+    const sheet = page.locator('[data-more-sheet]');
+    await expect(sheet.locator('[data-more]')).toHaveText([/Opportunity map/, /Download CSV/, /Download Excel/]);
+    await sheet.locator('[data-more="map"]').click();
+    const map = page.locator('[data-map-dialog]');
+    await expect(map.locator('.opp-legend-item').first()).toBeVisible({ timeout: 15_000 });
+    // Focus lands on the pop-up itself, not on the title's ⓘ (which would open its bubble).
+    await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(map).toHaveCount(0);
+    await expect(page.locator('[data-more-trigger]')).toBeFocused();
   });
 
   test('a finished screen opens in a NEW tab, and signing out removes it', async ({ page, context }) => {
@@ -209,11 +307,28 @@ test.describe('the Results page on a phone', () => {
     await expect(page.getByText('Your last run did not finish.')).toHaveCount(0);
   });
 
-  test('from 768px the table is back, with no phone Sort box', async ({ page }) => {
+  test('cards run to 1023px with the pop-up; from 1024px the table, the Filter panel and headings', async ({ page }) => {
     await openResults(page, 768);
+    await expect(page.locator('.results-table')).toBeHidden();
+    await expect(page.locator('.result-card').first()).toBeVisible();
+    await openSheet(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-filter-trigger]')).toBeFocused();
+
+    await page.setViewportSize({ width: 1024, height: 900 });
     await expect(page.locator('.results-table')).toBeVisible();
-    await expect(page.locator('#rt-sort')).toBeHidden();
-    // The Market filter is on every width.
-    await expect(page.getByLabel('Market')).toBeVisible();
+    await expect(page.locator('[data-filter-trigger]')).toBeHidden();
+    await page.locator('[data-filter-trigger-wide]').click();
+    const panel = page.locator('[data-filter-panel]');
+    await expect(panel).toBeVisible();
+    // No Sort or Detail level in the panel: a desktop sorts from the headings and keeps
+    // Detail level on the toolbar.
+    await expect(panel.getByLabel('Sort by')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Bearish' }).click();
+    await expect(page.locator('.results-table tbody tr')).toHaveCount(RUN_SNAPSHOT_ROWS - 1);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator('[data-filter-trigger-wide]')).toBeFocused();
+    await expect(page.locator('[data-filter-trigger-wide] .tool-badge')).toContainText('1');
   });
 });

@@ -115,6 +115,11 @@ test.describe('the Opportunity Map on a completed screen', () => {
     });
     await viewResults.click();
     await page.waitForURL(/\/results/, { timeout: 30_000 });
+    // The map opens from More since the simplify plan (Stage 3), in a pop-up that stays
+    // open while the sweep below resizes the window.
+    await page.locator('[data-more-trigger]').click();
+    await page.locator('[data-more="map"]').click();
+    await expect(page.locator('[data-map-dialog]')).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.querySelectorAll('.opp-legend-item').length), {
         message: 'the Opportunity Map legend never rendered',
@@ -139,7 +144,7 @@ test.describe('the Opportunity Map on a completed screen', () => {
       const seen = await page.evaluate(() => {
         const wrap = document.querySelector('.opp-map-wrap');
         const svg = wrap?.querySelector('svg');
-        const card = wrap?.closest('.card, section');
+        const card = wrap?.closest('[data-opp-map]');
         if (!wrap || !svg || !card) return null;
         const box = (e: Element, t?: string) => {
           const r = e.getBoundingClientRect();

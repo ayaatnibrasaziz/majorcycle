@@ -30,7 +30,7 @@ import {
  * desktop dialog draw the same thing.
  */
 export function UpgradeExample({ kind }: { kind: ExampleKind }) {
-  const many = kind === 'run' || kind === 'results';
+  const many = kind === 'run';
   return (
     <figure
       data-testid="upgrade-example"
@@ -57,7 +57,6 @@ export function UpgradeExample({ kind }: { kind: ExampleKind }) {
       {kind === 'scorecard' && <ScorecardExample />}
       {kind === 'report' && <ReportExample />}
       {kind === 'run' && <RunExample />}
-      {kind === 'results' && <ResultsExample />}
     </figure>
   );
 }
@@ -362,7 +361,7 @@ function ReportExample() {
   );
 }
 
-function RankedRows({ rows, bars }: { rows: readonly ExampleRow[]; bars: boolean }) {
+function RankedRows({ rows }: { rows: readonly ExampleRow[] }) {
   return (
     <ol className="flex flex-col">
       {rows.map((r, i) => (
@@ -376,7 +375,6 @@ function RankedRows({ rows, bars }: { rows: readonly ExampleRow[]; bars: boolean
           </span>
           <span className="score-stack">
             <ScoreAndBadge row={r} />
-            {bars && <CompositionBar row={r} />}
           </span>
         </li>
       ))}
@@ -398,12 +396,8 @@ function RunExample() {
         ))}
       </ul>
       <p className="my-1.5 text-center text-[11px] text-[var(--text-muted)]">↓ one run, ranked ↓</p>
-      <RankedRows rows={EXAMPLE_SCREEN.slice(0, 3)} bars={false} />
+      <RankedRows rows={EXAMPLE_SCREEN.slice(0, 3)} />
       <p className="mt-1 text-[10.5px] text-[var(--text-muted)]">…and the rest of the list.</p>
     </div>
   );
-}
-
-function ResultsExample() {
-  return <RankedRows rows={EXAMPLE_SCREEN} bars />;
 }

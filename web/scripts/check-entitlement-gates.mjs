@@ -237,9 +237,17 @@ const PREMIUM_KEYS = [
         /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\)\)/.test(src) ||
         setupOnlyForm) &&
       /const free = await freeScreenerState\(viewer\)/.test(src);
-    if (!(plain || freeRuns) || !/PremiumLockPage/.test(src)) {
+    // /results (simplify plan, Stage 3): the refusal is `redirect('/run')` instead of a
+    // lock page of its own — the Screener shows the lock. Allowed ONLY on /results, only
+    // as the one-line early return, and only with next/navigation's redirect imported.
+    const isResults = parts.includes('results');
+    const refuses = isResults
+      ? /if \(!viewer\.entitled && !\(free && free\.used > 0\)\) redirect\('\/run'\);/.test(src) &&
+        /import \{ redirect \} from 'next\/navigation';/.test(src)
+      : /PremiumLockPage/.test(src);
+    if (!(plain || freeRuns) || !refuses) {
       fail(
-        `${parts.join('/')} does not return <PremiumLockPage> when unentitled`,
+        `${parts.join('/')} does not ${isResults ? "redirect to /run" : 'return <PremiumLockPage>'} when unentitled`,
         'requirePremiumPage() reports entitlement rather than redirecting on it, so\n' +
           '  without this early return the page renders its premium content for everyone.',
       );

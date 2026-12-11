@@ -90,7 +90,8 @@ export const EXAMPLE_FOR = {
   Scorecard: 'scorecard',
   'The downloadable report': 'report',
   'Run Analysis': 'run',
-  Results: 'results',
+  // No 'Results' (simplify plan, Stage 3): /results has no lock of its own any more —
+  // a reader without access is sent to the Screener, whose window shows 'run'.
 } as const;
 
 export type ExampleKind = (typeof EXAMPLE_FOR)[keyof typeof EXAMPLE_FOR];

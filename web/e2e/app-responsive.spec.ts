@@ -301,7 +301,10 @@ function report(label: string, failures: string[]): void {
 test.describe('no signed-in page scrolls sideways — FREE account', () => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'set E2E_EMAIL + E2E_PASSWORD to run');
 
-  for (const path of PATHS) {
+  // Not /results: for this account (no screen run) it redirects to /run (simplify
+  // plan, Stage 3), so a row for it would measure /run a second time. The results are
+  // swept on the PAID account below, where they render.
+  for (const path of PATHS.filter((p) => p !== '/results')) {
    for (const band of BANDS) {
     const widths = widthsIn(band.from, band.to);
     test(`${path} fits every width of ${band.name}`, async ({ page, browserName }) => {
@@ -309,7 +312,6 @@ test.describe('no signed-in page scrolls sideways — FREE account', () => {
       // (measured, Layer H4: 0.86s vs 0.50s) — a sweep of 240 widths, not a reader.
       test.setTimeout(browserName === 'chromium' ? 300_000 : 600_000);
       await signIn(page);
-      if (path === '/results') await seedResults(page);
       // ⚠️ /run is NOT the upsell for this account since 2026-12-04: it has never
       // subscribed and has used none of its three free screens (lib/freeRuns.ts), so it
       // gets the real screener. Measured as the full page, with its own control below.

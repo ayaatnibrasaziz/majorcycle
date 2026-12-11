@@ -71,3 +71,12 @@ export const SCORECARD_BAR_CHROME_PX = 168;
  * (phone) or a centred pop-up (tablet): the page is too narrow to show it alongside.
  */
 export const CUSTOMISE_INLINE_MIN_PX = 1024;
+
+/**
+ * Where the Results list turns from cards into the banded table (simplify plan, Stage 3).
+ * Below it — phones AND tablets — a stock is a card and sorting/filtering lives in one
+ * "Sort & filter" pop-up, because the table's column headings (where a desktop sorts)
+ * need more width than a tablet beside the 220px rail has. The CSS literal is
+ * `min-[1024px]:`; Tailwind cannot read this constant (see above).
+ */
+export const RESULTS_TABLE_MIN_PX = 1024;

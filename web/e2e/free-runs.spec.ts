@@ -140,7 +140,11 @@ test.describe('a free account, end to end', () => {
 
     // The results page is open to a reader who has used a free screen.
     await page.goto('/results');
-    await expect(page.getByText(/Results is part of the paid analysis/i)).toHaveCount(0);
+    // ⚠️ Since the simplify plan's Stage 3 a refused /results REDIRECTS to /run rather
+    // than showing a lock, so "no lock text" would pass on a refusal too. Assert the
+    // page stayed, and that it is the results page.
+    await expect(page).toHaveURL(/\/results$/);
+    await expect(page.locator('[data-results-list], .results-empty').first()).toBeVisible({ timeout: 30_000 });
   });
 
   test('the gate takes only a ticket the database issued to THIS reader, recently', async ({
@@ -234,7 +238,11 @@ test.describe('a free account, end to end', () => {
     await page.keyboard.press('Escape');
     // Their results stay theirs.
     await page.goto('/results');
-    await expect(page.getByText(/Results is part of the paid analysis/i)).toHaveCount(0);
+    // ⚠️ Since the simplify plan's Stage 3 a refused /results REDIRECTS to /run rather
+    // than showing a lock, so "no lock text" would pass on a refusal too. Assert the
+    // page stayed, and that it is the results page.
+    await expect(page).toHaveURL(/\/results$/);
+    await expect(page.locator('[data-results-list], .results-empty').first()).toBeVisible({ timeout: 30_000 });
     // And the card falls back to the worked example.
     await page.goto('/stocks');
     const showMe = page.getByTestId('start-here').getByRole('button', { name: /^Show me/ });

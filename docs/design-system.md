@@ -1048,15 +1048,21 @@ Browse's result list also shows an **`aria-hidden` column-header legend** ("Stoc
 Market Cap") aligned to the row layout so the right-hand market-cap value is labelled; the live
 **result count** is a `role="status" aria-live="polite"` region (mirrors the Results toolbar).
 
-### Provenance Bar
+### Results toolbar (simplify plan, Stage 3)
 
-The "Major Cycle engine" status strip at the top of Results.
-
-> **Do not name the third-party data provider in user-facing copy (S9, owner decision).** We don't advertise where the raw data comes from. Earlier copy said "via Yahoo Finance"; that name was removed everywhere it was visible (header analyst badge, Analyst Targets, News, Onboarding) while keeping the compliance-relevant "third-party data — not our rating" framing for analyst figures (decision #17). Internal code/comments and the Python provider name may stay; only user-visible copy must be generic. *(The Latest-News article links still resolve to the source's URLs — those are the real article destinations, not a label.)*
+The Provenance Bar is retired (Dec 2026): its run date and horizon moved into the briefing's
+top line. Results has ONE toolbar (`ResultsToolbar.tsx`), pinned under the header from 520px of
+height: search, Filter, Detail (1024px and up) and More. Every filter lives in one shared set of
+controls (`ResultsFilters.tsx`) shown as a "Sort & filter" sheet below 1024px and a Filter panel
+above it; the applied ones show as removable chips (`AppliedFilters.tsx`), and the count line
+appears only when the list is filtered (a screen-reader status announces it either way). The
+briefing pills, the tier chips, a card's tier badge and the map legend all set one `hiddenTiers`.
+More holds the Opportunity map (a pop-up; its stack picker is drawn inside the pop-up, because a
+modal makes everything outside it inert) and both downloads.
 
 ### Briefing Card
 
-The "Analyst Briefing" callout at the top of Results. **Avatar-left, content-right** layout. The avatar is a **score-ring** that mirrors the Stock Detail Verdict ring (faint track + brand-blue arc, `--brand-mid`): the arc fills to the share of the run rating Constructive or better, with the **count** of those stocks centred and an "OF {total}" caption beneath (the count font scales with its digit length so it stays clean from 1 to 1,000+ stocks). *(History: this replaced the original `TrendingUp` Lucide icon, which read as generic/"AI"; a percentage-in-ring and a "live" freshness dot were tried and removed — the owner wanted the meaningful count and the cleaner detail-page ring look, no dot.)* Copy is built from the live in-memory run in **compliant language only** — framed around our five tiers (Constructive or better / Cautious or Bearish), never the reference's "Buy Zone / STRONG BUY / AVOID". The standout/top-pick is chosen from **fully-scored** rows only (an FH-withheld, cycle-only name can't headline unless nothing in the run is fully scored — matches `RunComplete`). Carries the "Information only — not financial advice" line in-card so the disclaimer is visible without scrolling (#4/#12).
+The "Analyst Briefing" callout at the top of Results. **Avatar-left, content-right** layout. The avatar is a **score-ring** that mirrors the Stock Detail Verdict ring (faint track + brand-blue arc, `--brand-mid`): the arc fills to the share of the run rating Constructive or better, with the **count** of those stocks centred and an "OF {total}" caption beneath (the count font scales with its digit length so it stays clean from 1 to 1,000+ stocks). *(History: this replaced the original `TrendingUp` Lucide icon, which read as generic/"AI"; a percentage-in-ring and a "live" freshness dot were tried and removed — the owner wanted the meaningful count and the cleaner detail-page ring look, no dot.)* Copy is built from the live in-memory run in **compliant language only** — framed around our five tiers (Constructive or better / Cautious or Bearish), never the reference's "Buy Zone / STRONG BUY / AVOID". The standout/top-pick is chosen from **fully-scored** rows only (an FH-withheld, cycle-only name can't headline unless nothing in the run is fully scored — matches `RunComplete`). Its top line carries the run date, time and horizon (from the retired Provenance Bar). Since Stage 3 of the simplify plan it no longer carries its own disclaimer: the shell's strip directly above it says "Information only — not financial advice" (#4/#12).
 
 ### Results table — view modes + columns (Layer E)
 
