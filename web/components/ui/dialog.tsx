@@ -206,15 +206,15 @@ export const DialogSheetContent = React.forwardRef<
           'fixed z-[200] flex flex-col overflow-hidden bg-[var(--bg-surface)] shadow-[var(--shadow-lg)]',
           // Phone: the full width, from the bottom edge, never taller than 92% of the
           // screen so a strip of the page shows above it and says what it covers. The
-          // safe-area inset keeps its last button clear of an iPhone's home indicator.
-          'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[var(--radius)] border-t border-[var(--border)] pb-[env(safe-area-inset-bottom)]',
+          // room under its last line is a spacer in globals.css ([data-dialog-sheet]).
+          'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[var(--radius)] border-t border-[var(--border)]',
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
           'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
           // 768px and up: centred, as every other pop-up.
           'min-[768px]:inset-x-auto min-[768px]:bottom-auto min-[768px]:left-1/2 min-[768px]:top-1/2',
           'min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2',
-          'min-[768px]:w-[min(480px,calc(100vw-2rem))] min-[768px]:max-h-[85vh] min-[768px]:pb-0',
+          'min-[768px]:w-[min(480px,calc(100vw-2rem))] min-[768px]:max-h-[85vh]',
           'min-[768px]:rounded-[var(--radius)] min-[768px]:border',
           'min-[768px]:data-[state=closed]:slide-out-to-bottom-0 min-[768px]:data-[state=open]:slide-in-from-bottom-0',
           'min-[768px]:data-[state=closed]:zoom-out-95 min-[768px]:data-[state=open]:zoom-in-95',
@@ -277,6 +277,7 @@ export function DialogSheetHeader({
 export function DialogSheetFine({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-sheet-fine
       className={cn(
         'flex-shrink-0 border-t border-[var(--border)] bg-[var(--bg-stripe)] px-[18px] py-2.5 text-center text-[11px] leading-relaxed text-[var(--text-muted)]',
         className

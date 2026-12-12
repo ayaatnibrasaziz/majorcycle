@@ -76,6 +76,7 @@ export function ArticleDoc({
   article,
   section,
   related,
+  footerNote,
   cta,
   children,
 }: {
@@ -85,6 +86,10 @@ export function ArticleDoc({
   section: DocLink;
   /** Sibling articles. May be empty — a section starts with one piece. */
   related: readonly DocLink[];
+  /** The closing line under the Related links. Supplied by the section, because
+   *  Learn's wording ("browse the rest of the library") is wrong for a dated
+   *  article list. */
+  footerNote: React.ReactNode;
   /**
    * The closing offer, rendered AFTER the body and OUTSIDE
    * `[data-article-body]`. Every Learn piece and article passes one (Stage 7).
@@ -183,28 +188,32 @@ export function ArticleDoc({
 
           {cta}
 
-          {related.length > 0 && (
-            <>
-              <hr className="mt-10 border-0 border-t border-[var(--border)]" />
-              <footer className="mt-6">
-                <nav aria-label="Related">
-                  <p className="micro text-[var(--text-secondary)]">Related</p>
-                  {/* Each link on its own 40px row (simplify plan, Stage 7): one line
-                      apart they were about 22px to tap, which a phone cannot hit
-                      reliably. */}
-                  <ul className="mt-1.5 list-none pl-0">
-                    {related.map((r) => (
-                      <li key={r.href} className="mt-0">
-                        <Link href={r.href} className="flex min-h-[40px] items-center">
-                          {r.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              </footer>
-            </>
-          )}
+          <hr className="mt-10 border-0 border-t border-[var(--border)]" />
+
+          <footer className="mt-6">
+            {related.length > 0 && (
+              <nav aria-label="Related">
+                <p className="micro text-[var(--text-secondary)]">Related</p>
+                {/* One plain line per link, no gap between them — the live site's
+                    look, kept on purpose (owner, 12 Dec). */}
+                <ul className="mt-2.5 list-none pl-0">
+                  {related.map((r) => (
+                    <li key={r.href} className="mt-0">
+                      <Link href={r.href}>{r.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+
+            {/* A quiet invitation, never a wall (the brief's words). Someone who
+                came for a definition and got one has already been served; the
+                offer is here because it would be strange to hide it, not because
+                the article is bait. */}
+            <p className={`small text-[var(--text-secondary)]${related.length > 0 ? ' mt-6' : ''}`}>
+              {footerNote}
+            </p>
+          </footer>
         </div>
       </article>
     </PageFrame>

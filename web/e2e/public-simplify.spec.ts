@@ -130,14 +130,23 @@ test.describe('Articles and Learn', () => {
     expect(new Set([...headings, LEARN_DEFAULT_CTA.heading]).size).toBe(headings.length + 1);
   });
 
-  test('related links are 40px rows', async ({ page }) => {
-    await open(page, learnPath(LEARN_ARTICLES[0]!.slug), 375);
-    const links = page.getByRole('navigation', { name: 'Related' }).getByRole('link');
-    expect(await links.count()).toBeGreaterThan(0);
-    for (const box of await links.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
-      expect(box).toBeGreaterThanOrEqual(40);
-    }
-  });
+  for (const path of [learnPath(LEARN_ARTICLES[0]!.slug), '/articles/how-far-do-asx-shares-fall']) {
+    test(`${path}: related links sit line on line, with the closing line under them`, async ({ page }) => {
+      // The live site's look, kept on purpose (owner, 12 Dec): no gap between two
+      // related links, and the section's closing sentence after them.
+      await open(page, path, 375);
+      const related = page.getByRole('navigation', { name: 'Related' });
+      const items = related.locator('li');
+      expect(await items.count()).toBeGreaterThan(1);
+      const boxes = await items.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+      for (let i = 1; i < boxes.length; i++) {
+        expect(boxes[i]!.top - boxes[i - 1]!.bottom, 'a gap between two related links').toBeLessThanOrEqual(1);
+      }
+      const closing = page.locator('article footer > p.small');
+      await expect(closing).toBeVisible();
+      await expect(closing.getByRole('link')).toHaveCount(2);
+    });
+  }
 });
 
 test.describe('the one short disclaimer line', () => {

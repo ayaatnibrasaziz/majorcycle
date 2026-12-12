@@ -110,9 +110,11 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   ticker and price in the bar once the price scrolls away. Repeats removed: the header rating
   chip and upside line, the Verdict ring (its definition is in the ⓘ) and its disclaimer line,
   the Scorecard's Health Score line, Valuation's Current P/E, Balance Sheet's Debt/Equity and
-  Current Ratio, Dividend's Payout Ratio, the drawdown Current/Typical tiles in Drawdown mode,
-  and "% vs current" under the analysts' consensus. Technical Levels is the Price Chart's figure
-  row; the analysts' price target opens Sentiment; Short Interest's paragraph is its ⓘ. Free
+  Current Ratio, Dividend's Payout Ratio, and "% vs current" under the analysts' consensus
+  (the drawdown Current/Typical tiles were removed too, then RESTORED on 12 Dec: the owner
+  wants all four figures in both modes, under the chart). Technical Levels is the Price
+  Chart's figure row, ABOVE the chart since 12 Dec so the price chart sits directly on the
+  Drawdown/Profit chart; the analysts' price target opens Sentiment; Short Interest's paragraph is its ⓘ. Free
   readers get one lock, "The Verdict and Scorecard", whose example shows both. Folds (the
   downloaded report has the same tabs and folds, owner 12 Dec): Company Overview at three lines with Read
   more; on a phone, long lists show five then "Show all 10"; Key Metrics has one heading per

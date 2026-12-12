@@ -391,12 +391,14 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
         </div>
       </div>
       <div className="card-body card-body--chart">
-        <div className={`stats-row${isDD ? ' stats-row--two' : ''}`}>
-          {/* Drawdown mode: Current and Typical are the two drawdown figures above
-              the tabs, so they are not repeated here (simplify plan, Stage 5). Profit
-              mode keeps them — they appear nowhere else. */}
-          {!isDD && (
-            <>
+        <div className="chart-canvas-wrap chart-h-sm">
+          <div ref={containerRef} data-drawdown-chart style={{ width: '100%', height: '100%' }} />
+        </div>
+        <div className="stats-row stats-row--below">
+          {/* All four figures in BOTH modes, under the chart (owner, 12 Dec): the
+              chart reads against them, and the Drawdown and Profit views must match.
+              Stage 5 had dropped Current and Typical in Drawdown mode as repeats of
+              the figures above the tabs. */}
           <div
             className="stat-pill"
             title={isDD
@@ -419,8 +421,6 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
                 (audit 2026-09-10). They now share one token. */}
             <div className="stat-pill-val reference">{typicalVal !== null ? `${fmt(typicalVal)}%` : '—'}</div>
           </div>
-            </>
-          )}
           <div
             className="stat-pill"
             // The bounds are the EXTREMES of the recorded history, not a band a live
@@ -457,9 +457,6 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
             <div className="stat-pill-label">{isDD ? 'Low points' : 'High points'}</div>
             <div className="stat-pill-val">{eventsVal}</div>
           </div>
-        </div>
-        <div className="chart-canvas-wrap chart-h-sm">
-          <div ref={containerRef} data-drawdown-chart style={{ width: '100%', height: '100%' }} />
         </div>
       </div>
     </div>

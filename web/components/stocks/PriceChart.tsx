@@ -55,7 +55,7 @@ function rangeStartDate(range: Range): string | null {
 interface Props {
   priceBars: PriceBar[];
   ticker: string;
-  /** The figure row under the chart: Technical Levels, computed on the server. */
+  /** The figure row above the chart: Technical Levels, computed on the server. */
   figures?: ReactNode;
 }
 
@@ -349,10 +349,13 @@ export function PriceChart({ priceBars, ticker, figures }: Props) {
         </div>
       </div>
       <div className="card-body card-body--chart">
+        {/* Technical Levels sit ABOVE the chart (owner, 12 Dec), so the price chart
+            meets the Drawdown/Profit chart directly below it and a reader can compare
+            the two curves date for date. */}
+        {figures}
         <div className="chart-canvas-wrap chart-h-lg">
           <div ref={containerRef} data-price-chart style={{ width: '100%', height: '100%' }} />
         </div>
-        {figures}
       </div>
     </section>
   );

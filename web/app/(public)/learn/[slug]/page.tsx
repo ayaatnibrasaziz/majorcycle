@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ArticleDoc } from '@/components/ArticleDoc';
@@ -115,10 +116,14 @@ export default async function LearnArticlePage({
           label: `Learn${theme ? ` · ${theme.label}` : ''}`,
         }}
         related={related}
-        // One "Try it yourself" box, the same one the articles use, worded by topic
-        // (simplify plan, Stage 7). The closing paragraph that offered "See how it
-        // works, or browse the rest of the library" is gone: the label at the top
-        // and the header lead to the same places.
+        footerNote={
+          // Kept under the Related links (owner, 12 Dec, as on the live site).
+          <>
+            MajorCycle runs this analysis on listed companies across the US, Australia
+            and Canada. <Link href="/">See how it works</Link>, or{' '}
+            <Link href={LEARN_INDEX_PATH}>browse the rest of the library</Link>.
+          </>
+        }
         cta={<ArticleCta {...(theme?.cta ?? LEARN_DEFAULT_CTA)} />}
       >
         <Body />

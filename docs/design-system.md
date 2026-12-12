@@ -1279,6 +1279,12 @@ Every pop-up that sells or explains — lock, trial, support, delete — is a
 `DialogSheetHeader` (tinted band, icon, title, one sentence, the ✕) and, where it has fine
 print, a `DialogSheetFine` strip. **One main button; the ✕ closes** — there is no "Not now".
 
+**Room under a phone sheet (owner, 12 Dec).** Below 768px every sheet ends with a spacer of
+16px plus the home-indicator inset (`[data-dialog-sheet]::after` in globals.css), the room
+Apple's and Google's sheet guidance keeps under the last control. The inset alone is 0 on
+Android and in a desktop browser, which left buttons and fine print on the screen edge. It is
+a spacer rather than padding so a sheet ending in the grey fine-print strip stays grey.
+
 - **Lock** (`UpgradeDialog`): the feature's own sentence, the reason note when there is one
   (ended, card failed, setup not finished, paused), the free-screen offer, the worked
   example, and ONE button. With free screens left that is *Run a free screen*, with the card
@@ -1417,7 +1423,7 @@ One main button per screen, nothing said twice, help text into an ⓘ. What chan
   row stays in the HTML, hidden (`ShowMoreRows`).
 - **Every Learn piece** ends with the same "Try it yourself" box the articles use
   (`ArticleCta`), worded by topic (`LEARN_THEMES[].cta`, fallback `LEARN_DEFAULT_CTA`). The
-  closing paragraphs on both kinds of page went; Related links are 40px rows.
+  Related links and the closing line under them stay as on the live site (owner, 12 Dec).
 - **Legal documents:** no notice box (they show no rating; the footer and the Disclaimer's own
   opening say it). "On this page" is folded behind one row below 1024px (native `<details>`).
 - **Something went wrong** is the same card as Page not found, with a full-width "Try again".

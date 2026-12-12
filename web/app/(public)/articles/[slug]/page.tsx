@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ArticleDoc } from '@/components/ArticleDoc';
@@ -110,9 +111,19 @@ export default async function ArticlePage({
         article={article}
         section={{ href: ARTICLES_INDEX_PATH, label: 'Articles' }}
         related={related}
-        // No closing paragraph since Stage 7 (owner-approved 10 Dec): "See the other
-        // articles, or start with the Learn library" repeated the label at the top
-        // and the header. Where the figures came from is said in the article itself.
+        footerNote={
+          // ⚠️ This promised that "every figure here is measured with the same
+          // code the product runs" — true of the first piece, and a claim about
+          // every future one (owner, 2026-08-29). An article may quote a
+          // regulator, a filing or a study we did not run. Kept under the Related
+          // links (owner, 12 Dec, as on the live site).
+          <>
+            This article says where its figures came from and which day they were
+            taken. <Link href={ARTICLES_INDEX_PATH}>See the other articles</Link>,
+            or <Link href="/learn">start with the Learn library</Link> if you want
+            the terms explained first.
+          </>
+        }
         cta={<ArticleCta text={'ctaText' in article ? article.ctaText : undefined} />}
       >
         <Body />

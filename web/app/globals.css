@@ -1588,8 +1588,8 @@
   display: grid; grid-template-columns: repeat(4, 1fr);
   gap: 10px; margin: 12px 0;
 }
-/* Drawdown mode keeps two figures (Lower Bound, Low points): see DrawdownOverlay. */
-.stats-row.stats-row--two { grid-template-columns: repeat(2, 1fr); }
+/* Under the Drawdown/Profit chart (owner, 12 Dec): the card's own padding ends it. */
+.stats-row.stats-row--below { margin: 12px 0 0; }
 .stat-pill {
   background: var(--bg-stripe); border: 1px solid var(--border);
   border-radius: var(--radius-sm); padding: 10px 14px; text-align: center;
@@ -2111,8 +2111,23 @@ td.num             { font-weight: 600; }
 @media (min-width: 768px) {
   .stock-tab-panel [data-fold='list'] > .fold-more { display: none; }
 }
-/* Technical Levels as the Price Chart's figure row (simplify plan, Stage 5). */
-.tech-embedded { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+/* Room under a phone sheet's last line (owner, 12 Dec). Apple and Material both keep
+   about 16px between a sheet's last control and the screen edge, ON TOP of the
+   home-indicator inset — which is 0 on Android and in a desktop browser, so the
+   inset alone left buttons and fine print touching the edge. A spacer rather than
+   padding, so a sheet that ends in the grey fine-print strip stays grey to the edge. */
+@media (max-width: 767.98px) {
+  [data-dialog-sheet]::after {
+    content: ''; flex: none;
+    height: calc(16px + env(safe-area-inset-bottom));
+    background: var(--bg-surface);
+  }
+  [data-dialog-sheet]:has(> [data-sheet-fine])::after { background: var(--bg-stripe); }
+}
+
+/* Technical Levels as the Price Chart's figure row (simplify plan, Stage 5), ABOVE
+   the chart since 12 Dec, so the price chart sits straight on the drawdown chart. */
+.tech-embedded { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .tech-embedded-title {
   display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
   font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text-muted);
@@ -2159,6 +2174,9 @@ td.num             { font-weight: 600; }
 @media (max-width: 600px) {
   .ownership-grid                           { grid-template-columns: 1fr; }
   .si-grid                                  { grid-template-columns: 1fr; }
+  /* Stacked, the rows take the card's width like Ownership's — the 260px reading width
+     is for the side-by-side layout, and under a centred gauge it left them lopsided. */
+  .si-stats                                 { max-width: none; }
   .smart-money-grid                         { grid-template-columns: 1fr; }
   .smart-event                              { grid-template-columns: 1fr; row-gap: 3px; }
   .smart-event-date                         { text-align: left; }
