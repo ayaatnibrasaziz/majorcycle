@@ -146,7 +146,8 @@ const BUDGETS = [
   // the real screener for it instead of the 303 KB lock card. Measured 395 KB; the
   // budget is that plus about a quarter, the rule above.
   ['/run', 480, true, 'the screener entry point — the real screener since free screens'], // 395
-  ['/request', 370, true, 'Request a Ticker, which loads the listings search'], // 294
+  // `/request` left this list on 2026-12-12 (simplify plan, Stage 6): it redirects to
+  // `/stocks`, weighed above, where Request a Ticker now lives inside the search.
 ];
 
 /**

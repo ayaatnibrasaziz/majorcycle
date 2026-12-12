@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { RequestThisTicker } from '@/components/stocks/RequestThisTicker';
+
 /**
  * "Not in our coverage yet" — the friendly refusal for a ticker we don't hold.
  *
@@ -46,12 +48,7 @@ export default function NotInCoverage() {
           MajorCycle.
         </p>
         <div className="flex items-center gap-2 justify-center">
-          <Link
-            href="/request"
-            className="inline-flex items-center gap-1.5 bg-gradient-to-br from-[var(--brand-mid)] to-[var(--brand-deep)] text-white text-[12px] font-semibold px-4 py-2 rounded-[var(--radius-sm)] shadow-[0_2px_8px_rgba(30,92,179,.25)] hover:-translate-y-px hover:shadow-[0_4px_14px_rgba(30,92,179,.35)] transition-all"
-          >
-            Request a Ticker
-          </Link>
+          <RequestThisTicker className="inline-flex items-center gap-1.5 bg-gradient-to-br from-[var(--brand-mid)] to-[var(--brand-deep)] text-white text-[12px] font-semibold px-4 py-2 rounded-[var(--radius-sm)] shadow-[0_2px_8px_rgba(30,92,179,.25)] hover:-translate-y-px hover:shadow-[0_4px_14px_rgba(30,92,179,.35)] transition-all" />
           <Link
             href="/stocks"
             className="inline-flex items-center gap-1.5 bg-white border border-[var(--border-strong)] text-[var(--text-secondary)] text-[12px] font-semibold px-4 py-2 rounded-[var(--radius-sm)] hover:bg-[var(--bg-hover)] hover:text-[var(--brand-mid)] hover:border-[var(--brand-bright)] transition-all"

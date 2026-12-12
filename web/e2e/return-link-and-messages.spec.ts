@@ -74,7 +74,8 @@ test('the contact form keeps what was typed when the server refuses it', async (
 test('a failed ticker request reads as a failure, not a success', async ({ page }) => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'needs the E2E account');
   await signIn(page);
-  await page.goto('/request');
+  // Request a Ticker lives in the Stocks search (simplify plan, Stage 6): a search that
+  // finds nothing we cover offers the request there.
   await page.route('**/api/request-ticker', (r) =>
     r.fulfill({
       status: 503,
@@ -82,6 +83,7 @@ test('a failed ticker request reads as a failure, not a success', async ({ page 
       body: JSON.stringify({ error: 'We could not check that listing just now. Please try again in a minute.' }),
     }),
   );
+  await page.goto('/stocks');
   await page.getByPlaceholder(/ticker|company/i).first().fill('PLSE');
   const request = page.getByRole('button', { name: /^Request/ }).first();
   await request.waitFor({ timeout: 30_000 });

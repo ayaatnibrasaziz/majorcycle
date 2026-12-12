@@ -120,7 +120,20 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   window is a bottom sheet on a phone with the rating's three parts, the five labels and the
   disclaimer, and the same write-once acknowledgement. Kept from the code: every empty and
   "not available" state, the horizon note, the delisted banner, the free daily-view notice,
-  Profit mode's tiles, and section analytics (now sent when a tab is opened).
+  Profit mode's tiles, and section analytics (now sent when a tab is opened). The Methodology
+  pop-up became the phone sheet too (12 Dec), with the tier names whole and focus returning
+  to ⋯ when it closes.
+  **Stage 6 (Stocks) built on the same branch (12 Dec):** search first, then the market chips;
+  Sort, Sector, Industry and the cycle horizon beside the search from 1024px and in one
+  "Sort & filter" pop-up below it (with a count, Reset and "Show N stocks"); the Custom horizon
+  with the Screener's labels, and an invalid value said on the page with a way back to it.
+  Request a Ticker lives in the search: a search that finds nothing we cover shows "Not
+  covered yet" (each listed match with Request or its status) and everyone's recent requests;
+  a search that found some offers the same card under the list. `/request` redirects to
+  Stocks carrying the search, and "Not in our coverage yet" opens Stocks searching for that
+  ticker. Requesting is one helper for Stocks and Results (success green, failure red with
+  the server's words). The "New here?" card is gone. Kept from the code: the 120-row pages with
+  Show more / Show all, the address-bar state, the four request statuses, the column legend.
 - **Owner rule for the build (11 Dec):** every drawing is a reference only. Where the code shows
   something the drawings missed (a state, a figure, an edge case), keep it and decide sensibly;
   never drop behaviour because a drawing left it out. The first-login acknowledgement window is
@@ -165,7 +178,7 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
 ## What will not change
 
 Every feature, every figure, prices, the paywall rules, the free screens, the downloadable report
-(it stays one long page), the data. Colours and fonts stay; only layout, grouping and words change.
+(it now has the stock page's tabs and folds — owner, 12 Dec), the data. Colours and fonts stay; only layout, grouping and words change.
 
 ## How we will know
 

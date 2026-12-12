@@ -3334,57 +3334,34 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
 }
 
 /* ============================================================
-   Request a Ticker
+   Requesting a ticker — the notice and the status pills, shared by the Stocks search
+   (components/stocks/RequestInSearch.tsx, styled in stocks.css) and the Results
+   "couldn't be scored" strip. The /request page itself became a redirect in the
+   simplify plan's Stage 6.
    ============================================================ */
-.req-page { max-width: 760px; }
-
-.req-search-card {
-  background: var(--bg-surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow-sm);
-}
-
+/* Success is GREEN since Stage 6 (as approved in the design): it was the brand blue, and
+   the same box in red is the failure — three colours for two outcomes is one too many
+   to tell apart at a glance. */
 .req-notice {
   display: flex; align-items: center; gap: 8px; margin-top: 10px;
-  padding: 8px 12px; border-radius: var(--radius-sm);
-  background: var(--brand-light); border: 1px solid var(--brand-light-border);
-  font-size: 12px; color: var(--brand-mid);
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--status-success-tint); border: 1px solid var(--status-success-tint-strong);
+  font-size: 12.5px; line-height: 1.45; color: var(--status-success-ink);
 }
 /* ⚠️ `opacity: .7` until 2026-08-22 — 3.40:1 on the notice, against a 4.5 floor.
    Found by GREPPING for faded text rather than by measuring, because the notice
    only appears after a reader adds a ticker and the contrast probe walks pages in
    their initial state: an element that renders only after an interaction has never
-   been measured by anything we own (CLAUDE.md 14g). The colour was always fine —
-   brand-mid is 6.49 on white — and the fade was the whole defect (11q). */
-.req-notice-x { margin-left: auto; background: none; border: none; cursor: pointer; color: var(--brand-mid); }
+   been measured by anything we own (CLAUDE.md 14g). The colour was always fine (it was
+   brand-mid then; the success ink now) and the fade was the whole defect (11q). */
+.req-notice-x { margin-left: auto; flex-shrink: 0; background: none; border: none; cursor: pointer; color: var(--status-success-ink); padding: 4px; }
 .req-notice--error {
   background: var(--status-danger-tint); border-color: var(--status-danger-tint-strong); color: var(--status-danger-ink);
 }
 .req-notice--error .req-notice-x { color: var(--status-danger-ink); }
 .req-notice-x:hover { opacity: 1; }
 
-.req-empty { margin-top: 12px; font-size: 12px; color: var(--text-muted); font-style: italic; }
-
-.req-results { margin-top: 10px; display: flex; flex-direction: column; }
-.req-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px;
-  flex-wrap: wrap; padding: 9px 4px; border-bottom: 1px solid var(--border);
-}
-.req-row:last-child { border-bottom: none; }
-.req-id { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: 8px; }
 .req-sym { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text-primary); flex-shrink: 0; }
-.req-name { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.req-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; margin-left: auto; }
-.req-exch { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: .4px; }
-
-.req-add {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 10px; border-radius: var(--radius-sm);
-  background: var(--brand-mid); color: #fff; border: none; cursor: pointer;
-  font-size: 11px; font-weight: 600; transition: background .15s;
-}
-.req-add:hover:not(:disabled) { background: var(--brand-deep); }
-.req-add:disabled { opacity: .6; cursor: default; }
-
 .req-pill {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
@@ -3404,19 +3381,6 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
 .req-pill--ok { background: color-mix(in srgb, var(--status-success) 14%, transparent); color: var(--status-success-ink); }
 .req-pill--queued { background: var(--bg-stripe); color: var(--text-secondary); border-color: var(--border); }
 .req-pill--bad { background: color-mix(in srgb, var(--status-danger) 12%, transparent); color: var(--status-danger-ink); }
-
-.req-recent { margin-top: 26px; }
-.req-recent-title {
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
-  color: var(--text-muted); margin-bottom: 10px;
-}
-.req-recent-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.req-recent-row {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-}
-.req-recent-mkt { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
 
 /* Run results → "outside coverage" one-click request */
 .skipped-req-list { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }

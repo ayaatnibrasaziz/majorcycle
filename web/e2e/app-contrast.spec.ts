@@ -89,7 +89,9 @@ const APP_PAGES = [
   // measured on a throwaway PAID account at the foot of this file, with a control
   // that fails if it ever measures an empty page.
   '/run',
-  '/request',
+  // Request a Ticker, inside the Stocks search since the simplify plan's Stage 6 (the
+  // /request page is now a redirect): a search that finds nothing we cover.
+  '/stocks?q=Austral%20Gold',
   '/account',
   // Each Account row OPEN (simplify plan, Stage 4): a closed row hides its form.
   '/account#profile',

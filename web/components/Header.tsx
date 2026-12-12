@@ -14,7 +14,6 @@ import { ChevronLeft } from 'lucide-react';
 const PAGE_TITLES: Record<string, { title: string }> = {
   '/results': { title: 'Results' },
   '/run': { title: 'Screener' },
-  '/request': { title: 'Request a Ticker' },
   '/stocks': { title: 'Stocks' },
   '/account': { title: 'Account' },
 };

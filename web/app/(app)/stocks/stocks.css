@@ -1,0 +1,141 @@
+/* ============================================================
+   Stocks (simplify plan, Stage 6 — owner-approved designs)
+   Search first; market chips; Sort, Sector, Industry and the cycle horizon beside the
+   search from 1024px and in one "Sort & filter" pop-up below it
+   (STOCKS_FILTERS_INLINE_MIN_PX in lib/shell.ts — CSS cannot read that constant).
+   A route stylesheet, not globals.css: only this page draws it, and the landing page
+   sits at its page-weight budget.
+   ============================================================ */
+
+.stocks-wide { display: none; }
+@media (min-width: 1024px) {
+  .stocks .stocks-wide { display: flex; }
+  .stocks .stocks-narrow { display: none; }
+}
+
+/* Row 1: search, then the filter button (narrow) or the three dropdowns (wide). */
+.stocks-bar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+.stocks-search {
+  display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; height: 44px;
+  padding: 0 12px; background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); transition: border-color .15s;
+}
+.stocks-search:focus-within { border-color: var(--brand-bright); }
+.stocks-search input {
+  border: none; outline: none; background: transparent; width: 100%; min-width: 0;
+  font-family: 'Sora', sans-serif; font-size: 14px; color: var(--text-primary);
+}
+.stocks-search input::placeholder { color: var(--text-muted); }
+.stocks-search input::-webkit-search-cancel-button { cursor: pointer; }
+.stocks-selects { gap: 10px; flex: 0 1 auto; min-width: 0; }
+.stocks-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.stocks-field-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.stocks .stocks-select { height: 44px; font-size: 13px; color: var(--text-primary); width: 180px; max-width: 100%; }
+@media (min-width: 1024px) {
+  .stocks .stocks-search { max-width: 420px; }
+}
+@media (min-width: 1280px) {
+  .stocks .stocks-select { width: 190px; }
+}
+
+/* Row 2: the market chips (a full-width row of four below 1024px), and the horizon. */
+.stocks-bar2 { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.stocks-markets { grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 100%; }
+@media (min-width: 1024px) {
+  .stocks .stocks-markets { display: flex; flex: 0 0 auto; gap: 8px; }
+  .stocks .stocks-markets .rf-seg-btn { min-width: 52px; padding: 0 14px; }
+}
+.stocks-horizon { align-items: center; gap: 6px; flex-wrap: wrap; }
+.stocks-horizon-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--brand-mid);
+}
+.stocks-hz { display: flex; gap: 6px; margin-left: 6px; }
+.stocks-hz-btn {
+  height: 34px; padding: 0 12px; cursor: pointer;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  transition: border-color .15s, color .15s;
+}
+.stocks-hz-btn:hover { border-color: var(--brand-bright); color: var(--brand-mid); }
+.stocks-hz-btn[aria-pressed='true'] {
+  color: #fff; border-color: var(--brand-mid);
+  background-color: var(--brand-mid);
+  background-image: linear-gradient(135deg, var(--brand-mid), var(--brand-deep));
+}
+
+/* Custom horizon: inline under the chips from 1024px, as rows in the pop-up. */
+.stocks-custom {
+  flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 10px 28px;
+  margin: -2px 0 12px; padding: 10px 14px; background: var(--bg-stripe);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.stocks-custom-rows {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 14px;
+  background: var(--bg-stripe); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.stocks-cf { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; }
+.stocks-cf-label {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 500; color: var(--text-secondary);
+}
+.stocks-cf-input {
+  width: 96px; height: 38px; padding: 0 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg-surface); outline: none; text-align: right;
+  font-family: var(--font-mono); font-size: 13px; color: var(--text-primary);
+}
+.stocks-cf-input:focus { border-color: var(--brand-bright); }
+.stocks-cf-input.is-invalid, .stocks-cf-input.is-invalid:focus { border-color: var(--status-danger); }
+.stocks-cf-error { font-size: 11px; font-weight: 600; color: var(--status-danger-ink); }
+.stocks-cf .stocks-cf-error { grid-column: 1 / -1; text-align: right; }
+.stocks-custom-note {
+  width: 100%; margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--status-danger-ink);
+}
+.stocks-custom .stocks-custom-note { margin: 0; text-align: right; }
+.stocks-hz-note { font-size: 11.5px; color: var(--text-muted); }
+.stocks-link {
+  background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline;
+  text-underline-offset: 2px; font: inherit; font-weight: 600; color: var(--brand-mid);
+}
+.stocks-link:hover { color: var(--brand-deep); }
+
+/* The pop-up's dropdowns: full width and a comfortable thumb height. */
+[data-stocks-filter-sheet] .browse-select { width: 100%; height: 44px; font-size: 13px; color: var(--text-primary); }
+
+/* The list. */
+.stocks-count {
+  margin-bottom: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
+}
+.stocks-empty { padding: 40px 20px; text-align: center; }
+.stocks-not-the-one { margin-top: 16px; text-align: center; font-size: 12.5px; color: var(--text-secondary); }
+
+/* Request a Ticker, inside the search (components/stocks/RequestInSearch.tsx). */
+.stocks-request { display: flex; flex-direction: column; gap: 12px; }
+.stocks-request .req-notice { margin-top: 0; }
+.stocks-request-lead { margin: 0 0 6px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
+.stocks-request-empty {
+  display: flex; align-items: center; gap: 8px; margin: 6px 0 0;
+  font-size: 12.5px; color: var(--text-muted);
+}
+.card-body.stocks-request-empty { margin: 0; }
+.stocks-request-list { display: flex; flex-direction: column; }
+.stocks-request-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.stocks-request-row:last-child { border-bottom: none; }
+.stocks-request-list--recent .stocks-request-row { padding: 8px 18px; min-height: 46px; }
+.stocks-request-id { display: flex; align-items: center; gap: 8px; }
+.stocks-request-row .req-sym { font-size: 13px; }
+.stocks-request-mkt {
+  font-size: 9px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--text-muted);
+  background: var(--bg-stripe); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px;
+}
+.stocks-request-more { padding: 10px 18px 14px; border-top: 1px solid var(--border); text-align: center; font-size: 12.5px; }
+.stocks-request-name {
+  display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stocks .stocks-request-btn { width: auto; flex-shrink: 0; min-height: 40px; padding: 0 16px; }

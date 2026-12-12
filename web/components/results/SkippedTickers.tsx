@@ -6,13 +6,15 @@ import Link from 'next/link';
 
 import type { Market, RequestStatus, SkippedStatus } from '@/lib/types';
 import { tickerToPath, tickerToUrlParts } from '@/lib/ticker';
+import { REQUEST_STATUS, useTickerRequest } from '@/lib/useTickerRequest';
+import { RequestNotice } from '@/components/request/RequestNotice';
 
 // Compact, collapsible transparency for tickers the run couldn't score. Each
 // ticker shows a SMART state derived from the live status map (covered? in our
 // listings? already requested?), so the user sees the right action up front
 // instead of finding out on click:
 //   covered (in our universe, history short)   → "No data yet", links to detail
-//   not covered, already requested/queued       → "Requested" (no re-request)
+//   not covered, already requested/queued       → "Requested" / "Retrying" (no re-request)
 //   not covered, requested but unfetchable       → "Not supported"
 //   not covered, a recognised listed stock       → one-click "Request"
 //   not covered, not a recognised stock          → "Not covered" (nothing to request)
@@ -40,9 +42,8 @@ export function SkippedTickers({
   horizonQuery: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState<Set<string>>(new Set());
+  const req = useTickerRequest();
   const [localStatus, setLocalStatus] = useState<Record<string, RequestStatus>>({});
-  const [notice, setNotice] = useState<string | null>(null);
 
   if (unavailable.length === 0) return null;
 
@@ -63,41 +64,11 @@ export function SkippedTickers({
   const coveredRows = resolved.filter((r) => r.covered && !r.retired);
   const otherRows = resolved.filter((r) => !r.covered && !r.retired);
 
+  // One request helper for every surface that queues a ticker (lib/useTickerRequest.ts):
+  // it keeps the server's own refusal (404 not listed, 409 covered, 503 could not
+  // check) — this strip once threw that away and said nothing (audit 5A-110).
   const requestTicker = async (t: string) => {
-    setPending((p) => new Set(p).add(t));
-    setNotice(null);
-    try {
-      const res = await fetch('/api/request-ticker', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ symbol: t }),
-      });
-      if (res.ok) {
-        setLocalStatus((s) => ({ ...s, [t]: 'queued' }));
-      } else {
-        // ⚠️ AUDIT 5A-110. This was a bare `if (res.ok)` under the comment "a
-        // non-OK response (e.g. not a listed stock) leaves the ticker as-is — its
-        // smart chip already conveys that it can't be requested". True of the 404
-        // and of nothing else: the route answers 400, 404, 409, 500 and — since
-        // the 11e fix of 2026-08-23 — **503 with `Retry-After`** when a read
-        // fails transiently. The endpoint was taught to say "I could not read"
-        // rather than "it is not there", and this caller threw the distinction
-        // away: a reader pressed Request, watched the button flip back, and was
-        // told nothing while nothing had been queued. Its sibling
-        // `components/request/RequestTicker.tsx` — same endpoint, same POST — has
-        // always surfaced the server's own message (11c-iv).
-        const json = (await res.json().catch(() => null)) as { error?: string } | null;
-        setNotice(json?.error ?? 'Could not queue that ticker. Please try again.');
-      }
-    } catch {
-      setNotice('Could not queue that ticker. Please try again.');
-    } finally {
-      setPending((p) => {
-        const n = new Set(p);
-        n.delete(t);
-        return n;
-      });
-    }
+    if (await req.request(t)) setLocalStatus((s) => ({ ...s, [t]: 'queued' }));
   };
 
   return (
@@ -153,7 +124,7 @@ export function SkippedTickers({
                   <SkippedItem
                     key={r.ticker}
                     row={r}
-                    pending={pending.has(r.ticker)}
+                    pending={req.pending.has(r.ticker)}
                     onRequest={() => requestTicker(r.ticker)}
                     horizonQuery={horizonQuery}
                   />
@@ -161,25 +132,9 @@ export function SkippedTickers({
               </span>
             </div>
           )}
-          {/* Reuses `/request`'s own notice treatment rather than inventing a
-              second one, so both surfaces that queue a ticker report failure the
-              same way (11c) — and neither needs an error colour, which this site
-              still does not have (5A-102). `role="status"`: the button flips back
-              to "Request" either way, so this text is the only thing that says
-              which of the two happened. */}
-          {notice && (
-            <div className="req-notice" role="status">
-              {notice}
-              <button
-                type="button"
-                className="req-notice-x"
-                onClick={() => setNotice(null)}
-                aria-label="Dismiss"
-              >
-                ×
-              </button>
-            </div>
-          )}
+          {/* The same notice as the Stocks search's request card (RequestNotice):
+              success and failure told apart, the server's own words kept. */}
+          {req.notice && <RequestNotice notice={req.notice} onDismiss={req.dismiss} />}
         </div>
       )}
     </div>
@@ -203,19 +158,19 @@ function SkippedItem({
   if (row.reqStatus === 'fetched') {
     action = (
       <Link href={tickerToPath(row.ticker) + horizonQuery} className="skipped-pill skipped-pill--ok">
-        <Check className="inline h-3 w-3" /> available
+        <Check className="inline h-3 w-3" /> {REQUEST_STATUS.fetched.label}
       </Link>
     );
   } else if (row.reqStatus === 'queued' || row.reqStatus === 'failed') {
     action = (
       <span className="skipped-pill skipped-pill--req">
-        <Clock className="inline h-3 w-3" /> requested
+        <Clock className="inline h-3 w-3" /> {REQUEST_STATUS[row.reqStatus].label}
       </span>
     );
   } else if (row.reqStatus === 'unsupported') {
     action = (
       <span className="skipped-pill skipped-pill--bad" title="We tried to fetch this, but no price data was available.">
-        not supported
+        {REQUEST_STATUS.unsupported.label}
       </span>
     );
   } else if (!row.known) {
@@ -224,13 +179,13 @@ function SkippedItem({
   } else if (row.inListings) {
     action = (
       <button type="button" className="skipped-req" disabled={pending} onClick={onRequest}>
-        {pending ? <Loader2 className="inline h-3 w-3 animate-spin" /> : <Plus className="inline h-3 w-3" />} request
+        {pending ? <Loader2 className="inline h-3 w-3 animate-spin" /> : <Plus className="inline h-3 w-3" />} Request
       </button>
     );
   } else {
     action = (
       <span className="skipped-pill skipped-pill--muted" title="Not a recognised US, Australian, or Canadian listed stock.">
-        <Ban className="inline h-3 w-3" /> not covered
+        <Ban className="inline h-3 w-3" /> Not covered
       </span>
     );
   }

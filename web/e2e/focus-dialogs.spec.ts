@@ -42,6 +42,8 @@ const COVERED = [
   'components/results/Results.tsx',
   // The Stock page's phone ⋯ sheet (simplify plan, Stage 5).
   'components/stocks/StockTabs.tsx',
+  // Stocks' Sort & filter (simplify plan, Stage 6).
+  'components/stocks/StockBrowser.tsx',
 ];
 
 /** A real account in a given billing state, deleted afterwards whatever happens. */
@@ -197,6 +199,20 @@ test.describe('every dialog shows focus at 375px', () => {
     // could measure the sheet on its way out.
     await expect(page.locator('[data-stock-more-sheet]')).toHaveCount(0, { timeout: 10_000 });
     await walkDialog(page, browserName, 'the methodology modal');
+  });
+
+  test('Sort & filter on Stocks, with the Custom horizon open', async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    await signIn(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/stocks');
+    await page.locator('[data-stocks-filter-trigger]').click({ timeout: 60_000 });
+    const sheet = page.locator('[data-stocks-filter-sheet]');
+    await expect(sheet).toBeVisible({ timeout: 20_000 });
+    // Custom shows three more boxes, each with an ⓘ: walk the fullest state.
+    await sheet.getByRole('button', { name: 'Custom' }).click();
+    await walkDialog(page, browserName, 'Stocks Sort & filter');
+    await sheet.getByRole('button', { name: 'Medium' }).click();
   });
 
   /**

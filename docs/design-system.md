@@ -1027,6 +1027,29 @@ tab is the brand blue with a white dot, as the sub-nav's pill was.
   when it was made, Methodology) and leaves out Download and every lock. Its stylesheet is
   compiled from `globals.css` and the page's `stock-page.css` (`report-bundle/report.css`).
 
+### Stocks (simplify plan, Stage 6)
+
+- **Search first**, then the market chips (All, US, AU, CA — a full-width row of four below
+  1024px). Sort, Sector, Industry and the cycle horizon sit beside the search from 1024px
+  (`STOCKS_FILTERS_INLINE_MIN_PX`, `lib/shell.ts`) and in one **Sort & filter** pop-up below it:
+  a sheet on a phone, centred on a tablet, built from the Results filter pieces (`rf-*`). Its
+  button carries a count of what is applied; its foot is Reset + "Show N stocks". Crossing
+  1024px with it open closes it.
+- **Custom horizon:** the three Screener labels, each beside its box; one right-aligned row
+  under the chips from 1024px, rows in the pop-up below it. An invalid value is said on the
+  page below 1024px too, with "Fix it" back to the pop-up — stocks open on Medium until then.
+- **Request a Ticker lives in the search** (`components/stocks/RequestInSearch.tsx`): a search
+  that finds nothing we cover shows "Not covered yet" (every listed match, each with Request
+  or its queue status) and "Recent requests" (everyone's, six then "Show all"). A search that
+  found some stocks offers the same card under the list ("Not the stock you were after?").
+  `/request` redirects here, carrying `?q=`; "Not in our coverage yet" opens it already
+  searching for the ticker. Requesting is one helper for Stocks and Results
+  (`lib/useTickerRequest.ts` + `RequestNotice`): success green, failure red with the server's
+  own words.
+- The "New here?" card is gone (first-time help belongs to onboarding). The list itself —
+  120 rows, Show more / Show all, the address-bar state — is unchanged.
+- Styles: `app/(app)/stocks/stocks.css` (a route stylesheet; only this page draws them).
+
 ### Brand logo
 
 The logo is `reference/logo.png` (navy rounded-square "M" mark) — see CLAUDE.md decision #27. Render in-app with **`next/image`** from `/logo.png` (never `<img>` — `@next/next/no-img-element` breaks the zero-warning gate). It appears in the Sidebar, the public/auth layout, and the OnboardingModal. The served copies are cropped tight to the icon so it fills its container (no transparent margin); the favicon is `web/app/icon.png` + `favicon.ico`.
@@ -1182,6 +1205,9 @@ hiding the row. Never "helpfully" collapse the locked pair.
 
 Sidebar is grouped by intent, with the premium group carrying a lock affordance when the
 viewer isn't entitled:
+
+*(History: superseded by the three tabs of the simplify plan, Stage 1 — Screener, Stocks,
+Account. Request a Ticker now lives inside the Stocks search.)*
 
 ```
 DISCOVER            ← free

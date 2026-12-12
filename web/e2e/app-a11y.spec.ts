@@ -66,7 +66,9 @@ const APP_PATHS = [
   '/stocks',
   '/stocks/us/AAPL',
   '/run',
-  '/request',
+  // Request a Ticker, inside the Stocks search since the simplify plan's Stage 6 (the
+  // /request page is now a redirect): a search that finds nothing we cover.
+  '/stocks?q=Austral%20Gold',
   '/account',
   '/account#profile',
   '/account#password',

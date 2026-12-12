@@ -89,7 +89,8 @@ const PUBLIC_ROUTES = [
 ];
 // Not /results: the E2E account has run no screen, so it is redirected to /run
 // (simplify plan, Stage 3) and would be scored twice under two names.
-const GATED_ROUTES = ['/stocks', '/stocks/us/AAPL', '/run', '/request'];
+// `/request` is a redirect to /stocks since the simplify plan's Stage 6.
+const GATED_ROUTES = ['/stocks', '/stocks/us/AAPL', '/run'];
 
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
 const RUNS = Number(process.env.LH_RUNS ?? 3);

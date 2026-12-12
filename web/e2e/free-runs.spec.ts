@@ -91,17 +91,16 @@ test.describe('a free account, end to end', () => {
     await held?.remove();
   });
 
-  test('the card offers the screener, the screen runs, and one free screen is used', async ({
+  test('the Screener offers the free screens, the screen runs, and one free screen is used', async ({
     page,
   }) => {
     test.setTimeout(420_000);
     const events = await captureEvents(page);
     await signInAs(page, reader.email, reader.password);
-    // Sign-in lands on the Screener; the "New here?" card is on Stocks.
+    // Sign-in lands on the Screener (the "New here?" card on Stocks was removed in the
+    // simplify plan's Stage 6; the free screens are offered on the Screener itself).
     await page.goto('/stocks');
-
-    const card = page.getByTestId('start-here');
-    await expect(card.getByRole('link', { name: /try it free/i })).toHaveAttribute('href', '/run');
+    await expect(page.locator('main')).toBeVisible();
 
     // The menu LINKS to the Screener for every reader (simplify plan, Stage 1).
     const nav = page.getByRole('navigation', { name: 'Main' }).first();
@@ -250,15 +249,6 @@ test.describe('a free account, end to end', () => {
     // page stayed, and that it is the results page.
     await expect(page).toHaveURL(/\/results$/);
     await expect(page.locator('[data-results-list], .results-empty').first()).toBeVisible({ timeout: 30_000 });
-    // And the card falls back to the worked example.
-    await page.goto('/stocks');
-    const showMe = page.getByTestId('start-here').getByRole('button', { name: /^Show me/ });
-    await expect(showMe).toBeVisible({ timeout: 30_000 });
-    await showMe.click();
-    await expect(page.getByRole('dialog').getByTestId('upgrade-example')).toHaveAttribute(
-      'data-example',
-      'overall',
-    );
   });
 
   test('a free screen that produced NOTHING is not counted against the reader', async ({ page }) => {
@@ -309,7 +299,6 @@ test.describe('a free account, end to end', () => {
     await page.goto('/stocks');
     await expect(page.locator('main')).toBeVisible();
     await expect(page.getByText(/your account is on hold/i).first()).toBeVisible();
-    await expect(page.getByTestId('start-here')).toHaveCount(0);
     await page.goto('/run');
     await expect(page.locator('[data-free-runs]')).toHaveCount(0);
     await expect(page.locator('[data-run-dock]')).toHaveCount(0);

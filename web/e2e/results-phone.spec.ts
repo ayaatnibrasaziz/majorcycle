@@ -250,6 +250,42 @@ test.describe('the Results page on a phone', () => {
     await expect(page.locator('[data-more-trigger]')).toBeFocused();
   });
 
+  /**
+   * The "couldn't be scored" strip requests a ticker through the SAME helper as the
+   * Stocks search (lib/useTickerRequest.ts, simplify plan Stage 6), so it reports both
+   * outcomes the same way — and keeps the server's own words on a refusal, which it
+   * once threw away (audit 5A-110). Both answers are given here; nothing is queued.
+   */
+  test('a skipped ticker can be requested, and a refusal says why', async ({ page }) => {
+    await page.route('**/api/listings/status', (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ statuses: { GGGG: { inListings: true, covered: false, retired: false, requestStatus: null } } }),
+      }),
+    );
+    let answer: { status: number; body: unknown } = {
+      status: 503,
+      body: { error: 'We could not check that listing just now. Please try again in a minute.' },
+    };
+    await page.route('**/api/request-ticker', (r) =>
+      r.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) }),
+    );
+    await openResults(page, 375);
+    await page.locator('.skipped-summary').click();
+    const request = page.locator('.skipped-req');
+    await request.click();
+    const note = page.locator('.skipped-strip [data-request-notice]');
+    await expect(note).toHaveAttribute('role', 'alert');
+    await expect(note).toContainText('could not check that listing');
+    await expect(request).toBeVisible();
+    answer = { status: 200, body: { ok: true } };
+    await request.click();
+    await expect(note).toHaveAttribute('role', 'status');
+    await expect(note).toContainText('GGGG requested');
+    await expect(page.locator('.skipped-strip .skipped-pill')).toHaveText('Requested');
+  });
+
   test('a finished screen opens in a NEW tab, and signing out removes it', async ({ page, context }) => {
     // Kept per account in localStorage (lib/analysis.tsx), so a second tab finds it.
     await page.goto('/stocks');

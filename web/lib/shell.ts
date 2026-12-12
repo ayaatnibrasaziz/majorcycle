@@ -80,3 +80,12 @@ export const CUSTOMISE_INLINE_MIN_PX = 1024;
  * `min-[1024px]:`; Tailwind cannot read this constant (see above).
  */
 export const RESULTS_TABLE_MIN_PX = 1024;
+
+/**
+ * Where Stocks shows Sort, Sector, Industry and the cycle horizon beside its search
+ * (simplify plan, Stage 6). Below it they live in one "Sort & filter" pop-up — a sheet
+ * on a phone, centred on a tablet — because four labelled dropdowns and a row of chips
+ * do not fit beside a search box and the 220px rail. CSS literal: `1024px`
+ * (`stocks.css`); Tailwind and CSS cannot read this constant.
+ */
+export const STOCKS_FILTERS_INLINE_MIN_PX = 1024;

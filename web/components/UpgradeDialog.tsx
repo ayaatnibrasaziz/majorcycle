@@ -94,8 +94,9 @@ export function UpgradeDialog({
   onOpenChange: (open: boolean) => void;
   /** Key into FEATURES — what the reader just clicked. */
   feature: string;
-  /** What opened it, for Analytics: a lock ('lock') or the Browse card ('start_here'). */
-  source?: 'lock' | 'start_here';
+  /** What opened it, for Analytics. Only locks now: the Browse "New here?" card that
+   *  also opened it ('start_here') was removed in the simplify plan's Stage 6. */
+  source?: 'lock';
 }) {
   const [ctx, setCtx] = useState<BillingContext | null>(null);
   const [failed, setFailed] = useState(false);

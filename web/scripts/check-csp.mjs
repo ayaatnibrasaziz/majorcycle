@@ -110,7 +110,8 @@ const ROUTES = [
   // Not `/results` (simplify plan, Stage 3, 2026-12-11): the E2E account has run no
   // screen, so it is redirected to `/run`, already read above. The results page is in
   // the same signed-in layout and takes the same per-request policy.
-  ['/request', true, true, 'Request a Ticker — per-request, and it searches listings'],
+  // Not `/request` (simplify plan, Stage 6, 2026-12-12): it redirects to `/stocks`, read
+  // above, where Request a Ticker now lives inside the search.
 ];
 
 /**
