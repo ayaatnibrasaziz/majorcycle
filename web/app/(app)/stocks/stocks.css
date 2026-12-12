@@ -49,8 +49,10 @@
   .stocks .stocks-markets .rf-seg-btn { min-width: 52px; padding: 0 14px; }
 }
 .stocks-horizon { align-items: center; gap: 6px; flex-wrap: wrap; }
+/* The same label as Sort by / Sector / Industry beside it (owner, 13 Dec: one look for
+   one kind of thing). Live drew it blue when it stood alone on its own row. */
 .stocks-horizon-label {
-  font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--brand-mid);
+  font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--text-secondary);
 }
 .stocks-hz { display: flex; gap: 6px; margin-left: 6px; }
 .stocks-hz-btn {

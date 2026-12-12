@@ -381,7 +381,7 @@ export function RunAnalysis({
 
   return (
     <div className="run-page max-w-[860px]" data-free-runs={isFree ? freeLeft : undefined}>
-      <p className="mb-3.5 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+      <p className="mb-3.5 text-[12px] leading-relaxed text-[var(--text-secondary)]">
         Find the best opportunities in the market, ranked on financial health, valuation and
         cycle payoff.
       </p>

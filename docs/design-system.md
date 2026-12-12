@@ -1279,6 +1279,15 @@ Every pop-up that sells or explains — lock, trial, support, delete — is a
 `DialogSheetHeader` (tinted band, icon, title, one sentence, the ✕) and, where it has fine
 print, a `DialogSheetFine` strip. **One main button; the ✕ closes** — there is no "Not now".
 
+**Text sizes follow the live site (owner, 13 Dec).** Measured element by element against
+www.majorcycle.com at 1536px and 390px, every shared class matched. The new pieces now use
+the live scale too: a pop-up's intro line is 12px (live `DialogDescription`), its body
+12.5px; small uppercase labels are 9px/600 (`kpi-label`, `stat-pill-label`, and now the
+phone result cards); "Show all"/"Read more" are 12px/600 like Browse's "Show all"; a page's
+intro sentence is 12px. Below 420px the Screener's horizon cards say Short / Medium / Long
+("-Term" hidden) so all three stay on one line, and a result card's word always sits under
+its score.
+
 **Room under a phone sheet (owner, 12 Dec).** Below 768px every sheet ends with a spacer of
 16px plus the home-indicator inset (`[data-dialog-sheet]::after` in globals.css), the room
 Apple's and Google's sheet guidance keeps under the last control. The inset alone is 0 on

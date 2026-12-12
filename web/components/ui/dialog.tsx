@@ -265,7 +265,7 @@ export function DialogSheetHeader({
         {title}
       </DialogTitle>
       {description != null && (
-        <DialogDescription className="text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+        <DialogDescription className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
           {description}
         </DialogDescription>
       )}

@@ -2095,7 +2095,7 @@ td.num             { font-weight: 600; }
 .fold-more { display: none; }
 .stock-tab-panel .fold-more {
   display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 6px;
-  font-size: 12.5px; font-weight: 600; color: var(--brand-mid);
+  font-size: 12px; font-weight: 600; color: var(--brand-mid);
 }
 .stock-tab-panel .fold-more:hover { color: var(--brand-deep); }
 .fold-more-chev { width: 14px; height: 14px; transition: transform .15s; }
@@ -2369,6 +2369,8 @@ td.num             { font-weight: 600; }
   border-color: var(--brand-mid);
 }
 .preset-btn-name { font-size: 12px; font-weight: 700; color: var(--text-primary); }
+/* Screen readers get the whole name from a separate sr-only copy (HorizonSettings). */
+@media (max-width: 419.98px) { .preset-btn-term { display: none; } }
 .preset-btn[aria-pressed='true'] .preset-btn-name { color: #fff; }
 .preset-btn-horizon {
   font-size: 9.5px; font-weight: 600; color: var(--text-muted); margin-top: 2px;
@@ -3153,7 +3155,7 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
 .result-card-ticker { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--brand-deep); }
 .result-card-name { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result-card .tier-badge { cursor: pointer; }
-.result-card-sector { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+.result-card-sector { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
 /* ⚠️ `auto-fill` rather than a fixed four: a price such as "CA$1,234.56" needs ~76px,
    and four fixed columns in a 375px card leave 54. The grid gives three columns on a
    375px phone, two at 320, and four or more as the card widens — measured, not
@@ -3162,10 +3164,12 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
    tablet card's three Simple boxes in the left half beside two empty tracks. */
 .result-card-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px; }
 .result-card-stat { background: var(--bg-stripe); border-radius: var(--radius-sm); padding: 6px; min-width: 0; }
-.result-card-stat-label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: var(--text-muted); margin-bottom: 3px; line-height: 1.25; }
+.result-card-stat-label { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; color: var(--text-muted); margin-bottom: 3px; line-height: 1.25; }
 .result-card-stat-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--text-primary); min-width: 0; }
 /* The desktop cells are one line in a wide column; in a card box they may wrap. */
-.result-card-stat .score-cell { white-space: normal; flex-wrap: wrap; gap: 3px 6px; }
+/* The word always sits under its score (owner, 13 Dec): wrapping only when it did not
+   fit put "Compelling" under 84 and "Healthy" beside 91 in the same row. */
+.result-card-stat .score-cell { white-space: normal; flex-direction: column; align-items: flex-start; gap: 3px; }
 .result-card-stat .cyc-track { width: auto; flex: 1 1 auto; min-width: 28px; }
 .result-card-stat .analyst-cell { white-space: normal; }
 /* Group names — the desktop band headers' colours, as a label over each group. */

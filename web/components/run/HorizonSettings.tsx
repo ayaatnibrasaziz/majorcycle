@@ -98,7 +98,18 @@ export function HorizonCard({
               aria-pressed={value.preset === c.value}
               className="preset-btn"
             >
-              <div className="preset-btn-name">{c.name}</div>
+              {/* "-Term" steps aside on a narrow phone, where "Medium-Term" alone broke onto
+                  two lines and left the row uneven (owner, 13 Dec): Short / Medium / Long,
+                  as the Stocks page's horizon chips already say. */}
+              <div className="preset-btn-name">
+                {/* Seen: "Medium-Term", or "Medium" on a narrow phone. Heard: always the
+                    whole name in one piece, which contains what is seen (label in name). */}
+                <span aria-hidden="true">
+                  {c.name.replace(/-Term$/, '')}
+                  <span className="preset-btn-term">-Term</span>
+                </span>
+                <span className="sr-only">{c.name}</span>
+              </div>
               <div className="preset-btn-horizon">{c.horizon}</div>
             </button>
           ))}
