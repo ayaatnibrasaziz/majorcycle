@@ -64,7 +64,8 @@ test.describe('public pages render', () => {
     await expect(page.getByRole('link', { name: /forgot password/i })).toBeVisible();
     // Signup creates a FREE account; the trial starts at checkout where the card is
     // taken (F3 Step 10). The CTA says so rather than promising a trial it can't give.
-    await expect(page.getByRole('link', { name: /create a free account/i })).toBeVisible();
+    // Since Stage 7 that offer is the header's, not a second line under the card.
+    await expect(page.getByRole('banner').locator('a[href="/signup"]').filter({ visible: true })).toHaveCount(1);
   });
 });
 

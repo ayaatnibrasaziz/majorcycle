@@ -313,9 +313,12 @@ export function SignupForm() {
   return (
     <AuthCard
       title={startingTrial ? 'First, create your account' : 'Create your free account'}
+      // The trial line names the card in the same sentence (decision #19): the
+      // approved drawing said only "No card needed yet", which read beside "7-day
+      // free trial" says the trial needs no card.
       subtitle={
         startingTrial
-          ? 'Step 1 of 2 — your 7-day free trial starts right after this. No card needed yet.'
+          ? 'Step 1 of 2 — no card needed here. Your 7-day free trial comes next: that step does ask for a card, and nothing is charged until day 7.'
           : 'Free to keep. No card needed.'
       }
     >
@@ -401,7 +404,7 @@ export function SignupForm() {
           <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
             Ratings, the scorecard and the full screener are paid. A 7-day free trial asks
             for a card and charges nothing until day 7.{' '}
-            <Link href="/pricing" className="font-semibold text-[var(--brand-mid)] underline underline-offset-2">
+            <Link href="/pricing" className="whitespace-nowrap font-semibold text-[var(--brand-mid)] underline underline-offset-2">
               See what&apos;s included
             </Link>
             .

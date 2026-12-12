@@ -140,6 +140,19 @@ test.describe('Articles and Learn', () => {
   });
 });
 
+test.describe('the one short disclaimer line', () => {
+  for (const path of ['/', '/learn', '/articles']) {
+    test(`${path} shows it above the fold at 375px`, async ({ page }) => {
+      await open(page, path, 375);
+      const line = page.locator('main [data-info-only]').first();
+      await expect(line).toBeVisible();
+      await expect(line).toContainText('not financial advice');
+      const box = (await line.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(812);
+    });
+  }
+});
+
 test.describe('legal pages', () => {
   test('"On this page" is folded below 1024px and says how many sections', async ({ page }) => {
     await open(page, '/terms', 375);

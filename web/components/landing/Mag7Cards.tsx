@@ -1,11 +1,6 @@
-'use client';
-
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
 import { signed1, type Mag7Row } from '@/lib/mag7';
 import { HealthCell, OverallCell, ValuationCell } from './Mag7Table';
+import { ShowAllSeven } from './ShowAllSeven';
 
 /** How many cards a phone shows before "Show all seven". */
 const PHONE_SHOWN = 3;
@@ -24,13 +19,16 @@ const PHONE_SHOWN = 3;
  * ⚠️ Without JavaScript a phone reader sees three cards and a button that does
  * nothing. Accepted, and stated: the desktop table with every row is in the same
  * HTML, so nothing is withheld from a crawler or a reader mode.
+ *
+ * ⚠️ A SERVER component on purpose: the landing is at its page-weight budget, and
+ * as a client component every card, cell and helper shipped to the browser as code
+ * (+9 KB on `/`, measured in CI). Only the button is a client component; it adds
+ * the class that shows the rest.
  */
 export function Mag7Cards({ rows }: { rows: Mag7Row[] }) {
-  const [all, setAll] = useState(false);
-
   return (
     <div className="m7-cards-wrap" data-mag7-cards>
-      <ul className={`m7-cards ${all ? 'm7-cards--all' : ''}`} aria-label="The Magnificent Seven run">
+      <ul className="m7-cards" aria-label="The Magnificent Seven run">
         {rows.map((r, i) => (
           <li key={r.ticker} className={`result-card m7-card ${i >= PHONE_SHOWN ? 'm7-card--more' : ''}`}>
             <div className="result-card-head">
@@ -59,11 +57,8 @@ export function Mag7Cards({ rows }: { rows: Mag7Row[] }) {
           </li>
         ))}
       </ul>
-      {!all && rows.length > PHONE_SHOWN && (
-        <Button type="button" variant="outline" className="m7-show-all w-full" onClick={() => setAll(true)}>
-          Show all {rows.length === 7 ? 'seven' : rows.length}
-          <ChevronDown className="h-4 w-4" aria-hidden="true" />
-        </Button>
+      {rows.length > PHONE_SHOWN && (
+        <ShowAllSeven label={`Show all ${rows.length === 7 ? 'seven' : rows.length}`} />
       )}
     </div>
   );
