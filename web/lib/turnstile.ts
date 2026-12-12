@@ -38,8 +38,18 @@
  * list, so previews ship no widget — and Supabase's CAPTCHA setting is per
  * PROJECT, not per environment. Once it is on, a password sign-in on a preview
  * URL is refused. That is deliberate: adding `vercel.app` to the widget would
- * hand our site key to every site on that domain. Use production, or the local
- * test key, to exercise a password form by hand.
+ * hand our site key to every site on that domain. Use production to exercise a
+ * password form by hand.
+ *
+ * ⚠️ NOT localhost either (measured 2026-12-12). Local dev talks to the REAL
+ * Supabase project, which checks every token against the production secret, so
+ * the always-pass test key's token is refused: a password sign-in on localhost
+ * shows "Our quick security check didn't go through", every time. Adding
+ * `localhost` to the widget would fix it and would also let any bot running a
+ * local page mint valid tokens — so don't. Sign in locally with GOOGLE instead:
+ * Supabase exempts it from the check, and `http://localhost:3000` is already an
+ * authorised origin on the "MajorCycle Web" OAuth client (the Playwright port,
+ * 3100, is not — so the console's "origin is not allowed" there is expected).
  */
 
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
