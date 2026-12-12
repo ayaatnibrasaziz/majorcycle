@@ -173,3 +173,19 @@ test.describe('legal pages', () => {
     await expect(first).toBeVisible();
   });
 });
+
+// Reaching the home page by a click inside the site mounts SignedInRedirect in the
+// browser, where React refuses to create a <script> and logs "Encountered a script tag"
+// (owner, 12 Dec). The early-redirect script belongs only in the server's HTML.
+test('clicking through to the home page logs no console error', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto('/learn');
+  await expect(page.locator('h1').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.locator('header a[href="/"]').first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('h1').first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(errors.filter((e) => /script tag/i.test(e))).toEqual([]);
+});
