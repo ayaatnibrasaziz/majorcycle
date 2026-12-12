@@ -36,9 +36,11 @@ const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
 test.describe('the frozen example agrees with the product', () => {
   test('every locked window has an example, and nothing else does', () => {
     const dialog = read('components/UpgradeDialog.tsx');
-    const block = dialog.slice(dialog.indexOf('const FEATURES'), dialog.indexOf('const UNLOCKS'));
+    const block = dialog.slice(dialog.indexOf('const FEATURES'), dialog.indexOf('export function UpgradeDialog'));
     const keys = [...block.matchAll(/^ {2}(?:'([^']+)'|(\w+)): \{/gm)].map((m) => m[1] ?? m[2]);
-    expect(keys.length, 'read the FEATURES keys').toBeGreaterThanOrEqual(7);
+    // Five windows since Stage 5 of the simplify plan merged the Verdict and Scorecard
+    // locks; this floor only proves the regex read the block, the equality below is the check.
+    expect(keys.length, 'read the FEATURES keys').toBeGreaterThanOrEqual(5);
     expect([...keys].sort()).toEqual(Object.keys(EXAMPLE_FOR).sort());
     expect(exampleFor('Something we never lock')).toBeNull();
   });
@@ -108,33 +110,10 @@ test.describe('the frozen example agrees with the product', () => {
  * "doesn't mean anything"), each wholly inside the example, none touching another, at
  * full size — and the chart itself is drawn, so five labels round nothing cannot pass.
  */
-async function expectRadarLabelled(ex: ReturnType<Page['locator']>) {
-  const geo = await ex.evaluate((root) => {
-    const box = root.getBoundingClientRect();
-    const radar = root.querySelector('[data-testid="example-radar"]')!.getBoundingClientRect();
-    const labels = [...root.querySelectorAll('[data-radar-label]')].map((el) => {
-      const r = el.getBoundingClientRect();
-      return { text: el.textContent, l: r.left, r: r.right, t: r.top, b: r.bottom, size: getComputedStyle(el).fontSize };
-    });
-    const shape = root.querySelector('[data-radar-shape]')!.getBoundingClientRect();
-    return { box: { l: box.left, r: box.right, t: box.top, b: box.bottom }, radar: { w: radar.width }, labels, shape: { w: shape.width, h: shape.height } };
-  });
-  expect(geo.labels.map((l) => l.text)).toEqual(['Profitability', 'Balance Sheet', 'Growth', 'Cash Flow', 'Shareholder']);
-  expect(geo.shape.w, 'the chart is drawn').toBeGreaterThan(30);
-  for (const l of geo.labels) {
-    expect(l.size, `${l.text} keeps its size`).toBe('10.5px');
-    // Inside the example with room to spare, never against its edge.
-    expect(l.l - geo.box.l, `${l.text} left`).toBeGreaterThanOrEqual(8);
-    expect(geo.box.r - l.r, `${l.text} right`).toBeGreaterThanOrEqual(8);
-  }
-  for (let i = 0; i < geo.labels.length; i++) {
-    for (let j = i + 1; j < geo.labels.length; j++) {
-      const a = geo.labels[i]!;
-      const b = geo.labels[j]!;
-      const apart = a.r + 4 <= b.l || b.r + 4 <= a.l || a.b + 2 <= b.t || b.b + 2 <= a.t;
-      expect(apart, `${a.text} / ${b.text} touch`).toBe(true);
-    }
-  }
+/** The merged lock's example: the Verdict's levels AND the five pillar bars, named. */
+async function expectVerdictAndPillars(ex: ReturnType<Page['locator']>) {
+  await expect(ex).toContainText('Primary risk:');
+  for (const p of EXAMPLE_STOCK.pillars) await expect(ex).toContainText(p.label);
 }
 
 async function openLock(page: Page, opener: ReturnType<Page['locator']>, kind: string) {
@@ -150,7 +129,7 @@ async function openLock(page: Page, opener: ReturnType<Page['locator']>, kind: s
 test.describe('the example in each locked window', () => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'needs the E2E account (free, no plan)');
 
-  test('the stock page’s five locks each show their own example', async ({ page }) => {
+  test('the stock page’s four locks each show their own example', async ({ page }) => {
     test.setTimeout(180_000);
     const events = await captureEvents(page);
     await signIn(page);
@@ -159,16 +138,17 @@ test.describe('the example in each locked window', () => {
     const locks: Array<[ReturnType<Page['locator']>, string]> = [
       [page.getByRole('button', { name: /Overall Rating\b[\s\S]*included with a subscription/i }), 'overall'],
       [page.getByRole('button', { name: /Health Score\b[\s\S]*included with a subscription/i }), 'health'],
-      [page.locator('.card', { has: page.getByRole('heading', { name: 'The Verdict' }) }).getByRole('button'), 'verdict'],
-      [page.locator('#sec-scorecard').getByRole('button'), 'scorecard'],
+      // ONE lock for the Verdict and the Scorecard since Stage 5 of the simplify plan,
+      // at the top of Thesis; it still answers the old #sec-scorecard anchor.
+      [page.locator('#sec-scorecard').getByRole('button'), 'verdict-scorecard'],
       [page.locator('button[title="The downloadable report is included with a subscription"]'), 'report'],
     ];
     for (const [opener, kind] of locks) {
       const { dialog, ex } = await openLock(page, opener, kind);
-      if (kind === 'scorecard') await expectRadarLabelled(ex);
+      if (kind === 'verdict-scorecard') await expectVerdictAndPillars(ex);
       // Never the stock being read: this is AAPL's page, the example is Alphabet's.
       if (kind !== 'report') await expect(ex).toContainText('GOOGL');
-      await dialog.getByRole('button', { name: /not now/i }).click();
+      await dialog.getByRole('button', { name: /^close$/i }).click();
       await expect(dialog).toBeHidden();
     }
     // Analytics records which example each window showed, and that a lock opened it.
@@ -211,13 +191,9 @@ test.describe('the example in each locked window', () => {
     for (const v of ['75', '59', '99']) await expect(ex.locator('dd', { hasText: new RegExp(`^${v}$`) })).toHaveCount(1);
     // CONTROL: no decimals reach the legend.
     await expect(ex.locator('dd', { hasText: '.' })).toHaveCount(0);
-    await dialog.getByRole('button', { name: /not now/i }).click();
+    await dialog.getByRole('button', { name: /^close$/i }).click();
 
-    ({ dialog, ex } = await openLock(
-      page,
-      page.locator('.card', { has: page.getByRole('heading', { name: 'The Verdict' }) }).getByRole('button'),
-      'verdict',
-    ));
+    ({ dialog, ex } = await openLock(page, page.locator('#sec-scorecard').getByRole('button'), 'verdict-scorecard'));
     await expect(ex).toContainText('Primary risk:');
     for (const l of ['Entry zone', 'Reload level', 'Invalidation below']) await expect(ex).toContainText(new RegExp(l, 'i'));
   });
@@ -226,19 +202,17 @@ test.describe('the example in each locked window', () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page);
-    // The E2E account has its three free screens untouched (lib/freeRuns.ts), so the
-    // sidebar LINKS to Run Analysis; its upgrade window opens from the free-screens
-    // notice on /run instead. Results, with no screen run yet, is still a padlock.
-    const openers = {
-      run: () => page.locator('[data-free-runs]').getByRole('button', { name: /see what.s included/i }),
-      results: () => page.locator('aside').getByRole('button', { name: /Results/ }).first(),
-    };
-    for (const [path, kind] of [['/run', 'run'], ['/stocks', 'results']] as const) {
+    // The E2E account has its three free screens untouched (lib/freeRuns.ts), so its
+    // upgrade window opens from the line under the Run button on /run. /results has no
+    // lock of its own since the simplify plan's Stage 3: it sends this reader to /run.
+    const opener = () => page.locator('[data-free-note]').getByRole('button', { name: /see what.s included/i });
+    for (const path of ['/run', '/results'] as const) {
       await page.goto(path);
-      const { dialog, ex } = await openLock(page, openers[kind](), kind);
+      await page.waitForURL(/\/run/);
+      const { dialog, ex } = await openLock(page, opener(), 'run');
       await expect(ex).toContainText('NVDA');
-      await expect(ex.locator('.tier-badge')).toHaveCount(kind === 'run' ? 3 : 5);
-      await dialog.getByRole('button', { name: /not now/i }).click();
+      await expect(ex.locator('.tier-badge')).toHaveCount(3);
+      await dialog.getByRole('button', { name: /^close$/i }).click();
       await expect(dialog).toBeHidden();
     }
   });
@@ -250,10 +224,12 @@ test.describe('the example in each locked window', () => {
       await signIn(page);
       await page.goto('/stocks/us/AAPL');
       for (const [opener, kind] of [
-        [page.locator('.card', { has: page.getByRole('heading', { name: 'The Verdict' }) }).getByRole('button'), 'verdict'],
-        [page.locator('#sec-scorecard').getByRole('button'), 'scorecard'],
-        [page.locator('button[title="The downloadable report is included with a subscription"]'), 'report'],
+        [page.locator('#sec-scorecard').getByRole('button'), 'verdict-scorecard'],
+        // On a phone the report's lock is behind ⋯ (simplify plan, Stage 5): that row
+        // opens the same window.
+        [page.locator('[data-stock-more-sheet]').getByRole('button', { name: /download report/i }), 'report'],
       ] as const) {
+        if (kind === 'report') await page.locator('[data-stock-more]').click();
         await opener.scrollIntoViewIfNeeded();
         const { dialog, ex } = await openLock(page, opener, kind);
         // Nothing in the example is wider than the example.
@@ -280,8 +256,8 @@ test.describe('the example in each locked window', () => {
         await expect(cta).toBeInViewport();
         // CLAUDE.md #4: the example shows ratings, so its disclaimer is in view unscrolled.
         await expect(ex.getByText('Information only — not financial advice.')).toBeInViewport();
-        if (kind === 'scorecard') await expectRadarLabelled(ex);
-        await dialog.getByRole('button', { name: /not now/i }).click();
+        if (kind === 'verdict-scorecard') await expectVerdictAndPillars(ex);
+        await dialog.getByRole('button', { name: /^close$/i }).click();
         await expect(dialog).toBeHidden();
       }
     });

@@ -331,22 +331,26 @@ test.describe('entitlement enforcement across subscription states', () => {
 
   // ── The matrix ──────────────────────────────────────────────────────────────
   for (const state of STATES) {
-    test(`${state.name} → premium pages ${state.entitled ? 'render' : 'show the locked panel in place'}`, async ({
+    test(`${state.name} → premium pages ${state.entitled ? 'render' : 'show the locked panel (on the Screener)'}`, async ({
       page,
     }) => {
       test.setTimeout(120_000);
       await setState(state.patch);
 
-      for (const route of PREMIUM_PAGES) {
-        await page.goto(route);
+      for (const asked of PREMIUM_PAGES) {
+        await page.goto(asked);
         // Nobody is ever bounced to /pricing or /login from here any more — an
         // entitled viewer gets the page, an unentitled one gets the panel, and BOTH
-        // keep the route and the app shell.
-        await expect(page, `${route} should not navigate away for ${state.name}`).not.toHaveURL(
+        // keep the app shell. ⚠️ Since the simplify plan (Stage 3) /results lives inside
+        // the Screener tab and has no lock page of its own: a reader without access
+        // (who has used no free screen) is sent to /run, which shows the lock. So the
+        // checks below run against where they LANDED, and the landing is asserted.
+        const route = !state.entitled && asked === '/results' ? '/run' : asked;
+        await expect(page, `${asked} should not navigate away for ${state.name}`).not.toHaveURL(
           /\/pricing/,
         );
         await expect(page).not.toHaveURL(/\/login/);
-        expect(new URL(page.url()).pathname, `${route} should stay put`).toBe(
+        expect(new URL(page.url()).pathname, `${asked} should land on ${route}`).toBe(
           new URL(route, page.url()).pathname,
         );
 
@@ -492,7 +496,9 @@ test.describe('entitlement enforcement across subscription states', () => {
     // Clicking a lock explains itself WITHOUT leaving the page — the regression this
     // guards is a lock silently turning back into a navigation.
     await ratingLock.click();
-    await expect(page.getByRole('dialog')).toContainText(/A subscription also includes/i);
+    // The window is named after what was clicked (simplify plan, Stage 4: one sentence,
+    // the example and one button — the feature list moved to the trial window).
+    await expect(page.getByRole('dialog', { name: /overall rating/i })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(new URL(DETAIL, page.url()).pathname);
     await page.keyboard.press('Escape');
 
@@ -607,7 +613,7 @@ test.describe('entitlement enforcement across subscription states', () => {
       expect(after?.stripe_subscription_id).toBeNull();
 
       // And the page still renders — a bad id is ignored, never an error page.
-      await expect(page.getByRole('heading', { name: /subscription/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /your plan/i })).toBeVisible();
     });
   }
 
@@ -637,7 +643,7 @@ test.describe('entitlement enforcement across subscription states', () => {
     );
     // The card's support button. The hold banner is left off /account (visual audit,
     // 2026-10-07): the card says the same thing with the same button.
-    await expect(page.locator('.sub-plan').getByRole('button', { name: /contact support/i })).toBeVisible();
+    await expect(page.locator('[data-plan-card]').getByRole('button', { name: /contact support/i })).toBeVisible();
     await expect(page.locator('.payment-banner')).toHaveCount(0);
   });
 

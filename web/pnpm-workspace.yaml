@@ -41,3 +41,9 @@ overrides:
   'zod@<4.6.6': ^4.6.6                         # GHSA-mrhx-c7xc-m3w5 (ESLint's react-hooks plugin, Lighthouse)
   'ws@>=7.0.0 <7.5.14': ^7.5.14                # GHSA-37g9-w4hg-h9qr (Lighthouse)
   'ws@>=8.0.0 <8.23.0': ^8.23.0                # GHSA-37g9-w4hg-h9qr
+  # 2026-12-12, owner: fix the open audit finding. exceljs 4.4.0 asks for unzipper
+  # ^0.10, whose path check can be bypassed (Zip Slip). exceljs only uses it to READ
+  # a workbook (lib/stream/xlsx/workbook-reader.js) and we only ever WRITE one, so it
+  # was never reachable; 0.12.4 is the first fixed release, still CommonJS with the
+  # same entry point. Verified by the .xlsx export tests and a production build.
+  'unzipper@<0.12.4': ^0.12.4                  # GHSA-2756-j7rr-9464

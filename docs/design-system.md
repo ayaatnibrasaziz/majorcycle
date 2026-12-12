@@ -997,19 +997,58 @@ Helpers in `web/lib/ticker.ts`:
 - Country map is locked: `{ us: 'US', au: 'AU', ca: 'CA' }`.
 - **Index proper-nouns stay** — the Run baskets ("ASX 200", "S&P/TSX 60") and the Relative-Performance benchmark legend ("ASX 200", "S&P/TSX") name a *specific index*, not a country, so they keep their familiar names.
 
-### Stock Detail sub-nav (sticky scroll-spy)
+### Stock Detail tabs (simplify plan, Stage 5)
 
-`StockSubnav.tsx` is the sticky pill strip (Thesis / Scorecard / Cycle /
-Fundamentals / Sentiment). An `IntersectionObserver` highlights the section
-currently in the band just below the sticky chrome (`rootMargin: -120px 0 -60% 0`).
-- **Click → smooth-scroll, no "walking" highlight.** Clicking a pill sets it
-  active immediately and smooth-scrolls to the section. During that programmatic
-  scroll the observer is **suppressed** (`scrollLockRef`) so it doesn't light up
-  every pill the viewport passes through; the lock releases ~140ms after scrolling
-  settles (with a 1.5s safety for the already-at-target case). Genuine *manual*
-  scrolling still drives the highlight normally.
-- Offsets match the sections' own `scroll-mt-[120px]` so a heading lands just
-  below the strip, not behind it.
+`components/stocks/StockTabs.tsx` replaced the sticky scroll-spy sub-nav on 12 Dec 2026. The page
+is four tabs — **Thesis, Cycle, Fundamentals, Sentiment** (`STOCK_TABS` in `lib/stockSections.ts`)
+— under the name, price and the four key figures, in a strip pinned under the header. The pressed
+tab is the brand blue with a white dot, as the sub-nav's pill was.
+- **One address per tab** (`#cycle`), and every old `#sec-*` anchor opens its tab, so links
+  written before the tabs still land. Switching tab after scrolling past the strip returns the
+  reader to the top of the new tab.
+- **A closed panel is not `display: none`.** It stays in the page at its real width, zero tall,
+  `visibility: hidden` and `inert`: a chart measured inside `display: none` is 0 wide, which
+  made the price chart fit its 1Y range to nothing and show 45 years when its tab opened.
+- **A date chart re-applies its range when its tab opens and when its width changes**
+  (`onStockTabShown` in `lib/chartSync.ts`). A resize while the Cycle tab was shut left AE.V's
+  1Y price chart on 2021–2022, and a wider window showed years more while 1Y stayed pressed.
+  Guarded by `e2e/stock-tabs.spec.ts`, which reads the chart's `data-visible-from`.
+- **Beside the tabs from 768px:** Methodology and Download Report (on a tablet, "Report" and a
+  Methodology icon). **On a phone** both live behind ⋯ in the top bar, and once the price has
+  scrolled away the bar carries the ticker, price and day's change (`#header-stock-slot`,
+  `#header-page-actions` in `Header.tsx`).
+- **Folds are CSS scoped to `.stock-tab-panel`** (`components/stocks/Fold.tsx`,
+  `KeyMetricsGroup.tsx`): Company Overview's three lines and Read more, a phone list's five rows
+  and "Show all 10", Key Metrics' category groups (Valuation open on a phone). Without
+  JavaScript and when printed, every panel shows and nothing is folded.
+- **The downloaded report looks and behaves like the page** (owner, 12 Dec 2026): the same
+  name, price and key figures, the same four tabs (`StockTabPanels`, shared by both), the same
+  folds and the same page background. It adds a masthead band (what the file is, the horizon,
+  when it was made, Methodology) and leaves out Download and every lock. Its stylesheet is
+  compiled from `globals.css` and the page's `stock-page.css` (`report-bundle/report.css`).
+
+### Stocks (simplify plan, Stage 6)
+
+- **Search first**, then the market chips (All, US, AU, CA — a full-width row of four below
+  1024px). Sort, Sector, Industry and the cycle horizon sit beside the search from 1024px
+  (`STOCKS_FILTERS_INLINE_MIN_PX`, `lib/shell.ts`) and in one **Sort & filter** pop-up below it:
+  a sheet on a phone, centred on a tablet, built from the Results filter pieces (`rf-*`). Its
+  button carries a count of what is applied; its foot is Reset + "Show N stocks". Crossing
+  1024px with it open closes it.
+- **Custom horizon:** the three Screener labels, each beside its box; one right-aligned row
+  under the chips from 1024px, rows in the pop-up below it. An invalid value is said on the
+  page below 1024px too, with "Fix it" back to the pop-up — stocks open on Medium until then.
+- **Request a Ticker lives in the search** (`components/stocks/RequestInSearch.tsx`): a search
+  that finds nothing we cover shows "Not covered yet" (every listed match, each with Request
+  or its queue status) and "Recent requests" (everyone's, six then "Show all"). A search that
+  found some stocks offers the same card under the list ("Not the stock you were after?").
+  `/request` redirects here, carrying `?q=`; "Not in our coverage yet" opens it already
+  searching for the ticker. Requesting is one helper for Stocks and Results
+  (`lib/useTickerRequest.ts` + `RequestNotice`): success green, failure red with the server's
+  own words.
+- The "New here?" card is gone (first-time help belongs to onboarding). The list itself —
+  120 rows, Show more / Show all, the address-bar state — is unchanged.
+- Styles: `app/(app)/stocks/stocks.css` (a route stylesheet; only this page draws them).
 
 ### Brand logo
 
@@ -1048,15 +1087,21 @@ Browse's result list also shows an **`aria-hidden` column-header legend** ("Stoc
 Market Cap") aligned to the row layout so the right-hand market-cap value is labelled; the live
 **result count** is a `role="status" aria-live="polite"` region (mirrors the Results toolbar).
 
-### Provenance Bar
+### Results toolbar (simplify plan, Stage 3)
 
-The "Major Cycle engine" status strip at the top of Results.
-
-> **Do not name the third-party data provider in user-facing copy (S9, owner decision).** We don't advertise where the raw data comes from. Earlier copy said "via Yahoo Finance"; that name was removed everywhere it was visible (header analyst badge, Analyst Targets, News, Onboarding) while keeping the compliance-relevant "third-party data — not our rating" framing for analyst figures (decision #17). Internal code/comments and the Python provider name may stay; only user-visible copy must be generic. *(The Latest-News article links still resolve to the source's URLs — those are the real article destinations, not a label.)*
+The Provenance Bar is retired (Dec 2026): its run date and horizon moved into the briefing's
+top line. Results has ONE toolbar (`ResultsToolbar.tsx`), pinned under the header from 520px of
+height: search, Filter, Detail (1024px and up) and More. Every filter lives in one shared set of
+controls (`ResultsFilters.tsx`) shown as a "Sort & filter" sheet below 1024px and a Filter panel
+above it; the applied ones show as removable chips (`AppliedFilters.tsx`), and the count line
+appears only when the list is filtered (a screen-reader status announces it either way). The
+briefing pills, the tier chips, a card's tier badge and the map legend all set one `hiddenTiers`.
+More holds the Opportunity map (a pop-up; its stack picker is drawn inside the pop-up, because a
+modal makes everything outside it inert) and both downloads.
 
 ### Briefing Card
 
-The "Analyst Briefing" callout at the top of Results. **Avatar-left, content-right** layout. The avatar is a **score-ring** that mirrors the Stock Detail Verdict ring (faint track + brand-blue arc, `--brand-mid`): the arc fills to the share of the run rating Constructive or better, with the **count** of those stocks centred and an "OF {total}" caption beneath (the count font scales with its digit length so it stays clean from 1 to 1,000+ stocks). *(History: this replaced the original `TrendingUp` Lucide icon, which read as generic/"AI"; a percentage-in-ring and a "live" freshness dot were tried and removed — the owner wanted the meaningful count and the cleaner detail-page ring look, no dot.)* Copy is built from the live in-memory run in **compliant language only** — framed around our five tiers (Constructive or better / Cautious or Bearish), never the reference's "Buy Zone / STRONG BUY / AVOID". The standout/top-pick is chosen from **fully-scored** rows only (an FH-withheld, cycle-only name can't headline unless nothing in the run is fully scored — matches `RunComplete`). Carries the "Information only — not financial advice" line in-card so the disclaimer is visible without scrolling (#4/#12).
+The "Analyst Briefing" callout at the top of Results. **Avatar-left, content-right** layout. The avatar is a **score-ring** that mirrors the Stock Detail Verdict ring (faint track + brand-blue arc, `--brand-mid`): the arc fills to the share of the run rating Constructive or better, with the **count** of those stocks centred and an "OF {total}" caption beneath (the count font scales with its digit length so it stays clean from 1 to 1,000+ stocks). *(History: this replaced the original `TrendingUp` Lucide icon, which read as generic/"AI"; a percentage-in-ring and a "live" freshness dot were tried and removed — the owner wanted the meaningful count and the cleaner detail-page ring look, no dot.)* Copy is built from the live in-memory run in **compliant language only** — framed around our five tiers (Constructive or better / Cautious or Bearish), never the reference's "Buy Zone / STRONG BUY / AVOID". The standout/top-pick is chosen from **fully-scored** rows only (an FH-withheld, cycle-only name can't headline unless nothing in the run is fully scored — matches `RunComplete`). Its top line carries the run date, time and horizon (from the retired Provenance Bar). Since Stage 3 of the simplify plan it no longer carries its own disclaimer: the shell's strip directly above it says "Information only — not financial advice" (#4/#12).
 
 ### Results table — view modes + columns (Layer E)
 
@@ -1095,14 +1140,14 @@ the DOM to blur, un-hide or read out. What renders *is* all that exists.
 | Where | Component | Treatment |
 |---|---|---|
 | KPI strip cards 1–2 (Overall Rating, Health Score) | `PremiumLockKpi` | Keeps the exact `kpi-card` shape so the 4-up grid stays aligned. Muted `--text-muted` accent, lock icon + the word **Unlock**. The tile is a **button** that opens the upgrade dialog, `aria-label` "<label> — included with a subscription. See what's included." |
-| Verdict, Scorecard | `PremiumLockCard` | Standard `card` + `card-header`/`card-body`, lock icon beside the title, one sentence naming what it unlocks, ending in a **See what's included** button. Takes an optional `id` so a locked section still answers the subnav's anchor. |
-| Download Report | `StockSubnav` | Swaps the blue `.export-btn` for a neutral bordered button with a lock, opening the same dialog. It must **not** attempt the download: the gated route answers 402, which the generic catch could only report as "try again in a moment". |
+| Verdict and Scorecard (ONE card since Stage 5, top of Thesis) | `PremiumLockCard` | Standard `card` + `card-header`/`card-body`, lock icon beside the title, one sentence naming what it unlocks, ending in a **See what's included** button whose example shows the Verdict and the pillar bars. Carries `id="sec-scorecard"` so an old Scorecard link still lands. |
+| Download Report | `StockTabs` | Swaps the blue `.export-btn` for a neutral bordered button with a lock, opening the same dialog. It must **not** attempt the download: the gated route answers 402, which the generic catch could only report as "try again in a moment". |
 | Run Analysis, Results (sidebar) | `Sidebar` | Locked rows render as buttons, not links, and open the dialog in place. |
 | Rating + valuation-zone badges | — | **Absent**, not locked. A lock chip beside the company name would be noise, and the locked KPI tiles directly below already make the offer. |
 | Analyst consensus chip | `BadgeRow` | When our badges are absent the chip gains a visible **"Analysts:"** prefix. Alone in that row a bare "Buy" reads as *our* call — CLAUDE.md #2. Attribution must be on screen, not only in a `title`. |
 | Daily fence reached | page-local `FreeViewLimitNotice` | Full-width card: what happened, that it resets at midnight UTC, that already-seen stocks still open, then **See what's included** (a `PremiumLockInlineCta`, opening the dialog in place) + **Back to Browse**. Carries the standard not-advice line. |
 | Prose that needs the offer mid-sentence | `PremiumLockInlineCta` | A text button styled like a link, opening `UpgradeDialog`. Used by the daily-fence notice and the "your access ended mid-run" alert in `RunAnalysis`. Exists so those places don't `<Link href="/pricing">` — that dropped a signed-in reader out of the app shell. A client island, so Server Components can use it. |
-| A whole premium PAGE (`/run`, `/results`) | `PremiumLockPage` | Full card inside the normal app shell — sidebar, header and account menu all stay, and the route does **not** change. Lock icon + the feature name, an amber notice naming what happened when the reason isn't "no subscription yet", one sentence of blurb, then **See what's included**. When the account is on hold the CTA becomes **Contact support** (`SupportDialog`) instead, because checkout and the portal both refuse a held account. |
+| A whole premium PAGE (`/run`, `/results`) | `PremiumLockPage` | Full card inside the normal app shell — menu (rail or tab bar) and header all stay, and the route does **not** change. Lock icon + the feature name, an amber notice naming what happened when the reason isn't "no subscription yet", one sentence of blurb, then **See what's included**. When the account is on hold the CTA becomes **Contact support** (`SupportDialog`) instead, because checkout and the portal both refuse a held account. |
 
 **Locks explain themselves in place; they never navigate.** Every lock opens
 `UpgradeDialog` — same shell and blurred backdrop as the Methodology modal — so the reader
@@ -1161,6 +1206,9 @@ hiding the row. Never "helpfully" collapse the locked pair.
 Sidebar is grouped by intent, with the premium group carrying a lock affordance when the
 viewer isn't entitled:
 
+*(History: superseded by the three tabs of the simplify plan, Stage 1 — Screener, Stocks,
+Account. Request a Ticker now lives inside the Stocks search.)*
+
 ```
 DISCOVER            ← free
   Browse Stocks
@@ -1199,9 +1247,57 @@ rather than a status value: a disputed account keeps whatever Stripe status it h
 paid surface. Entitlement had ranked the block above the status from the start; the badge,
 the account card and the purchase path were the three places that hadn't caught up.
 
+### `/account` — the page (simplify plan, Stage 4, 2026-12)
+
+Three things, top to bottom: the **Your plan** card, **one list**, and a small red
+**Delete account** link (`app/(app)/account/page.tsx`).
+
+- **The list** (`components/account/AccountSettings.tsx`): Profile (with "name · country"
+  under it), Password, Refer a friend, Contact support, Sign out ("Signed in as …" under it,
+  so a shared computer still says whose account is open). The first three are native
+  `<details name="account">`: they open with no JavaScript and one at a time. From 768px a
+  row opens in place and its form button steps down to the outline style (`.acct-form-btn`),
+  because the plan card's button is the page's main one. **On a phone the open row is the
+  screen**: everything else is hidden by CSS and the row itself becomes a back bar
+  (`globals.css`, "Account → the one list"). Opening a row puts `#profile` / `#password` /
+  `#refer` in the address as a new history entry, so Back closes it; a link to
+  `/account#password` opens that row.
+- **Contact support** opens the support pop-up for everyone (it used to exist only for a
+  disputed account). **Sign out** is still a native POST that clears stored screens.
+- **Delete account** opens a pop-up with the warning, the subscription sentence
+  (`deletionSubscriptionLine`), the tick box and a full-width *Schedule deletion* that stays
+  disabled until it is ticked. Closing it un-ticks the box.
+- **The free plan shows no pill**: "Free plan" beside a FREE pill said one thing twice. A
+  cancelled plan keeps its CANCELLED pill, because there the two say different things. The
+  free-screen count stays where Stage 1 put it (the phone header chip, the rail's Licence
+  status) rather than being repeated on the card.
+
+### Pop-ups (simplify plan, Stage 4)
+
+Every pop-up that sells or explains — lock, trial, support, delete — is a
+`DialogSheetContent` (a sheet from the bottom on a phone, centred from 768px) with a
+`DialogSheetHeader` (tinted band, icon, title, one sentence, the ✕) and, where it has fine
+print, a `DialogSheetFine` strip. **One main button; the ✕ closes** — there is no "Not now".
+
+**Room under a phone sheet (owner, 12 Dec).** Below 768px every sheet ends with a spacer of
+16px plus the home-indicator inset (`[data-dialog-sheet]::after` in globals.css), the room
+Apple's and Google's sheet guidance keeps under the last control. The inset alone is 0 on
+Android and in a desktop browser, which left buttons and fine print on the screen edge. It is
+a spacer rather than padding so a sheet ending in the grey fine-print strip stays grey.
+
+- **Lock** (`UpgradeDialog`): the feature's own sentence, the reason note when there is one
+  (ended, card failed, setup not finished, paused), the free-screen offer, the worked
+  example, and ONE button. With free screens left that is *Run a free screen*, with the card
+  step as a small line under it ("or start your free trial" / "or subscribe" / "or
+  resubscribe"). **The "what a subscription includes" list left this window** — the trial
+  window it opens carries it (`PREMIUM_UNLOCKS`), and a reader going lock → trial used to
+  read it twice in two clicks.
+- **Trial** (`StartTrialModal`): unchanged content — the list, the peso card tip, "Not ready
+  to add a card?", "Prices in …" — with the server's error now ABOVE the button it is about.
+
 ### `/account` — Subscription card states (F3)
 
-`web/components/account/SubscriptionCard.tsx`. A pill (`flex-shrink-0 whitespace-nowrap`,
+`web/components/account/SubscriptionCard.tsx` (titled **Your plan** since Stage 4). A pill (`flex-shrink-0 whitespace-nowrap`,
 row `items-start` so a wrapped sentence beside it stays aligned on narrow screens), one
 sentence of detail, and exactly one action.
 
@@ -1242,17 +1338,16 @@ sentence of detail, and exactly one action.
   directly above a card reading **No plan**, in precisely the slow-webhook case the
   reconciler exists for.
 
-**One entry point per destination.** Account lives *only* in the header menu, and the
-header's old "Run Analysis" button was removed — both duplicated a nav row. The header now
-carries the page title and the account menu, nothing else.
-
-**Sign out moved to a header account menu** (top-right, `UserMenu.tsx`) rather than the foot
-of the sidebar. It stays **one click**, which matters most on a shared computer, while
-clearing the nav rail. The old `SignOutButton` component was deleted after confirming no
-remaining references. **Post-login home is `/stocks` (Browse), not `/results`** — Results is
-the *output* of a screener run, so it is empty for a new or free account. The single choke
-point is `POST_AUTH_HOME` in `web/lib/url.ts`; every auth email inherits it via
-`safeNextPath()`, so no email template hard-codes a landing path.
+**Three destinations (simplify plan, Stage 1, 2026-12).** Screener, Stocks, Account — one
+list (`components/AppNav.tsx`) read by the rail from 768px and by a tab bar at the foot of a
+phone below it. Results lives under Screener and Request a Ticker under Stocks. The header
+carries the page title only (the subtitles repeated it), the "Last run" pill from 768px, and
+on a phone the brand mark plus the free-screen chip; the rail's Licence status carries that
+count from 768px, so it shows once. No padlocked rows: a locked Screener still opens its page,
+which says why. **Sign out is on the Account page** (a row in `AccountSettings` since Stage 4), a native POST that clears
+this browser's stored screens. **Post-login home is the Screener (`/run`)** — screening is the
+product. The single choke point is `POST_AUTH_HOME` in `web/lib/url.ts`; the auth email
+templates name it too, and are rebuilt and re-pasted into Supabase when it changes.
 
 ### Public chrome — the header and footer every public page wears (Layer G)
 
@@ -1266,8 +1361,10 @@ reader on `/terms` could not reach pricing and could not sign in.
 | Header | `position: sticky; top: 0`, height `--header-h` (58px), `rgba(255,255,255,.9)` + `backdrop-blur(12px)`, 1px bottom border |
 | Lockup | 34px logo (8px radius) + "MajorCycle" 13px bold `--brand-deep` + "FINANCIAL TERMINAL" 9px `--text-muted` (hidden < 520px) |
 | Nav | `--rd-small`, `--text-secondary`; current page `--brand-mid` + 600 and `aria-current="page"`. Hidden < 900px — the footer carries the same links |
-| Actions | `Button variant="outline"` (Sign in) + `variant="primary"` (Create free account), both `h-9` |
-| Footer | `--bg-surface`, 1px top border, centred link row at `--rd-small`, then the disclaimer and the copyright |
+| Actions (since Stage 7) | From 768px: "Sign in" as a plain brand link + "Create free account" `variant="outline"`. Below 768px: ONE outlined button — "Sign in", or "Sign up free" on `/login` — beside the menu; below 360px it moves into the menu. Never a filled button: the page's own main button is the only filled one |
+| Menu (below 900px) | Five links (How it works, Articles, Learn, Pricing, Contact), then ONE line for the other action ("New to MajorCycle? Create a free account"), never repeating the header's button; none on `/login` or `/signup` or from 768px |
+| Current page | A section link is current on every page in it (`/learn/…` marks Learn) |
+| Footer | `--bg-surface`, 1px top border, eight links (no "Home": the logo is the way home), then the disclaimer and the copyright |
 
 **Three rules that are not cosmetic:**
 
@@ -1305,6 +1402,31 @@ for a NEW caller, add a variant for that caller rather than re-tuning it for eve
 `secondary`'s four existing app call sites are byte-identical to before.
 
 ---
+
+### The public pages after the simplify plan's Stage 7 (owner-approved 10 Dec, built 12 Dec)
+
+One main button per screen, nothing said twice, help text into an ⓘ. What changed:
+
+- **Home:** one-sentence lead, "Create a free account" filled and "See how it works" as a link,
+  the one-line disclaimer (`components/InfoOnlyLine.tsx`); on a phone the copy comes first and
+  the film after it. The three checks keep weight, name, icon and question; their paragraphs
+  went. The worked run is the table from 1024px and cards below it (`Mag7Cards`, built from the
+  Results cards' classes): two columns on a tablet, three then "Show all seven" on a phone. The
+  column definitions sit in a "What the figures mean" ⓘ. The free plan has the filled button and
+  lists the free screens; Subscription's "See pricing" is a link. "Before you use it" is one or
+  two sentences per heading plus "Read the full disclaimer".
+- **Pricing / Sign up / Sign in / Check your email / Reset password:** no "Already have an
+  account? / New to MajorCycle? / Remembered it?" lines — the header does that job. Sign up puts
+  the form first and "Free with your account" under it; the trial sign-up has neither box.
+- **Learn and Articles indexes:** the one-line disclaimer under the heading (every article and
+  Learn piece keeps the full `LegalNotice` box). Articles shows ten, then "Show 10 more" — every
+  row stays in the HTML, hidden (`ShowMoreRows`).
+- **Every Learn piece** ends with the same "Try it yourself" box the articles use
+  (`ArticleCta`), worded by topic (`LEARN_THEMES[].cta`, fallback `LEARN_DEFAULT_CTA`). The
+  Related links and the closing line under them stay as on the live site (owner, 12 Dec).
+- **Legal documents:** no notice box (they show no rating; the footer and the Disclaimer's own
+  opening say it). "On this page" is folded behind one row below 1024px (native `<details>`).
+- **Something went wrong** is the same card as Page not found, with a full-width "Try again".
 
 ### Legal documents — `/disclaimer`, `/terms`, `/privacy` (Layer G, rebuilt 2026-08-13)
 
@@ -1411,7 +1533,7 @@ Mobile-first.
 
 | Breakpoint | Width | Layout |
 |---|---|---|
-| Default (mobile) | < 768px | Single column, **signed-in sidebar becomes a drawer** |
+| Default (mobile) | < 768px | Single column, **signed-in navigation is a tab bar at the bottom** (Screener, Stocks, Account) |
 | `md` | ≥ 768px | Two-column where appropriate; **the sidebar is pinned open, exactly as on a desktop** |
 | `lg` | ≥ 1024px | Full desktop layout |
 | `xl` | ≥ 1280px | Wider content area, larger charts |
@@ -1452,7 +1574,7 @@ iPad from the 9.7″ up keeps the desktop layout untouched.
 
 ⚠️ **768 rather than 730, deliberately.** 730 is the boundary and leaves zero margin; 768 leaves
 38px, and this project has been caught before by a guard passing with one pixel to spare
-(11i-b: assert a margin, not a boundary). The **iPad mini (744px)** therefore takes the drawer —
+(11i-b: assert a margin, not a boundary). The **iPad mini (744px)** therefore takes the phone shell (the tab bar since 2026-12) —
 it measured clean by 14px, which is luck rather than a design.
 
 ⚠️ **THE 375px COLUMN ABOVE UNDER-STATES STOCK DETAIL, and the reason matters more than the
@@ -1504,7 +1626,7 @@ because theirs lives **below 768**, where there is no rail and the card is exact
 `window − 78`. Copying either rule to the other band would be wrong.
 
 ⚠️ **`<main>` keeps `p-6` at every width, and that is load-bearing.** The first draft narrowed it
-to `p-4` on a phone to buy 14px of content; the Stock Detail sub-nav is `sticky … -mx-6 px-6` and
+to `p-4` on a phone to buy 14px of content; the Stock Detail tab strip (`.stock-tabs`, formerly the sub-nav) uses `margin-inline: -1.5rem` and
 bleeds 21px each side to reach the edges of `main`'s padding, so it hung 7px past both edges at
 **every width from 320 to 760**. The sub-nav holds a second copy of the page gutter (11c-v). Do not
 narrow one without the other.
@@ -1545,9 +1667,9 @@ can see:
 **Critical:** the existing reference HTML is desktop-only. Mobile layouts are NEW and must be designed during the build — see roadmap.md for which screens need mobile-specific treatment.
 
 **Mobile patterns:**
-- Sidebar nav becomes hamburger drawer **below 768px only** — it follows `PublicHeader`'s
-  `MenuButton` pattern (Escape returns focus to the toggle, closes on navigation, 40px rows)
-  rather than a second implementation (11c)
+- Signed-in nav becomes a **bottom tab bar below 768px only** (simplify plan, Stage 1) — the
+  same three destinations as the rail, from one list; `<main>` is padded by `--tabbar-h` so
+  nothing sits under it. Pop-ups on a phone slide up from the bottom (`DialogSheetContent`)
 - Tables: horizontal scroll OR collapse to cards (case by case)
 - Multi-column grids stack vertically
 - Tooltips become tap-to-reveal popovers (not hover) — ⚠️ and this is why an **icon-only rail**
@@ -2477,6 +2599,32 @@ brand tokens/typography, and reframes it as a single
   fabricated per-stage pipeline log from the reference is intentionally dropped.
 - **Run complete / Last Analysis** — `RunComplete` (top pick + "Constructive or
   better" count, computed client-side) and `LastAnalysisCard` (Re-run).
+
+**Simplified, 2026-12 (simplify plan, Stage 2 — supersedes the layout above; the
+components and their behaviour are kept).** The page now shows four things: a line of
+intro, **four list cards** (ASX 200 / S&P 500 / S&P/TSX 60 / All stocks — `ListCards`,
+styled as `.preset-btn`; two by two on a phone, one row from 600px), the **three horizon
+cards**, and **"› Customise"**. A list card **replaces** the selection and stays pressed
+until the selection changes another way; the reader's own market's list is chosen on
+arrival (`defaultListFor`, from `effectiveBillingCountry`). Everything else — Top 50/100
+and the Magnificent Seven (these **add**), search, sector and industry, the selected list
+(folded to 8 with "+N more"), the three horizon numbers and the CSV import — is in
+`CustomisePanel`, drawn as a **bottom sheet below 768px**, a **centred pop-up 768–1023px**
+and an **in-place card from 1024px** (two columns; the CSV drop area there, a "Choose a
+.csv file" button elsewhere). Editing a number makes the horizon Custom: no preset stays
+pressed and a `Custom · −6 / +5 / 252` label sits beside the horizon title.
+
+The **run area** holds ONE thing at a time: the Run button (with "Uses 1 of your N free
+screens · See what's included" for a free reader — kept from the old free box because a
+tap uses something limited), the live progress, the finished summary (until the choice
+changes), or — free reader, none left — a short note and the subscribe button. On a phone
+(below 768px and at least 520px tall) the button and the progress are **pinned above the
+tab bar** (`.run-dock`, height measured into `--run-dock-h` for the page padding and the
+scroll-padding); the finished summary is too tall to pin and sits in the page. A reader
+who has never subscribed and has used their three free screens now sees this screener
+with the subscribe button rather than the lock page (nothing premium is on the setup;
+`check:entitlement-gates` allows exactly that one case). **Last Analysis** offers
+**View** only when this browser holds that run's results.
 
 Styling **ports the reference run-tab classes into `globals.css`** (mapped to the
 live tier/brand tokens: `.preset-btn`, `.set-field-*`, `.adv-toggle`, `.btn-run`,

@@ -2,6 +2,7 @@ import { sendBrandEmail } from '@/lib/email/send';
 import { SITE, p, muted, button, greetingHtml, greetingText, formatDate } from '@/lib/email/format';
 import { formatCharge } from '@/lib/pricing';
 import { TRIAL_PERIOD_DAYS } from '@/lib/stripe';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 /**
  * The branded billing-lifecycle emails (F3 Step 8; two added 2026-10-03):
@@ -84,16 +85,17 @@ export async function sendTrialStartedEmail(opts: {
         `card on file. We'll send a reminder a few days beforehand, so the first charge is never a surprise.`,
     ),
     // "your account" is a link, like the plain-text copy below (it was the one place the
-    // two halves differed that way — 2026-10-12): the button goes to Browse, so without
+    // two halves differed that way — 2026-10-12): the button goes into the app, so without
     // it the email told a new subscriber how to cancel and gave them nowhere to click.
     p(
       `You can change your plan or cancel anytime from ` +
         `<a href="${SITE}/account" style="color:#1E5CB3;text-decoration:underline;">your account</a>` +
         ` — cancel before the trial ends and you won't be charged a cent.`,
     ),
-    // Browse, not Results: Results is empty until a screen has been run, so a brand
-    // new subscriber clicking "Start exploring" would land on nothing (F3 Step 10).
-    button('Start exploring', `${SITE}/stocks`),
+    // The app's home — the Screener since the simplify plan (lib/url.ts POST_AUTH_HOME),
+    // the same place sign-in lands. Never Results: it is empty until a screen has been
+    // run, so a brand new subscriber would land on nothing (F3 Step 10).
+    button('Start exploring', `${SITE}${POST_AUTH_HOME}`),
     muted(`Questions? Get in touch anytime at ${contactLink}.`),
   ].join('\n');
 
@@ -106,12 +108,12 @@ export async function sendTrialStartedEmail(opts: {
     `surprise.\n\n` +
     `You can change your plan or cancel anytime from your account — cancel before the trial ends and ` +
     `you won't be charged a cent: ${SITE}/account\n\n` +
-    // /stocks, matching the button above -- see the comment on it. This line said
+    // The app's home, matching the button above -- see the comment on it. This line said
     // /results until 2026-09-05 (audit 5A-136): the fix that moved the BUTTON off an
     // empty page never reached the plain-text copy of the SAME email, so every
     // subscriber reading in plain text was still sent there. Each email in this file
     // is written twice and nothing compared the halves until e2e/email-render.spec.ts.
-    `Start exploring: ${SITE}/stocks\n\n` +
+    `Start exploring: ${SITE}${POST_AUTH_HOME}\n\n` +
     `Questions? Get in touch anytime at ${SITE}/contact`;
 
   return sendBrandEmail({

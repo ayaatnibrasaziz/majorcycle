@@ -269,15 +269,12 @@ export type AnalyticsEvent =
   // their own (owner: "know what the user did with the new elements"). Each carries a
   // `step` from a fixed list we wrote — never anything a reader typed:
   //   run_screen   also carries `free: true` when the screen used a free run
-  //   start_here   the Browse "New here?" card: shown / search / compare (with the
-  //                `ticker` it opened, one of OUR stored tickers) / example / screener
-  //                (with `free_left`, the free screens left — lib/freeRuns.ts) / close /
-  //                completed (the eighth stock opened)
+  //   (start_here, the Browse "New here?" card, retired with the card in the simplify
+  //   plan's Stage 6, 12 Dec 2026 — first-time help belongs to onboarding)
   //   check_email  the screen after an email sign-up: shown / open_inbox / resend /
   //                resend_failed / change_address, with `provider` = which inbox button
   //                (gmail, yahoo, outlook, icloud, proton) or 'other' — the
   //                provider's name only, never the address
-  | 'start_here'
   | 'check_email'
   // Added 2026-12-05 before the re-engagement email (owner: "access to all data based on
   // what the user will be doing"). Labels and counts we write — never a ticker list:
@@ -313,6 +310,10 @@ let analyticsUser: AnalyticsUser | null = null;
 
 /** The sidebar label as a user-property value: "Trial active" → "trial_active". */
 export function planStateSlug(label: string): string {
+  // ⚠️ The free plan's label became "Free" (simplify plan, 2026-12); its slug stays
+  // `no_plan`, so the `plan_state` dimension keeps one value for one state across the
+  // rename rather than splitting the history in two.
+  if (label.trim() === 'Free') return 'no_plan';
   return label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
 }
 

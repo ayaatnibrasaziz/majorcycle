@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { PremiumLockPage } from '@/components/PremiumLockPage';
 import { Results, type ResultsLookup } from '@/components/results/Results';
 import { requirePremiumPage } from '@/lib/entitlement.server';
 import { freeScreenerState } from '@/lib/freeRuns.server';
@@ -27,18 +27,13 @@ export default async function ResultsPage() {
   // this page adds names and sectors, never ratings.
   const viewer = await requirePremiumPage();
   const free = await freeScreenerState(viewer);
-  if (!viewer.entitled && !(free && free.used > 0)) {
-    return (
-      <PremiumLockPage
-        feature="Results"
-        blurb="The ranked output of a screener run — every stock you analysed sorted by rating, with filters, the opportunity map and CSV export."
-        reason={viewer.reason ?? 'no_subscription'}
-        subscriptionStatus={viewer.subscriptionStatus}
-        displayName={viewer.displayName ?? ''}
-        email={viewer.email ?? ''}
-      />
-    );
-  }
+  //
+  // ⚠️ Refused ON THE SERVER, before a single name is looked up. Since the simplify plan
+  // (Stage 3, 2026-12) the refusal is a redirect to the Screener rather than a lock page
+  // of its own: Results lives inside the Screener tab, and /run already shows a reader
+  // without access exactly the right thing (the lock, or the setup with a subscribe
+  // button). `check:entitlement-gates` asserts this exact line.
+  if (!viewer.entitled && !(free && free.used > 0)) redirect('/run');
 
   const universe = await fetchUniverseIndex();
   const lookup: ResultsLookup = {};

@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { Upload, Download } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // A small example file so users see the expected format: a single `ticker`
@@ -47,7 +48,14 @@ export function CsvImport({
   knownTickers,
   retiredTickers,
   onAdd,
+  variant = 'zone',
 }: {
+  /**
+   * `zone`: the drop area, where a mouse can drag a file onto it (desktop). `button`:
+   * one "Choose a .csv file" button, where there is nothing to drag from — a phone or a
+   * tablet (simplify plan, Stage 2). The messages under it are the same either way.
+   */
+  variant?: 'zone' | 'button';
   knownTickers: Set<string>;
   /** Stopped trading: named in the preview and NOT added — we never rate them (C-4). */
   retiredTickers: Set<string>;
@@ -134,8 +142,28 @@ export function CsvImport({
     reader.readAsText(file);
   };
 
+  const statusClass = cn(
+    preview?.kind === 'ok' && 'upload-valid',
+    preview?.kind === 'warn' && 'upload-warn',
+    preview?.kind === 'error' && 'upload-error',
+  );
+
   return (
     <div>
+      {variant === 'button' ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <Button
+            type="button"
+            variant="secondary"
+            aria-describedby={preview ? previewId : undefined}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload className="h-[14px] w-[14px]" aria-hidden="true" />
+            Choose a .csv file
+          </Button>
+          <SampleLink />
+        </div>
+      ) : (
       <div
         role="button"
         tabIndex={0}
@@ -180,9 +208,7 @@ export function CsvImport({
           'upload-zone',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-bright)]',
           dragging && 'drag-over',
-          preview?.kind === 'ok' && 'upload-valid',
-          preview?.kind === 'warn' && 'upload-warn',
-          preview?.kind === 'error' && 'upload-error',
+          statusClass,
         )}
       >
         <Upload className="h-4 w-4" aria-hidden="true" />
@@ -191,6 +217,7 @@ export function CsvImport({
           drop here or click to browse
         </span>
       </div>
+      )}
       <input
         ref={inputRef}
         type="file"
@@ -204,13 +231,11 @@ export function CsvImport({
           handleFile(file);
         }}
       />
-      <button
-        type="button"
-        onClick={downloadSampleCsv}
-        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)] hover:underline"
-      >
-        <Download className="h-3 w-3" /> Download sample CSV
-      </button>
+      {variant === 'zone' && (
+        <div className="mt-2">
+          <SampleLink />
+        </div>
+      )}
       {/* The live region is ALWAYS mounted and only its CONTENTS change. A region
           added to the DOM at the same moment as its text is routinely missed by
           screen readers, which is the difference between announcing the result of
@@ -228,5 +253,17 @@ export function CsvImport({
         )}
       </div>
     </div>
+  );
+}
+
+function SampleLink() {
+  return (
+    <button
+      type="button"
+      onClick={downloadSampleCsv}
+      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)] hover:underline"
+    >
+      <Download className="h-3 w-3" aria-hidden="true" /> Download sample CSV
+    </button>
   );
 }

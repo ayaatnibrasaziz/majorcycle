@@ -1,7 +1,7 @@
 'use client';
 
 import { CANDLE, CHART_CHROME, CHART_INK } from '@/lib/chartTheme';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import {
   ColorType,
@@ -19,6 +19,7 @@ import {
   createSyncSource,
   emitCrosshairSync,
   emitTimeRangeSync,
+  onStockTabShown,
   subscribeCrosshairSync,
   subscribeTimeRangeSync,
   timeToMs,
@@ -54,9 +55,11 @@ function rangeStartDate(range: Range): string | null {
 interface Props {
   priceBars: PriceBar[];
   ticker: string;
+  /** The figure row above the chart: Technical Levels, computed on the server. */
+  figures?: ReactNode;
 }
 
-export function PriceChart({ priceBars, ticker }: Props) {
+export function PriceChart({ priceBars, ticker, figures }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef     = useRef<IChartApi | null>(null);
   const sma50Ref     = useRef<ISeriesApi<'Line'> | null>(null);
@@ -69,6 +72,7 @@ export function PriceChart({ priceBars, ticker }: Props) {
   if (syncSourceRef.current === null) syncSourceRef.current = createSyncSource();
 
   const [range,   setRange]   = useState<Range>('1y');
+  const applyRangeRef = useRef<(() => void) | null>(null);
   const [show50,  setShow50]  = useState(true);
   const [show200, setShow200] = useState(true);
 
@@ -166,8 +170,14 @@ export function PriceChart({ priceBars, ticker }: Props) {
       chart.timeScale().fitContent();
     }
 
+    // A width change keeps the chosen range (1Y stays one year): the chart on its own
+    // keeps its bar spacing, so a wider window showed years more while 1Y stayed lit.
+    let lastW = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (chartRef.current) chartRef.current.applyOptions({ width: el.clientWidth });
+      if (!chartRef.current || el.clientWidth === lastW) return;
+      lastW = el.clientWidth;
+      chartRef.current.applyOptions({ width: el.clientWidth });
+      applyRangeRef.current?.();
     });
     ro.observe(el);
 
@@ -200,6 +210,9 @@ export function PriceChart({ priceBars, ticker }: Props) {
 
     // ── Visible date-range sync (the Price chart is the initial authority) ──
     chart.timeScale().subscribeVisibleTimeRangeChange((range) => {
+      // The first date in view, on the element, for e2e/stock-tabs.spec.ts: the chart
+      // paints to a canvas, so this is the one place a test can read the range from.
+      if (range) el.dataset.visibleFrom = String(range.from);
       if (applyingRemoteRangeRef.current || !range) return;
       emitTimeRangeSync({ from: range.from, to: range.to }, sourceId);
     });
@@ -241,16 +254,22 @@ export function PriceChart({ priceBars, ticker }: Props) {
     };
   }, [priceBars]); // range / show* changes handled by dedicated effects below
 
-  // ── Pan to selected range without rebuilding ──
+  // ── Pan to selected range without rebuilding — and again whenever its Stock page
+  //    tab opens, because a closed tab can lose it (lib/chartSync.ts, onStockTabShown) ──
   useEffect(() => {
-    if (!chartRef.current || priceBars.length === 0) return;
-    const lastBar = priceBars[priceBars.length - 1]!;
-    const fromStr = rangeStartDate(range);
-    if (fromStr) {
-      chartRef.current.timeScale().setVisibleRange({ from: fromStr as Time, to: lastBar.date as Time });
-    } else {
-      chartRef.current.timeScale().fitContent();
-    }
+    const apply = () => {
+      if (!chartRef.current || priceBars.length === 0) return;
+      const lastBar = priceBars[priceBars.length - 1]!;
+      const fromStr = rangeStartDate(range);
+      if (fromStr) {
+        chartRef.current.timeScale().setVisibleRange({ from: fromStr as Time, to: lastBar.date as Time });
+      } else {
+        chartRef.current.timeScale().fitContent();
+      }
+    };
+    applyRangeRef.current = apply;
+    apply();
+    return onStockTabShown(apply);
   }, [range, priceBars]);
 
   // ── Toggle MA visibility without rebuilding ──
@@ -330,8 +349,12 @@ export function PriceChart({ priceBars, ticker }: Props) {
         </div>
       </div>
       <div className="card-body card-body--chart">
+        {/* Technical Levels sit ABOVE the chart (owner, 12 Dec), so the price chart
+            meets the Drawdown/Profit chart directly below it and a reader can compare
+            the two curves date for date. */}
+        {figures}
         <div className="chart-canvas-wrap chart-h-lg">
-          <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
+          <div ref={containerRef} data-price-chart style={{ width: '100%', height: '100%' }} />
         </div>
       </div>
     </section>

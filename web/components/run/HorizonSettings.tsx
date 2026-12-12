@@ -1,16 +1,17 @@
 'use client';
 
-import { useId, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { useId } from 'react';
 
 import { InfoTip } from '@/components/ui/InfoTip';
 import { useNumberDraft } from '@/lib/numberDraft';
 import { boundError, CUSTOM_PARAM_BOUNDS, PRESETS } from '@/lib/presets';
 import { cn } from '@/lib/utils';
 
-// Horizon presets lead; raw thresholds + lookback are tucked behind an "Advanced"
-// disclosure so a beginner never has to reason about −5% / 252 bars. Editing any
-// advanced field switches the selector to Custom (mirrors the reference UX).
+// The investing horizon (simplify plan, Stage 2). Three cards on the page — Short,
+// Medium, Long — and the three numbers behind them in Customise. Editing a number
+// makes the horizon Custom: no card stays pressed, and a small "Custom" label beside
+// the title shows the numbers in use, so the page never claims a horizon it is not
+// running. Tapping a card puts its own numbers back.
 
 export type PresetChoice = 'short' | 'medium' | 'long' | 'custom';
 
@@ -21,19 +22,11 @@ export interface HorizonValue {
   lookbackBars: number;
 }
 
-const PRESET_CARDS: { value: PresetChoice; name: string; horizon: string }[] = [
+const PRESET_CARDS: { value: Exclude<PresetChoice, 'custom'>; name: string; horizon: string }[] = [
   { value: 'short', name: 'Short-Term', horizon: '~3 Months' },
   { value: 'medium', name: 'Medium-Term', horizon: '~1 Year' },
   { value: 'long', name: 'Long-Term', horizon: '~3 Years' },
-  { value: 'custom', name: 'Custom', horizon: 'Manual' },
 ];
-
-const PRESET_DESC: Record<PresetChoice, string> = {
-  short: 'Tuned for recent swings — looks back ~1 quarter and flags smaller −3% dips / +3% rallies.',
-  medium: 'The balanced default — looks back ~1 year using the standard −5% / +5% thresholds.',
-  long: 'Tuned for structural moves — looks back ~3 years with wider −8% / +8% thresholds.',
-  custom: 'Your own parameters — adjust any field below; presets won’t override your values.',
-};
 
 /** Returns an error message if the (custom) params are out of contract bounds. */
 export function validateHorizon(v: HorizonValue): string | null {
@@ -51,21 +44,22 @@ export function validateHorizon(v: HorizonValue): string | null {
   return null;
 }
 
-export function HorizonSettings({
+/** "−6 / +5 / 252": the three numbers a Custom horizon is running, as the label shows them. */
+export function customSummary(v: HorizonValue): string {
+  const n = (x: number) => (Number.isFinite(x) ? String(x) : '?');
+  const plus = (x: number) => (Number.isFinite(x) && x > 0 ? `+${x}` : n(x));
+  return `${n(v.pullbackThreshold)} / ${plus(v.profitThreshold)} / ${n(v.lookbackBars)}`;
+}
+
+/** The Investing horizon card: three presets, with the Custom label when one is not in use. */
+export function HorizonCard({
   value,
   onChange,
 }: {
   value: HorizonValue;
   onChange: (v: HorizonValue) => void;
 }) {
-  const [advOpen, setAdvOpen] = useState(false);
-
-  const selectPreset = (preset: PresetChoice) => {
-    if (preset === 'custom') {
-      onChange({ ...value, preset });
-      setAdvOpen(true);
-      return;
-    }
+  const selectPreset = (preset: Exclude<PresetChoice, 'custom'>) => {
     const p = PRESETS[preset];
     onChange({
       preset,
@@ -75,9 +69,54 @@ export function HorizonSettings({
     });
   };
 
-  // A manual edit to any field switches to Custom.
-  const editField = (patch: Partial<HorizonValue>) =>
-    onChange({ ...value, ...patch, preset: 'custom' });
+  return (
+    <section className="card" aria-labelledby="run-horizon-title">
+      <div className="card-header gap-2">
+        <h2 id="run-horizon-title" className="card-title inline-flex items-center gap-1.5">
+          Investing horizon
+          <InfoTip title="Investing horizon">
+            How far ahead you are looking. Short ≈ 3 months, Medium ≈ 1 year, Long ≈ 3 years.
+            Change the numbers under Customise.
+          </InfoTip>
+        </h2>
+        {value.preset === 'custom' && (
+          <span className="run-custom-chip" data-custom-horizon>
+            <span className="sr-only">Custom horizon in use: </span>
+            Custom · {customSummary(value)}
+          </span>
+        )}
+      </div>
+      <div className="card-body">
+        {/* ⚠️ `flex-wrap` — H2 follow-up, 2026-09-16: the row's min-content can exceed its
+            card at 320px, and wrapping is decided by the labels rather than a width. */}
+        <div className="flex flex-wrap gap-2">
+          {PRESET_CARDS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => selectPreset(c.value)}
+              aria-pressed={value.preset === c.value}
+              className="preset-btn"
+            >
+              <div className="preset-btn-name">{c.name}</div>
+              <div className="preset-btn-horizon">{c.horizon}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Customise's Advanced parameters: the three numbers. Editing one makes the horizon Custom. */
+export function AdvancedFields({
+  value,
+  onChange,
+}: {
+  value: HorizonValue;
+  onChange: (v: HorizonValue) => void;
+}) {
+  const editField = (patch: Partial<HorizonValue>) => onChange({ ...value, ...patch, preset: 'custom' });
 
   // Per-field validity for instant, field-local feedback. Presets are always in
   // bounds, so these only ever fire for a hand-edited (Custom) value.
@@ -86,93 +125,34 @@ export function HorizonSettings({
   const lookbackErr = boundError(value.lookbackBars, CUSTOM_PARAM_BOUNDS.lookbackBars, true);
 
   return (
-    <div>
-      {/* ⚠️ `flex-wrap` — H2 follow-up, 2026-09-16, and it fixes more than the
-          symptom that found it.
-
-          CI went red on `ENTITLED /run scrolled 5px at 320px` while this machine
-          measured zero. Measured rather than guessed: the row's **min-content is
-          274px** and its container is **240px at a 320px viewport**, so the four
-          buttons were already spilling **34px out of their own card on every
-          platform** — `flex: 1` cannot shrink a flex item below `min-width: auto`,
-          which resolves to the longest label. Windows merely had 6px of page
-          gutter left to absorb it; Linux renders the same labels ~11px wider and
-          ran 5px past the viewport edge. A layout that FITS is not a layout that
-          WORKS (11bf), and here it did not even fit — it was clipping into the
-          gutter and only the platform decided whether that showed as scroll.
-
-          Wrapping is the fix rather than a breakpoint because the trigger is a
-          MEASUREMENT, not a width (11bi): the row breaks exactly when the labels
-          stop fitting, whatever font the machine has. Nothing changes at or above
-          our 375px floor, where the row has 21px of headroom and still draws one
-          line of four. */}
-      <div className="flex flex-wrap gap-2">
-        {PRESET_CARDS.map((c) => (
-          <button
-            key={c.value}
-            type="button"
-            onClick={() => selectPreset(c.value)}
-            aria-pressed={value.preset === c.value}
-            className="preset-btn"
-          >
-            <div className="preset-btn-name">{c.name}</div>
-            <div className="preset-btn-horizon">{c.horizon}</div>
-          </button>
-        ))}
-      </div>
-
-      <p className="mt-2.5 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-        {PRESET_DESC[value.preset]}
-      </p>
-
-      <button type="button" onClick={() => setAdvOpen((o) => !o)} className="adv-toggle mt-1">
-        <ChevronRight className={cn('adv-caret h-3.5 w-3.5', advOpen && 'open')} />
-        Advanced parameters
-      </button>
-
-      {advOpen && (
-        <div className="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field
-            label="Pullback Threshold %"
-            tip="How deep a dip must be to count as a real pullback event in the cycle. More negative = only larger dips count."
-            value={value.pullbackThreshold}
-            step={0.5}
-            error={pullbackErr}
-            onChange={(n) => editField({ pullbackThreshold: n })}
-          />
-          <Field
-            label="Profit Threshold %"
-            tip="How large a rally must be to count as a real recovery event. Higher = only bigger rallies count."
-            value={value.profitThreshold}
-            step={0.5}
-            error={profitErr}
-            onChange={(n) => editField({ profitThreshold: n })}
-          />
-          <Field
-            label="Rolling Lookback (bars)"
-            tip="How far back the cycle engine scans for highs and lows. 1 bar = 1 trading day (~252 = 1 year)."
-            value={value.lookbackBars}
-            step={1}
-            error={lookbackErr}
-            // Not rounded here: a rounded value no longer matches the box, which would
-            // rewrite "252.5" to "253" under the reader's cursor. "Whole number only."
-            // says what is wrong and the Run button waits.
-            onChange={(n) => editField({ lookbackBars: n })}
-          />
-        </div>
-      )}
-
-      {/* When Advanced is collapsed the per-field notes are hidden, so surface a
-          single prompt if a hand-edited value is out of bounds. */}
-      {!advOpen && validateHorizon(value) && (
-        <button
-          type="button"
-          onClick={() => setAdvOpen(true)}
-          className="mt-2 text-[11px] font-semibold text-[var(--status-danger)] underline"
-        >
-          A custom value needs fixing — open Advanced parameters to see which.
-        </button>
-      )}
+    <div className="flex flex-col gap-2.5">
+      <Field
+        label="Pullback Threshold %"
+        tip="How deep a dip must be to count as a real pullback event in the cycle. More negative = only larger dips count."
+        value={value.pullbackThreshold}
+        step={0.5}
+        error={pullbackErr}
+        onChange={(n) => editField({ pullbackThreshold: n })}
+      />
+      <Field
+        label="Profit Threshold %"
+        tip="How large a rally must be to count as a real recovery event. Higher = only bigger rallies count."
+        value={value.profitThreshold}
+        step={0.5}
+        error={profitErr}
+        onChange={(n) => editField({ profitThreshold: n })}
+      />
+      <Field
+        label="Rolling Lookback (bars)"
+        tip="How far back the cycle engine scans for highs and lows. 1 bar = 1 trading day (~252 = 1 year)."
+        value={value.lookbackBars}
+        step={1}
+        error={lookbackErr}
+        // Not rounded here: a rounded value no longer matches the box, which would
+        // rewrite "252.5" to "253" under the reader's cursor. "Whole number only."
+        // says what is wrong and the Run button waits.
+        onChange={(n) => editField({ lookbackBars: n })}
+      />
     </div>
   );
 }
@@ -196,15 +176,7 @@ function Field({
    * ⚠️ `aria-invalid` ALONE TELLS A SCREEN-READER USER THE FIELD IS WRONG AND NEVER
    * WHAT IS WRONG WITH IT. These bounds are terse on purpose — "Min 21." — so the
    * message is the only thing that says what a valid value would be, and without
-   * this id the reader hears "invalid" and has to go hunting for it.
-   *
-   * ⚠️ The rule was already written down, in the sibling that does the same job:
-   * `StockBrowser`'s numeric filter carries the comment *"Link the inline error to
-   * the input so a screen reader announces the reason (not just `aria-invalid`)"*
-   * and wires exactly this. This component was written separately and never
-   * received it — 11c-iv, the consumer that never got the rule — and a comment in
-   * another file is not a gate (11f). Audit 5A-101, found by driving the control
-   * rather than by reading it: nothing renders differently either way.
+   * this id the reader hears "invalid" and has to go hunting for it (audit 5A-101).
    */
   const errorId = useId();
 
@@ -215,22 +187,26 @@ function Field({
 
   return (
     <div>
-      <div className="set-field-label">
-        {label}
-        <InfoTip title={label}>{tip}</InfoTip>
+      {/* Label left, box right: the label is short, the number shorter, and a row each
+          keeps all three in one glance inside a phone's sheet. */}
+      <div className="set-field-row">
+        <div className="set-field-label">
+          {label}
+          <InfoTip title={label}>{tip}</InfoTip>
+        </div>
+        <input
+          type="number"
+          value={draft.inputValue}
+          step={step}
+          aria-label={label}
+          aria-invalid={shown !== null}
+          aria-describedby={shown ? errorId : undefined}
+          onChange={draft.onInput}
+          className={cn('set-field-input', shown && 'set-field-input--error')}
+        />
       </div>
-      <input
-        type="number"
-        value={draft.inputValue}
-        step={step}
-        aria-label={label}
-        aria-invalid={shown !== null}
-        aria-describedby={shown ? errorId : undefined}
-        onChange={draft.onInput}
-        className={cn('set-field-input', shown && 'set-field-input--error')}
-      />
       {shown && (
-        <p id={errorId} className="mt-1 text-[10.5px] font-semibold text-[var(--status-danger)]">
+        <p id={errorId} className="mt-1 text-right text-[10.5px] font-semibold text-[var(--status-danger)]">
           {shown}
         </p>
       )}

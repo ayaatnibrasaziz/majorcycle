@@ -63,8 +63,14 @@ const BUDGETS = [
   // headroom. Sized so the defect that prompted this file WOULD trip them: 588 KB
   // back on the ticker page is 1810 KB against a 1400 ceiling. A budget generous
   // enough that the original bug still passes is decoration.
-  ['/', 360, false, 'the landing — the first thing a stranger meets'],       // 277
-  ['/learn', 380, false, 'the library index'],                              // 288
+  // ⚠️ `/` 360 → 375 on 2026-12-12, deliberately (simplify plan, Stage 7): the
+  // landing gained the "What the figures mean" ⓘ and the phone's "Show all seven"
+  // button — one 4 KB route chunk, measured — while the worked-run cards stay server
+  // HTML (as a client component they cost 9 KB). Measured 365 KB.
+  ['/', 375, false, 'the landing — the first thing a stranger meets'],       // 365 (2026-12-12)
+  // ⚠️ 380 → 390 on 2026-12-12 (simplify plan, Stage 7): it measured exactly 380 on
+  // CI before Stage 7, and the shared public header's ~2 KB put it at 382.
+  ['/learn', 390, false, 'the library index'],                              // 382 (2026-12-12)
   // ⚠️ **Added 2026-08-31 by the Layer G delta audit, because this list is a
   // hand-written one and `/articles` had never been on it.** Two public routes and
   // five published pieces shipped while this guard reported "every page within
@@ -133,20 +139,24 @@ const BUDGETS = [
    * Measured on 2026-09-05, three consecutive readings each, none moving by a KB.
    * Budgets are that figure plus roughly a quarter, the same rule as above.
    *
-   * ⚠️ `/results` is measured on the E2E account, which holds no subscription,
-   * so it renders the upsell rather than the screener table. An entitled run with
-   * 25 rows of charts is heavier and is NOT covered by this number — saying so is
-   * cheaper than letting the row imply a coverage it does not have.
+   * ⚠️ `/results` is NOT measured (simplify plan, Stage 3, 2026-12-11). The E2E
+   * account holds no subscription and has run no screen, so `/results` redirects it
+   * to `/run` — already measured below — and the row would weigh /run twice under a
+   * different name. The results themselves render only from a run held in the
+   * browser, which this script cannot seed; that is a gap, stated rather than implied.
    */
-  ['/privacy', 340, false, 'a legal page a reader may be sent straight to'],   // 268
-  ['/disclaimer', 340, false, 'the compliance page, linked from every rating'], // 267
+  // ⚠️ 340 → 350 on 2026-12-12 (simplify plan, Stage 7): the shared public header
+  // grew ~2 KB on every public page (the phone's one action and the menu's account
+  // line); these two had 1–3 KB of headroom left. Measured 342 / 340 KB.
+  ['/privacy', 350, false, 'a legal page a reader may be sent straight to'],   // 342 (2026-12-12)
+  ['/disclaimer', 350, false, 'the compliance page, linked from every rating'], // 340 (2026-12-12)
   // ⚠️ `/run` 380 → 480 on 2026-12-04, deliberately. The E2E account is free, and a
   // free account now gets THREE free screens (lib/freeRuns.ts), so this page renders
   // the real screener for it instead of the 303 KB lock card. Measured 395 KB; the
   // budget is that plus about a quarter, the rule above.
   ['/run', 480, true, 'the screener entry point — the real screener since free screens'], // 395
-  ['/results', 540, true, 'the screener output — UNENTITLED; an entitled table is heavier'], // 427
-  ['/request', 370, true, 'Request a Ticker, which loads the listings search'], // 294
+  // `/request` left this list on 2026-12-12 (simplify plan, Stage 6): it redirects to
+  // `/stocks`, weighed above, where Request a Ticker now lives inside the search.
 ];
 
 /**
@@ -207,7 +217,7 @@ if (process.env.E2E_EMAIL && process.env.E2E_PASSWORD) {
   await appPage.fill('input#email', process.env.E2E_EMAIL);
   await appPage.fill('input#password', process.env.E2E_PASSWORD);
   await appPage.getByRole('button', { name: /^sign in$/i }).click();
-  await appPage.waitForURL(/\/stocks/, { timeout: 30_000 });
+  await appPage.waitForURL(/\/run(?:[/?#]|$)/, { timeout: 30_000 }); // POST_AUTH_HOME (lib/url.ts) — sign-in lands on the Screener
 } else {
   console.log('! no E2E_EMAIL/E2E_PASSWORD — the signed-in pages will be SKIPPED, not guessed');
 }

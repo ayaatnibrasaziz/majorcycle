@@ -846,7 +846,7 @@ live-check Session 1):
 | `/stocks` | `(app)` | **Free** | Browse the universe |
 | `/stocks/[market]/[ticker]` | `(app)` | **Mixed** | The 22-section Stock Detail. Free keeps the price chart, the drawdown overlay **with its cycle bands** and every fundamentals/sentiment section; Overall Rating, Health Score, the Verdict and the scorecard/radar are premium (§7.1). Free accounts are additionally capped at **25 distinct tickers per UTC day** (`lib/freeViews.ts`) — an anti-scraping fence, not a paywall; re-opening an already-seen ticker is free |
 | `/run` · `/results` | `(app)` | **Premium** | The screener and its results. Unentitled readers get `<PremiumLockPage>` **at the same URL inside the app shell** — never a redirect to `/pricing`, which reads as being logged out |
-| `/request` | `(app)` | **Free** | Request-a-Ticker — deliberately free, so a free account can still ask for coverage |
+| `/request` | `(app)` | **Free** | Redirects to `/stocks` (carrying `?q=`) since the simplify plan's Stage 6: Request a Ticker lives inside the Stocks search, still free, so a free account can still ask for coverage |
 | `/account` | `(app)` | **Free** | Profile, plan, card, referrals, delete account |
 | `/reactivate` | `(public)` | **Free** | "Changed your mind?" for an account inside its 30-day deletion grace. `requirePremiumPage()` sends a deletion-scheduled reader here **before** any billing consideration — offering to sell a plan to someone mid-deletion answers the wrong question |
 | `/account/update-password` | `(public)` | **Free** | Set a new password after a reset link. **Not** a duplicate of `/account`'s password form: that one demands the *current* password, which someone who forgot it cannot supply. It is also the only actionable entry in `PW_RECOVERY_ALLOWED_PATHS`, so routing recovery through `/account` would re-open the F0.5 HIGH-severity hole (reset link → full account access) |
@@ -936,7 +936,7 @@ Two runtimes, two locations under `web/`:
 | `/api/analyze-dev` | POST | TS | `web/app/api/analyze-dev/route.ts` | Required **+ entitlement (402) + deletion (403)** | **Dev-only** shim: spawns `analyze.py` as a CLI so the Run tab works under `next dev` (mirrors `cycle.ts`). Returns 404 in production; the client targets `/api/analyze` there. |
 | `/api/search` | GET | TS | `web/app/api/search/route.ts` | Required | Autocomplete over the analysed universe index (Run tab "search & add"). **Not** in `PUBLIC_PATHS` — a signed-out caller is redirected to `/login` by the proxy like any other app route. |
 | `/api/listings/search` | GET | TS | `web/app/api/listings/search/route.ts` | Required | Choose-only search over `listings` via the `search_listings` RPC (one round-trip: trigram match + `covered`/`requestStatus` annotation + ranking, all server-side) so the UI shows the right badge |
-| `/api/request-ticker` | POST / GET | TS | `web/app/api/request-ticker/route.ts` | Required | **POST** enqueues a listed symbol into `ticker_requests` (validates it exists in `listings`, dedups globally, records `requested_by`). **GET** returns recent requests + their status for the Request-a-Ticker page |
+| `/api/request-ticker` | POST / GET | TS | `web/app/api/request-ticker/route.ts` | Required | **POST** enqueues a listed symbol into `ticker_requests` (validates it exists in `listings`, dedups globally, records `requested_by`). **GET** returns recent requests + their status for the Request-a-Ticker card in the Stocks search |
 | `/api/listings/status` | POST | TS | `web/app/api/listings/status/route.ts` | Required | Batch status (`{ inListings, covered, requestStatus }`) for the run's `unavailable[]` tickers — drives the Results "couldn't be scored" smart states (Request / Requested / Not supported / Not covered / No data yet) |
 | `/api/benchmarks` | GET | TS | `web/app/api/benchmarks/route.ts` | Required | The four benchmark index close series (`^GSPC`, `^IXIC`, `^AXJO`, `^GSPTSE`) for the Relative Performance chart, served once and reused by the browser. They used to be fetched server-side and passed as a prop, which baked **1,011 KB — a third of the document — into every Stock Detail page, re-sent for every ticker a reader opened (audit F-019). One fixed 20-year window at one URL, so the second ticker page costs nothing; the chart trims per-stock client-side. ⚠️ **The one gated route allowed to be cacheable**: `private, max-age=3600`, where every sibling says `private, no-store`. `private` forbids shared caches outright so 11a's failure cannot occur, and the payload has no viewer dimension — four public indices, identical for a free account and a subscriber, on a free-tier chart. `check:entitlement-gates` keeps `private` mandatory and every shared-cache directive forbidden; the carve-out names `max-age` alone. The chart fetches it on browser-idle, not on mount — fetching on mount made the document smaller and LCP *worse*. |
 | `/api/checkout` | POST | TS | `web/app/api/checkout/route.ts` | Required | **Built (F3 step 3; step 7 guard).** Create a Stripe hosted-Checkout session for `{plan}` — resolves the Price by lookup_key, forces currency by country, applies the 7-day trial in code (**omitted for an email that already used a trial — step 7 tombstone guard**), `automatic_tax:false`; returns `{ url }`. **Live-check S3:** refuses a **deletion-scheduled** account with **403 `account_deleting`** (evaluated BEFORE entitlement, as on every page — 402 would invite someone whose account is being deleted to pay again), and every branch now sends `private, no-store` — it sent none at all until 2026-08-01, on a response carrying a single-customer Stripe URL (CLAUDE.md 11a). |
@@ -1025,8 +1025,8 @@ unstripped data and behaving as a live fault injection. The `stripPremium` layer
 that divergence: previews now behave like production instead of silently more permissive.
 
 **Nobody signed-in is ever sent to `/pricing`** (owner decision, 2026-07-29). A premium
-page renders `PremiumLockPage` **in place** instead: same route, same sidebar, same header,
-same account menu, and the explanation arrives in the same `UpgradeDialog` every other lock
+page renders `PremiumLockPage` **in place** instead: same route, same menu, same header,
+and the explanation arrives in the same `UpgradeDialog` every other lock
 opens. Redirecting to the public shop-window stripped the app shell away, so losing access
 looked like being logged out — and a dispute-held reader was then sent onward to `/contact`
 to retype a name and email we already hold.
@@ -1882,8 +1882,9 @@ feedback. The design rationale and both rounds of measurements are in `design-sy
   pinned, every clause click marking the clause it names, and — measured in the browser at
   1280 and 375 — that an auth card and a legal document render the SAME title and body
   size, including `AuthCard`'s 22px phone step-down.
-- **The scroll-spy is `lib/useScrollSpy.ts`** — the same one the Stock Detail subnav and
-  the offline report use, not a second implementation. It gained ONE opt-in option,
+- **The scroll-spy is `lib/useScrollSpy.ts`** — the same one the Stock Detail sub-nav and the
+  offline report used until both became tabs (simplify plan, Stage 5), not a second
+  implementation. It gained ONE opt-in option,
   `keepClickedAtPageEnd`, defaulting off so both existing callers are byte-identical.
 - **`LEGAL_DOCS` in `lib/publicNav.ts`** is the single source for the three documents;
   `FOOTER_LINKS` spreads it and `legal-doc.spec.ts` iterates it, so a fourth document is
@@ -2380,7 +2381,7 @@ A **Vercel** cron (a Next.js route handler), distinct from the GitHub-Actions da
 
 ### Tier 4 — Universe expansion (user-requested tickers)
 
-**What:** A user searches the full US/AU/CA `listings` on the **Request a Ticker** page (choose-only — they can only pick a real listed symbol, never free-type). Picking one the system doesn't yet hold POSTs to `/api/request-ticker`, which inserts a `queued` row into `ticker_requests` (global, deduped). Nothing is fetched synchronously. The **next daily cron** (step 5 above) fetches it, after which it appears site-wide and the requester sees it as "Available now". This satisfies CLAUDE.md #16 (auto-expanding, cache-forever) without adding yfinance to the web bundle.
+**What:** A user searches the full US/AU/CA `listings` from the **Stocks search** — a search that finds nothing we cover offers the request (simplify plan, Stage 6; it was its own page until then) — (choose-only — they can only pick a real listed symbol, never free-type). Picking one the system doesn't yet hold POSTs to `/api/request-ticker`, which inserts a `queued` row into `ticker_requests` (global, deduped). Nothing is fetched synchronously. The **next daily cron** (step 5 above) fetches it, after which it appears site-wide and the requester sees it as "Available now". This satisfies CLAUDE.md #16 (auto-expanding, cache-forever) without adding yfinance to the web bundle.
 
 **Why this works:** The heavy fetch stays in the trusted cron environment behind the sacred `DataProvider` interface (#9); the web tier only ever reads/writes two small Postgres tables. Free end-to-end — no third-party API key anywhere.
 

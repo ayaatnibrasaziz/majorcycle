@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 export function UpdatePasswordForm({ recovery = true }: { recovery?: boolean }) {
   const router = useRouter();
@@ -45,7 +46,7 @@ export function UpdatePasswordForm({ recovery = true }: { recovery?: boolean }) 
       await fetch('/auth/recovery-done', { method: 'POST' }).catch(() => {});
       setDone(true);
       setTimeout(() => {
-        router.push('/stocks');
+        router.push(POST_AUTH_HOME);
         router.refresh();
       }, 1500);
     }

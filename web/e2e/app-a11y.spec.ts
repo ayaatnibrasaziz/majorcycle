@@ -6,8 +6,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { RUN_SNAPSHOT, RUN_SNAPSHOT_ROWS, SNAPSHOT_KEY } from './fixtures/runSnapshot';
 import { TAGS, RULE_OPTIONS, rulesThatDidNotRun } from './lib/axeRules';
+import { waitForHashRow } from './lib/contrastProbe';
 import { modeFor, ringFailures, walkFocus } from './lib/focusRing';
 import { signIn, signInAs } from './lib/session';
+import { openCustomise, runButton } from './lib/screener';
 
 // ⚠️ PARALLEL within the file (2026-09-22). Every test here is an independent
 // page × width check, and run as one block on one worker this file alone set a
@@ -52,13 +54,26 @@ const PASSWORD = process.env.E2E_PASSWORD;
 // never runs is indistinguishable from one that passes.
 
 /**
- * The signed-in pages. `/run` and `/results` render the locked panel for this
- * account (it holds no subscription) — a real state, but not the screener. The
- * entitled table's CONTRAST is covered in `app-contrast.spec.ts`; extending this
- * scan to it is a follow-up, and saying so here is cheaper than letting the file
- * imply a coverage it does not have.
+ * The signed-in pages, as the shared FREE account sees them. `/results` is not here:
+ * since the simplify plan's Stage 3 it has no page of its own for this account (no
+ * screen run yet) and redirects to `/run`, which is already on the list. The results
+ * themselves are scanned on a throwaway PAID account in "the PAID product is
+ * accessible" below, at three widths, with the filters and the map open.
  */
-const APP_PATHS = ['/stocks', '/stocks/us/AAPL', '/run', '/results', '/request', '/account'];
+// `/account#…`: the Account rows open from the address (simplify plan, Stage 4), and a
+// closed row hides its form from the scan, so each one is scanned OPEN.
+const APP_PATHS = [
+  '/stocks',
+  '/stocks/us/AAPL',
+  '/run',
+  // Request a Ticker, inside the Stocks search since the simplify plan's Stage 6 (the
+  // /request page is now a redirect): a search that finds nothing we cover.
+  '/stocks?q=Austral%20Gold',
+  '/account',
+  '/account#profile',
+  '/account#password',
+  '/account#refer',
+];
 
 /**
  * How many DOM elements a page must carry before it counts as rendered.
@@ -100,7 +115,8 @@ async function scan(page: Page, path: string) {
 
   // Prove we are on the page we think we are: a signed-in route that started
   // bouncing to /login would otherwise scan clean and mean nothing.
-  expect(new URL(page.url()).pathname, `${path} did not stay put`).toBe(path);
+  expect(new URL(page.url()).pathname, `${path} did not stay put`).toBe(new URL(path, 'http://x').pathname);
+  await waitForHashRow(page, path);
 
   /* The app shell's own proof-of-stylesheet, matching app-contrast's sentinel:
      <main> is offset clear of the fixed header, which is 0 on an unstyled page.
@@ -200,8 +216,8 @@ test.describe('the signed-in product is accessible', () => {
   /**
    * Stock Detail's heading TREE, not just its h1.
    *
-   * ⚠️ AUDIT 5A-114, option B (owner-approved 2026-09-04). One `h1` from the shared
-   * header, one `h2` per sub-nav group, one `h3` per card — so a screen-reader user
+   * ⚠️ AUDIT 5A-114, option B (owner-approved 2026-09-04). One `h1` (the company), one
+   * `h2` per tab (four since Stage 5 of the simplify plan), one `h3` per card — so a screen-reader user
    * gets the same five-part map the sticky sub-nav gives everyone else, instead of a
    * single entry for a 7,700px page.
    *
@@ -255,9 +271,11 @@ test.describe('the signed-in product is accessible', () => {
     ).toMatch(/Apple/i);
 
     const groups = tree.filter((h) => h.level === 2).map((h) => h.text);
-    expect(groups, 'the five sub-nav groups must each be a heading').toEqual([
+    // Four since the page became tabs (simplify plan, Stage 5): the Scorecard is a card
+    // inside Thesis. Each tab panel's h2 names the tab, and a CLOSED panel keeps its
+    // headings in the DOM (it is invisible, not removed), so the whole tree is here.
+    expect(groups, 'the four tab groups must each be a heading').toEqual([
       'Thesis',
-      'Scorecard',
       'Cycle',
       'Fundamentals',
       'Sentiment',
@@ -352,61 +370,41 @@ test.describe('the signed-in product is accessible', () => {
     }
   }
 
-  test('the OPEN navigation drawer shows focus on every link at 375px', async ({ page, browserName }) => {
+  test('the phone tab bar shows focus on every tab at 375px', async ({ page, browserName }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 375, height: 812 });
     await scan(page, '/stocks');
-    await page.locator('[data-shell-menu-toggle]').click();
-    await expect(page.getByRole('dialog', { name: /main navigation/i })).toBeVisible();
     const readings = await walkFocus(page, { mode: modeFor(browserName) });
-    // The control: the walk must actually be INSIDE the drawer, or this re-measured the page.
+    // The control: the walk must actually REACH the tab bar, or this re-measured the page.
     expect(
-      readings.filter((r) => /Browse|Run|Results|Request/.test(r.who)).length,
-      'the walk never reached the drawer links',
-    ).toBeGreaterThan(0);
+      readings.filter((r) => /Screener|Stocks|Account/.test(r.who)).length,
+      'the walk never reached the tab bar',
+    ).toBeGreaterThanOrEqual(3);
     const fails = ringFailures(readings);
-    expect(fails, `the open drawer at 375px:\n${fails.join('\n')}`).toEqual([]);
+    expect(fails, `the tab bar at 375px:\n${fails.join('\n')}`).toEqual([]);
   });
 
   /**
-   * The PHONE shell, and the drawer while it is OPEN — Layer H · H1.5.
+   * The PHONE shell — Layer H · H1.5, re-shaped by the simplify plan (Stage 1).
    *
-   * ⚠️ Every scan above runs at the default desktop viewport, so until H1 there was
-   * nothing else to look at. There is now: below 768px the navigation is a different
-   * control in a different place, and it is the ONLY way a phone reader reaches Browse,
-   * Run, Results or Request.
-   *
-   * ⚠️ **A CLOSED CONTROL IS OUTSIDE EVERY SCAN WE OWN** (11ax). axe walks the rendered
-   * tree; a drawer that has not been opened is not in it, so scanning the phone shell
-   * with the menu shut would report on a page that is missing the very thing H1 added.
-   * The same reasoning found the `CsvImport` defect, which needed a paid session to put
-   * the control on the page at all.
+   * ⚠️ Every scan above runs at the default desktop viewport. Below 768px the navigation
+   * is a different control in a different place — the tab bar at the foot of the screen —
+   * and it is the ONLY way a phone reader reaches the Screener, Stocks or Account.
    */
-  test('the phone shell is accessible, including the OPEN navigation drawer', async ({ page }) => {
+  test('the phone shell is accessible, including the tab bar', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
 
-    const closed = await scan(page, '/stocks');
-    const closedFound = closed.violations.map(
+    const result = await scan(page, '/stocks');
+    /* THE CONTROL: the bar must be on the page being scanned, or this reports on a shell
+       that is missing the very thing it exists to check (14g). */
+    await expect(page.locator('[data-tab-bar]'), 'the tab bar is not on the phone page').toBeVisible();
+    const found = result.violations.map(
       (v) => `[${v.impact}] ${v.id} — ${v.nodes.length} node(s): ${v.help}`,
     );
-    expect(closedFound, `/stocks at 375px, drawer closed:\n${closedFound.join('\n')}`).toEqual([]);
-
-    await page.locator('[data-shell-menu-toggle]').click();
-    const drawer = page.getByRole('dialog', { name: /main navigation/i });
-    /* THE CONTROL. Without it a click that silently did nothing leaves this scanning
-       the closed shell a second time and reporting it as coverage of the open one —
-       which is the exact shape of every finding in this file's header (14g). */
-    await expect(drawer, 'the drawer did not open, so the scan below is of the closed shell').toBeVisible();
-
-    const open = await new AxeBuilder({ page }).withTags(TAGS).options(RULE_OPTIONS).analyze();
-    const missing = rulesThatDidNotRun(open);
-    expect(missing, `axe never evaluated ${missing.join(', ')} on the open drawer`).toEqual([]);
-    const openFound = open.violations.map(
-      (v) => `[${v.impact}] ${v.id} — ${v.nodes.length} node(s): ${v.help}`,
-    );
-    expect(openFound, `/stocks at 375px with the drawer OPEN:\n${openFound.join('\n')}`).toEqual([]);
+    expect(found, `/stocks at 375px:\n${found.join('\n')}`).toEqual([]);
   });
+
 });
 
 /**
@@ -582,8 +580,13 @@ test.describe('the PAID product is accessible', () => {
 
     // ── The screener's own controls, which a free account never renders ──────
     await page.goto('/run');
-    await expect(page.locator('.upload-zone')).toBeVisible({ timeout: 30_000 });
+    await expect(runButton(page)).toBeVisible({ timeout: 30_000 });
     await sweep('/run (entitled)');
+    // Customise holds the CSV drop area, search and the selected list (simplify plan,
+    // Stage 2) — scanned open, or none of it is scanned at all.
+    await openCustomise(page);
+    await expect(page.locator('.upload-zone')).toBeVisible({ timeout: 30_000 });
+    await sweep('/run, Customise open (entitled)');
 
     // ── The ranked table, seeded rather than run ─────────────────────────────
     await page.evaluate(
@@ -652,8 +655,11 @@ test.describe('the PAID product is accessible', () => {
     await check(`/stocks/us/AAPL (entitled, ${width}px)`);
 
     await page.goto('/run');
-    await expect(page.locator('.upload-zone')).toBeVisible({ timeout: 30_000 });
+    await expect(runButton(page)).toBeVisible({ timeout: 30_000 });
     await check(`/run (entitled, ${width}px)`);
+    await openCustomise(page);
+    await expect(page.locator('[data-selected-count]')).toBeVisible({ timeout: 30_000 });
+    await check(`/run, Customise open (entitled, ${width}px)`);
 
     await page.evaluate(
       ([key, snap]) => sessionStorage.setItem(key as string, JSON.stringify(snap)),
@@ -664,5 +670,23 @@ test.describe('the PAID product is accessible', () => {
       .poll(() => page.locator('.score-num').count(), { timeout: 45_000 })
       .toBeGreaterThanOrEqual(RUN_SNAPSHOT_ROWS);
     await check(`/results (entitled, ${width}px)`);
+
+    // Results' filters live in a pop-up (below 1024px) or a panel (1024px and up) since
+    // the simplify plan's Stage 3, and the map behind More — scanned OPEN, with a rule
+    // added, or none of those controls is scanned at all (11ax).
+    const wide = width >= 1024;
+    await page.locator(wide ? '[data-filter-trigger-wide]' : '[data-filter-trigger]').click();
+    const box = page.locator(wide ? '[data-filter-panel]' : '[data-filter-sheet]');
+    await expect(box).toBeVisible();
+    await box.getByRole('button', { name: /^More filters/ }).click();
+    await box.getByRole('button', { name: '+ Add filter' }).click();
+    await expect(box.locator('.adv-rule')).toHaveCount(1);
+    await check(`/results, filters open (entitled, ${width}px)`);
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+    await page.locator('[data-more-trigger]').click();
+    await page.locator('[data-more="map"]').click();
+    await expect(page.locator('[data-map-dialog] .opp-legend-item').first()).toBeVisible({ timeout: 20_000 });
+    await check(`/results, map open (entitled, ${width}px)`);
   });
 });

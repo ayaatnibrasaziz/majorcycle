@@ -239,7 +239,7 @@ function useBenchmarkSeries(
   /**
    * ⚠️ WAIT before asking for it. This payload is ~900 KB, and firing it from a
    * bare effect means it competes with the page the reader is actually waiting
-   * on — the same argument `StockSubnav` makes for the report bundle.
+   * on — the same argument `StockTabs` makes for the report bundle.
    *
    * That is not a theory here, it is what happened: moving these series out of the
    * document and fetching them on mount made the document a third smaller and made

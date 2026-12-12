@@ -101,7 +101,9 @@ test.describe('a ticker we do not cover', () => {
     await page.goto('/stocks/us/ZZZZNOTREAL');
     const request = page.getByRole('link', { name: /request/i }).first();
     await expect(request).toBeVisible();
-    await expect(request).toHaveAttribute('href', /\/request/);
+    // Request a Ticker lives in the Stocks search since the simplify plan's Stage 6: the
+    // button opens it already searching for the ticker the reader asked for.
+    await expect(request).toHaveAttribute('href', '/stocks?q=ZZZZNOTREAL');
   });
 
   test('a market that does not exist is refused the same way', async ({ page }) => {

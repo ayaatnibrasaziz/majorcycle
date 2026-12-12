@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { KeyRound } from 'lucide-react';
 
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
 import { accessDenialReason, hasAccess } from '@/lib/entitlement';
@@ -17,6 +16,8 @@ import { SubscriptionCard, type NoticeTone } from '@/components/account/Subscrip
 import { PasswordForm } from '@/components/account/PasswordForm';
 import { ReferAFriendCard } from '@/components/account/ReferAFriendCard';
 import { DeleteAccountCard } from '@/components/account/DeleteAccountCard';
+import { AccountSettings } from '@/components/account/AccountSettings';
+import { countryName } from '@/lib/countries';
 import { deletionSubscriptionKindToday } from '@/lib/deletionSubscription';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@/lib/account';
 
@@ -215,79 +216,72 @@ export default async function AccountPage({
       ? await hasUsedTrial(createAdminClient(), user.email)
       : false;
 
+  const displayName = profile?.display_name ?? '';
+  const savedCountryName = profile?.country ? countryName(profile.country) : '';
+
   return (
-    <div className="max-w-3xl">
-      {/* The visible page title comes from the app Header (topbar). Keep an
-          sr-only h1 for the document outline / screen readers — matching the
-          other app pages (Results, Request a Ticker). */}
+    /* Simplify plan, Stage 4 (owner-approved): the plan card, ONE list, and a small red
+       Delete link. The visible title is the shell's top bar; the forms open inside the
+       list (components/account/AccountSettings.tsx). */
+    <div className="acct-page flex max-w-[760px] flex-col gap-3.5">
+      <SubscriptionCard
+        initialPlan={initialPlan}
+        status={profile?.subscription_status ?? null}
+        plan={profile?.subscription_plan ?? null}
+        trialEndsAt={profile?.trial_ends_at ?? null}
+        cancelAtPeriodEnd={profile?.cancel_at_period_end ?? false}
+        currentPeriodEnd={profile?.current_period_end ?? null}
+        currency={currency}
+        trialUsed={trialUsed}
+        freeRunsLeft={freeRunsToOffer}
+        notice={notice}
+        billingBlocked={profile?.billing_blocked ?? false}
+        entitled={entitled}
+        displayName={displayName}
+        email={email}
+        nextChargeAmount={nextCharge?.amount ?? null}
+        nextChargeCurrency={nextCharge?.currency ?? null}
+        nextChargePlan={nextCharge?.plan ?? null}
+        graceUntil={profile?.grace_until ?? null}
+        noticeTone={noticeTone}
+      />
 
-      <div className="flex flex-col gap-4">
-        <ProfileForm
-          email={email}
-          initialDisplayName={profile?.display_name ?? ''}
-          initialCountry={profile?.country ?? ''}
-          suggestedCountry={edgeCountry ?? ''}
-          countryLocked={countryLocked}
-        />
+      <AccountSettings
+        email={email}
+        displayName={displayName}
+        profileSummary={[displayName.trim(), savedCountryName].filter(Boolean).join(' · ')}
+        profile={
+          <ProfileForm
+            email={email}
+            initialDisplayName={displayName}
+            initialCountry={profile?.country ?? ''}
+            suggestedCountry={edgeCountry ?? ''}
+            countryLocked={countryLocked}
+          />
+        }
+        password={
+          hasPasswordIdentity ? (
+            <PasswordForm email={email} />
+          ) : (
+            <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              You sign in with Google, so there&apos;s no password to manage here. Manage
+              your sign-in security in your Google account.
+            </p>
+          )
+        }
+        refer={<ReferAFriendCard initialName={displayName} />}
+      />
 
-        <SubscriptionCard
-          initialPlan={initialPlan}
-          status={profile?.subscription_status ?? null}
-          plan={profile?.subscription_plan ?? null}
-          trialEndsAt={profile?.trial_ends_at ?? null}
-          cancelAtPeriodEnd={profile?.cancel_at_period_end ?? false}
-          currentPeriodEnd={profile?.current_period_end ?? null}
-          currency={currency}
-          trialUsed={trialUsed}
-          freeRunsLeft={freeRunsToOffer}
-          notice={notice}
-          billingBlocked={profile?.billing_blocked ?? false}
-          entitled={entitled}
-          displayName={profile?.display_name ?? ''}
-          email={email}
-          nextChargeAmount={nextCharge?.amount ?? null}
-          nextChargeCurrency={nextCharge?.currency ?? null}
-          nextChargePlan={nextCharge?.plan ?? null}
-          graceUntil={profile?.grace_until ?? null}
-          noticeTone={noticeTone}
-        />
-
-        {hasPasswordIdentity ? (
-          <PasswordForm email={email} />
-        ) : (
-          <section className="card">
-            <div className="card-header">
-              <h2 className="card-title">Password</h2>
-            </div>
-            <div className="card-body">
-              <div className="flex items-start gap-2.5 text-[13px] text-[var(--text-secondary)] leading-relaxed">
-                <KeyRound
-                  className="w-4 h-4 flex-shrink-0 mt-0.5 text-[var(--text-muted)]"
-                  strokeWidth={1.8}
-                  aria-hidden
-                />
-                <p>
-                  You sign in with Google, so there&apos;s no password to manage
-                  here. Manage your sign-in security in your Google account.
-                </p>
-              </div>
-            </div>
-          </section>
+      <DeleteAccountCard
+        subscription={deletionSubscriptionKindToday(
+          {
+            subscription_status: profile?.subscription_status ?? null,
+            billing_blocked: profile?.billing_blocked ?? false,
+            current_period_end: profile?.current_period_end ?? null,
+          },
+          ACCOUNT_DELETION_GRACE_DAYS,
         )}
-
-        <ReferAFriendCard initialName={profile?.display_name ?? ''} />
-
-        <DeleteAccountCard
-          subscription={deletionSubscriptionKindToday(
-            {
-              subscription_status: profile?.subscription_status ?? null,
-              billing_blocked: profile?.billing_blocked ?? false,
-              current_period_end: profile?.current_period_end ?? null,
-            },
-            ACCOUNT_DELETION_GRACE_DAYS,
-          )}
-        />
-      </div>
+      />
     </div>
   );
 }

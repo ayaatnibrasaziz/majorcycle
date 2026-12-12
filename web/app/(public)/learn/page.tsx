@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { LegalNotice } from '@/components/LegalNotice';
+import { InfoOnlyLine } from '@/components/InfoOnlyLine';
 import { PageFrame } from '@/components/PageFrame';
 import {
   LEARN_THEMES,
@@ -80,7 +80,9 @@ export default function LearnIndexPage() {
           </p>
         </header>
 
-        <LegalNotice className="mt-7 max-w-[720px]" />
+        {/* One line since Stage 7 (owner-approved 10 Dec); every Learn piece keeps
+            the full box, and the footer carries the full sentence. */}
+        <InfoOnlyLine className="small mt-6 max-w-[720px]" />
 
         <div className="mt-10 flex flex-col">
           {groups.map(({ theme, articles, upcoming }, i) => (
@@ -263,10 +265,6 @@ export default function LearnIndexPage() {
           ))}
         </div>
 
-        <p className="small mt-12 max-w-[720px] text-[var(--text-secondary)]">
-          Looking for the analysis itself rather than the background?{' '}
-          <Link href="/">See how MajorCycle works</Link>.
-        </p>
       </div>
     </PageFrame>
   );

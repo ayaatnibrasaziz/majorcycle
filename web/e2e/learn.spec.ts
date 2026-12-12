@@ -587,7 +587,11 @@ test.describe('the Learn library', () => {
     await page.goto(LEARN_INDEX_PATH);
     await ready(page);
 
-    const notice = page.getByText('Information only — not financial advice.').first();
+    // The index carries the ONE short line since the simplify plan's Stage 7
+    // (`InfoOnlyLine`); the full sentence is the footer's, at the bottom.
+    const notice = page.locator('main [data-info-only]');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('not financial advice');
     const box = (await notice.boundingBox())!;
     const vh = await page.evaluate(() => window.innerHeight);
     expect(box.y + box.height, 'the index disclaimer ends below the fold at 375px').toBeLessThanOrEqual(vh);

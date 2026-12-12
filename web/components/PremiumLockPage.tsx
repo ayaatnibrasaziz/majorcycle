@@ -159,11 +159,13 @@ export function PremiumLockPage({
             )}
           </div>
 
-          <p className="mt-5 border-t border-[var(--border)] pt-4 text-[11.5px] leading-relaxed text-[var(--text-muted)]">
-            {saysFreeAlready
-              ? 'Information only — not financial advice.'
-              : 'Browsing, price charts and company financials stay free. Information only — not financial advice.'}
-          </p>
+          {/* The disclaimer is the shell's strip above every signed-in page (AppShell),
+              so it is not repeated here (simplify plan: one short line, in one place). */}
+          {!saysFreeAlready && (
+            <p className="mt-5 border-t border-[var(--border)] pt-4 text-[11.5px] leading-relaxed text-[var(--text-muted)]">
+              Browsing, price charts and company financials stay free.
+            </p>
+          )}
         </div>
       </div>
 

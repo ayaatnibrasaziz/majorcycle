@@ -194,7 +194,7 @@ try {
         await page.fill('input#email', EMAIL);
         await page.fill('input#password', PASSWORD);
         await page.getByRole('button', { name: /^sign in$/i }).click();
-        await page.waitForURL(/\/(stocks|account|reactivate|pricing)/, {
+        await page.waitForURL(/\/(run|stocks|account|reactivate|pricing)/, {
           timeout: 60_000,
           waitUntil: 'commit',
         });

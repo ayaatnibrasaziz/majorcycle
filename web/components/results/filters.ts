@@ -6,8 +6,6 @@ import { OVERALL_LABELS } from '@/lib/ratings';
 import type { Market, OverallLabel } from '@/lib/types';
 import { FIELD_BY_KEY, FILTER_FIELDS, type Field, type ResultRow } from './columns';
 
-export type QuickFilter = 'all' | 'constructivePlus' | 'weak';
-
 export const POSITIVE_LABELS: OverallLabel[] = ['High Conviction', 'Constructive'];
 export const NEGATIVE_LABELS: OverallLabel[] = ['Cautious', 'Bearish'];
 
@@ -38,7 +36,13 @@ export interface FilterState {
   /** Empty = every market (owner, 2026-10-02: a Market filter on every screen size). */
   market: Market | '';
   minRating: number;
-  quick: QuickFilter;
+  /*
+   * ⚠️ There was a `quick` filter here ("Constructive or better" / "Cautious or
+   * Bearish") ALONGSIDE the tier list, so one question had two answers: the briefing's
+   * pill could say "Constructive or better" while the tier chips said all five were on.
+   * Since the simplify plan (Stage 3) both pills simply set the tier list, and the
+   * applied-filter chip names the result (`tierSummary`).
+   */
   rules: AdvRule[];
 }
 
@@ -47,7 +51,6 @@ export const INITIAL_FILTER: FilterState = {
   hiddenTiers: [],
   market: '',
   minRating: 0,
-  quick: 'all',
   rules: [],
 };
 
@@ -116,11 +119,92 @@ export function applyFilters(rows: ResultRow[], f: FilterState): ResultRow[] {
     if (f.hiddenTiers.includes(r.overallLabel)) return false;
     if (f.market && r.market !== f.market) return false;
     if (r.overallRating < f.minRating) return false;
-    if (f.quick === 'constructivePlus' && !POSITIVE_LABELS.includes(r.overallLabel)) return false;
-    if (f.quick === 'weak' && !NEGATIVE_LABELS.includes(r.overallLabel)) return false;
     if (!advRulesPass(r, f.rules)) return false;
     return true;
   });
+}
+
+/**
+ * Show exactly these tiers (the briefing's two pills). Asked again while they are
+ * already exactly what is showing, it shows every tier again — the pill is a toggle.
+ */
+export function showOnlyTiers(f: FilterState, labels: OverallLabel[]): FilterState {
+  const shown = shownTiers(f);
+  const same = shown.length === labels.length && labels.every((l) => shown.includes(l));
+  if (same) return { ...f, hiddenTiers: [] };
+  return { ...f, hiddenTiers: OVERALL_LABELS.filter((l) => !labels.includes(l)) };
+}
+
+/** True when exactly these tiers, and no others, are showing. */
+export function showsExactly(f: FilterState, labels: OverallLabel[]): boolean {
+  const shown = shownTiers(f);
+  return shown.length === labels.length && labels.every((l) => shown.includes(l));
+}
+
+/**
+ * What the tier list says, in the reader's words, for the applied-filter chip — or
+ * null when every tier is showing. The two briefing pills read back as themselves.
+ */
+export function tierSummary(f: FilterState): string | null {
+  const shown = shownTiers(f);
+  if (shown.length === OVERALL_LABELS.length) return null;
+  if (showsExactly(f, POSITIVE_LABELS)) return 'Constructive or better';
+  if (showsExactly(f, NEGATIVE_LABELS)) return 'Cautious / Bearish';
+  if (shown.length === 0) return 'No tiers';
+  if (shown.length === 1) return shown[0]!;
+  return `${shown.length} of ${OVERALL_LABELS.length} tiers`;
+}
+
+/**
+ * Has the reader actually stated a criterion on this rule? A rule whose box is still
+ * blank removes nothing (5A-107, `rulePasses`), so it must not count as a filter,
+ * earn a chip, or light the badge either — the same question, asked once.
+ */
+export function ruleIsStated(rule: AdvRule): boolean {
+  if (rule.type === 'numeric') {
+    if (rule.op === 'between') {
+      const [a, b] = Array.isArray(rule.value) ? rule.value : ['', ''];
+      return a !== '' && b !== '';
+    }
+    return typeof rule.value === 'string' && rule.value !== '';
+  }
+  if (rule.type === 'categorical') return Array.isArray(rule.value) && rule.value.length > 0;
+  return typeof rule.value === 'string' && rule.value !== '';
+}
+
+/** A stated rule in words, for its chip: "Health ≥ 80", "Sector: Energy, Utilities". */
+export function ruleChipLabel(rule: AdvRule): string {
+  const f = FIELD_BY_KEY[rule.field];
+  const name = f?.label ?? rule.field;
+  if (rule.type === 'numeric') {
+    if (rule.op === 'between') {
+      const [a, b] = Array.isArray(rule.value) ? rule.value : ['', ''];
+      return `${name} ${a}–${b}`;
+    }
+    return `${name} ${rule.op === 'gte' ? '≥' : '≤'} ${rule.value as string}`;
+  }
+  if (rule.type === 'categorical') {
+    const show = f?.display ?? ((v: string) => v);
+    const vals = (rule.value as string[]).map(show);
+    return `${name}: ${vals.length > 2 ? `${vals.slice(0, 2).join(', ')} +${vals.length - 2}` : vals.join(', ')}`;
+  }
+  return `${name} contains “${rule.value as string}”`;
+}
+
+/** How many filters are applied (the badge on the filter button). The search box is not one. */
+export function activeFilterCount(f: FilterState): number {
+  return (
+    (f.hiddenTiers.length > 0 ? 1 : 0) +
+    (f.market !== '' ? 1 : 0) +
+    (f.minRating > 0 ? 1 : 0) +
+    f.rules.filter(ruleIsStated).length
+  );
+}
+
+/** The markets present in a run, in display order. */
+export function runMarkets(rows: ResultRow[]): Market[] {
+  const set = new Set(rows.map((r) => r.market));
+  return (['us', 'au', 'ca'] as Market[]).filter((m) => set.has(m));
 }
 
 /** The tiers left showing, in tier order. */
@@ -179,8 +263,7 @@ export function isFilterActive(f: FilterState): boolean {
     f.hiddenTiers.length > 0 ||
     f.market !== '' ||
     f.minRating > 0 ||
-    f.quick !== 'all' ||
-    f.rules.length > 0
+    f.rules.some(ruleIsStated)
   );
 }
 

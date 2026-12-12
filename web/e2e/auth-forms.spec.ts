@@ -188,7 +188,10 @@ test.describe('sign-in — the edge cases a real person hits', () => {
     await page.getByRole('link', { name: /forgot password/i }).click();
     await expect(page).toHaveURL(/\/reset-password/);
     await page.goBack();
-    await page.getByRole('link', { name: /create a free account/i }).click();
+    // Since the simplify plan's Stage 7 the way to sign up is the HEADER's offer
+    // ("Create free account" from 768px, "Sign up free" on a phone), not a line
+    // under the card that said the same thing twice.
+    await page.getByRole('banner').locator('a[href="/signup"]').filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/signup/);
   });
 });
@@ -348,8 +351,9 @@ test.describe('password reset — the edge cases', () => {
     expect(body.toLowerCase()).not.toContain('no account');
     expect(body.toLowerCase()).not.toContain('not found');
     expect(body.toLowerCase()).not.toContain('does not exist');
-    // …and the way back is offered rather than assumed.
-    await expect(page.getByRole('link', { name: /back to sign in/i })).toBeVisible();
+    // …and the way back is offered rather than assumed — by the header's "Sign in"
+    // since Stage 7, at every width from 360px.
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
   });
 });
 

@@ -3,7 +3,8 @@
  *
  * At **768px and above** the product is exactly what it has always been: a
  * permanent 220px sidebar with the header and page offset beside it. Below it the
- * sidebar becomes a drawer and the page takes the full width (Layer H · H1).
+ * same destinations are a tab bar at the foot of the screen (simplify plan, Stage 1;
+ * a drawer until 2026-12) and the page takes the full width.
  *
  * ⚠️ **Written as `min-[768px]:`, not `md:` — and NOT for the reason you would guess.**
  * `globals.css` sets `html { font-size: 14px }`, which makes every Tailwind SPACING
@@ -63,3 +64,28 @@ export const SCORECARD_STACK_PX = 680;
 
 /** What a bar row spends before drawing any bar: label + two gaps + the score. */
 export const SCORECARD_BAR_CHROME_PX = 168;
+
+/**
+ * Where the Screener's Customise panel opens IN PLACE as a card beside the reader's
+ * list, rather than as a pop-up (simplify plan, Stage 2). Below it the panel is a sheet
+ * (phone) or a centred pop-up (tablet): the page is too narrow to show it alongside.
+ */
+export const CUSTOMISE_INLINE_MIN_PX = 1024;
+
+/**
+ * Where the Results list turns from cards into the banded table (simplify plan, Stage 3).
+ * Below it — phones AND tablets — a stock is a card and sorting/filtering lives in one
+ * "Sort & filter" pop-up, because the table's column headings (where a desktop sorts)
+ * need more width than a tablet beside the 220px rail has. The CSS literal is
+ * `min-[1024px]:`; Tailwind cannot read this constant (see above).
+ */
+export const RESULTS_TABLE_MIN_PX = 1024;
+
+/**
+ * Where Stocks shows Sort, Sector, Industry and the cycle horizon beside its search
+ * (simplify plan, Stage 6). Below it they live in one "Sort & filter" pop-up — a sheet
+ * on a phone, centred on a tablet — because four labelled dropdowns and a row of chips
+ * do not fit beside a search box and the 220px rail. CSS literal: `1024px`
+ * (`stocks.css`); Tailwind and CSS cannot read this constant.
+ */
+export const STOCKS_FILTERS_INLINE_MIN_PX = 1024;

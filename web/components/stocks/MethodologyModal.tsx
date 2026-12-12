@@ -1,12 +1,13 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 
 import {
   Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
+  DialogSheetContent,
+  DialogSheetFine,
+  DialogSheetHeader,
 } from '@/components/ui/dialog';
 import {
   CONFIDENCE_TIERS,
@@ -37,10 +38,31 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Monospace formula block with a left brand accent (mirrors `.methodology-formula`). */
+/**
+ * Monospace formula block with a left brand accent (mirrors `.methodology-formula`).
+ * Lines never wrap: a formula broken mid-term ("× \n0.40)") reads as two formulas, so
+ * on a phone a long one scrolls sideways inside its box instead. Only while it actually
+ * overflows is the box a keyboard stop (a region that scrolls must be reachable,
+ * WCAG 2.1.1); on a wide screen it is plain text.
+ */
 function Formula({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLPreElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <pre className="font-[family-name:var(--font-mono)] text-[12px] leading-[1.55] whitespace-pre-wrap bg-[var(--bg-stripe)] border border-[var(--border)] border-l-[3px] border-l-[var(--brand-mid)] rounded-[var(--radius-sm)] px-3.5 py-2.5 my-2.5 text-[var(--text-primary)] overflow-x-auto">
+    <pre
+      ref={ref}
+      tabIndex={scrolls ? 0 : undefined}
+      className="font-[family-name:var(--font-mono)] text-[12px] leading-[1.55] whitespace-pre bg-[var(--bg-stripe)] border border-[var(--border)] border-l-[3px] border-l-[var(--brand-mid)] rounded-[var(--radius-sm)] px-3.5 py-2.5 my-2.5 text-[var(--text-primary)] overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-bright)]"
+    >
       {children}
     </pre>
   );
@@ -66,24 +88,23 @@ const TIERS = RATING_BANDS.map((b, i) => ({
 export function MethodologyModal({ open, onOpenChange }: MethodologyModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-[680px] p-0 gap-0 max-h-[85vh] overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="flex flex-col gap-0.5 px-4 sm:px-6 py-[18px] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB]">
-          <DialogTitle className="flex items-center gap-2.5 text-[16px]">
+      {/* The shared pop-up shell: a sheet from the bottom on a phone, centred (and
+          wider than the default, for the formulas) from 768px. */}
+      <DialogSheetContent data-methodology className="min-[768px]:w-[min(680px,calc(100vw-2rem))]">
+        <DialogSheetHeader
+          icon={
             <ShieldCheck
               className="w-[18px] h-[18px] text-[var(--brand-mid)] flex-shrink-0"
               strokeWidth={2}
               aria-hidden="true"
             />
-            MajorCycle Scoring Methodology
-          </DialogTitle>
-          <DialogDescription className="pl-[28px]">
-            How this stock is scored — every weight and formula shown.
-          </DialogDescription>
-        </div>
+          }
+          title="MajorCycle Scoring Methodology"
+          description="How this stock is scored — every weight and formula shown."
+        />
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 text-[13px] leading-[1.65] text-[var(--text-secondary)]">
+        <div className="flex-1 overflow-y-auto px-[18px] min-[768px]:px-6 py-5 text-[13px] leading-[1.65] text-[var(--text-secondary)]">
           <SectionHeading>Overall Rating (0–100)</SectionHeading>
           <p className="mb-2.5">
             A composite score that blends three pillars of the analysis into a
@@ -103,11 +124,11 @@ export function MethodologyModal({ open, onOpenChange }: MethodologyModalProps) 
           </p>
 
           <SectionHeading>Rating Tiers</SectionHeading>
-          <div className="grid grid-cols-5 gap-1.5 my-3">
+          <div className="grid grid-cols-1 min-[560px]:grid-cols-5 gap-1.5 my-3">
             {TIERS.map((t) => (
               <div
                 key={t.label}
-                className="text-center px-1.5 py-2 rounded-[var(--radius-sm)] text-white"
+                className="flex items-center justify-between gap-3 px-3 py-2 min-[560px]:block min-[560px]:px-1.5 min-[560px]:text-center rounded-[var(--radius-sm)] text-white"
                 style={{ background: t.color }}
               >
                 {/* ⚠️ `opacity-95` on both of these until 2026-08-22. It was never a
@@ -118,7 +139,7 @@ export function MethodologyModal({ open, onOpenChange }: MethodologyModalProps) 
                     below what it was measured at by something upstream. Recede with
                     a colour, never with transparency (CLAUDE.md 11q). Restores
                     5.31 / 5.33 / 5.31 / 9.51 across the five chips. */}
-                <div className="font-[family-name:var(--font-mono)] text-[11px] font-semibold mb-[3px]">
+                <div className="font-[family-name:var(--font-mono)] text-[11px] font-semibold min-[560px]:mb-[3px]">
                   {t.range}
                 </div>
                 <div className="text-[9px] font-bold uppercase tracking-[0.6px] leading-tight">
@@ -211,12 +232,11 @@ entry zone    = typical price, down to 85% of the way
 lower bound   = peak × (1 + worst_drawdown / 100)`}</Formula>
         </div>
 
-        {/* Footer */}
-        <div className="border-t border-[var(--border)] bg-[var(--bg-stripe)] px-6 py-3 text-center text-[11px] tracking-[0.1px] text-[var(--text-muted)]">
+        <DialogSheetFine>
           Information only — not financial advice. Past performance does not
           indicate future results; always do your own research.
-        </div>
-      </DialogContent>
+        </DialogSheetFine>
+      </DialogSheetContent>
     </Dialog>
   );
 }

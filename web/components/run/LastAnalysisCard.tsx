@@ -2,11 +2,13 @@
 
 import { RotateCcw } from 'lucide-react';
 
-import type { AnalysisRunRecord } from '@/lib/types';
-
-// "Last Analysis" — rendered from the latest analysis_runs row (INPUTS ONLY, so
-// it survives reloads/new sessions). "Re-run" re-derives from those inputs;
-// "View" shows the current session's results (else re-runs to repopulate them).
+// "Last Analysis" — the reader's previous screen, at the top of the Screener.
+//
+// Two sources, one card (simplify plan, Stage 2): the results THIS BROWSER kept from
+// that screen (lib/analysis.tsx), or failing that the latest analysis_runs row, which
+// holds the INPUTS ONLY. Results left the menu, so "View" is how a reader gets back to
+// them — and it is offered only when this browser holds them. Otherwise there is
+// nothing to show, and "Re-run" rebuilds them from the inputs.
 
 function relTime(iso: string): string {
   const s = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -19,26 +21,31 @@ function relTime(iso: string): string {
 }
 
 export function LastAnalysisCard({
-  lastRun,
+  tickerCount,
+  preset,
+  startedAt,
   canView,
   onView,
   onRerun,
 }: {
-  lastRun: AnalysisRunRecord;
+  tickerCount: number;
+  preset: string;
+  startedAt: string;
   canView: boolean;
   onView: () => void;
   onRerun: () => void;
 }) {
+  const horizon = preset.charAt(0).toUpperCase() + preset.slice(1);
   return (
-    <div className="lastrun-card mb-4">
+    <div className="lastrun-card mb-3.5" data-last-analysis>
       <span className="lastrun-icon">
-        <RotateCcw className="h-5 w-5" />
+        <RotateCcw className="h-5 w-5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="lastrun-title">Last Analysis</div>
+        <h2 className="lastrun-title">Last Analysis</h2>
         <div className="lastrun-stats">
-          <b>{lastRun.tickerCount}</b> ticker{lastRun.tickerCount === 1 ? '' : 's'} ·{' '}
-          {lastRun.preset} horizon · <b>{relTime(lastRun.startedAt)}</b>
+          <b>{tickerCount}</b> ticker{tickerCount === 1 ? '' : 's'} · {horizon} horizon ·{' '}
+          <b>{relTime(startedAt)}</b>
         </div>
       </div>
       <div className="flex shrink-0 gap-1.5">

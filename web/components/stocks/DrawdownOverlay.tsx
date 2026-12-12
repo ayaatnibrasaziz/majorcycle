@@ -120,6 +120,8 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
   const valueAtRef    = useRef<Map<string, number>>(new Map());
   const applyingRemoteRef = useRef(false);
   const applyingRemoteRangeRef = useRef(false);
+  /** The price chart's last range, re-applied when this chart's width changes. */
+  const lastRemoteRangeRef = useRef<{ from: Time; to: Time } | null>(null);
   const syncSourceRef = useRef<symbol | null>(null);
   if (syncSourceRef.current === null) syncSourceRef.current = createSyncSource();
   const [mode, setMode] = useState<Mode>('drawdown');
@@ -256,8 +258,26 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
 
     chart.timeScale().fitContent();
 
+    // ⚠️ A width change keeps the PRICE chart's range. On its own the chart keeps its
+    // bar spacing, so narrowing a 1Y view to a phone showed only the last few weeks
+    // ("Nov") under a price chart showing the year (found in the downloaded report,
+    // 12 Dec 2026). Re-applied quietly, so this chart does not broadcast the change.
+    let lastW = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (chartRef.current) chartRef.current.applyOptions({ width: el.clientWidth });
+      const c = chartRef.current;
+      if (!c || el.clientWidth === lastW) return;
+      lastW = el.clientWidth;
+      c.applyOptions({ width: el.clientWidth });
+      // A frame later: the chart takes its new width on the next paint, and a range set
+      // before that is fitted to the old width.
+      applyingRemoteRangeRef.current = true;
+      requestAnimationFrame(() => {
+        const r = lastRemoteRangeRef.current;
+        if (r && chartRef.current) {
+          try { chartRef.current.timeScale().setVisibleRange(r); } catch { /* best effort */ }
+        }
+        requestAnimationFrame(() => { applyingRemoteRangeRef.current = false; });
+      });
     });
     ro.observe(el);
 
@@ -290,6 +310,8 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
 
     // ── Visible date-range sync — adopt the Price chart's range ──
     chart.timeScale().subscribeVisibleTimeRangeChange((range) => {
+      // The first date in view, for e2e/stock-tabs.spec.ts (the chart is a canvas).
+      if (range) el.dataset.visibleFrom = String(range.from);
       if (applyingRemoteRangeRef.current || !range) return;
       emitTimeRangeSync({ from: range.from, to: range.to }, sourceId);
     });
@@ -297,6 +319,7 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
       if (source === sourceId) return;
       const c = chartRef.current;
       if (!c) return;
+      lastRemoteRangeRef.current = { from: range.from, to: range.to };
       // Skip if already roughly in sync (~2% tolerance) — absorbs the charts'
       // small margin differences so the sync settles in one step.
       const cur = c.timeScale().getVisibleRange();
@@ -368,7 +391,14 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
         </div>
       </div>
       <div className="card-body card-body--chart">
-        <div className="stats-row">
+        <div className="chart-canvas-wrap chart-h-sm">
+          <div ref={containerRef} data-drawdown-chart style={{ width: '100%', height: '100%' }} />
+        </div>
+        <div className="stats-row stats-row--below">
+          {/* All four figures in BOTH modes, under the chart (owner, 12 Dec): the
+              chart reads against them, and the Drawdown and Profit views must match.
+              Stage 5 had dropped Current and Typical in Drawdown mode as repeats of
+              the figures above the tabs. */}
           <div
             className="stat-pill"
             title={isDD
@@ -427,9 +457,6 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
             <div className="stat-pill-label">{isDD ? 'Low points' : 'High points'}</div>
             <div className="stat-pill-val">{eventsVal}</div>
           </div>
-        </div>
-        <div className="chart-canvas-wrap chart-h-sm">
-          <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
         </div>
       </div>
     </div>

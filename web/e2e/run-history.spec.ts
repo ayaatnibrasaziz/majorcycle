@@ -87,6 +87,9 @@ test.describe('the Run tab fetches its own history', () => {
     // asking for run history, and it did until this change.
     await page.goto('/stocks');
     await page.waitForLoadState('load');
+    // Sign-in lands on the Screener (simplify plan, Stage 1), which DOES ask — so the
+    // record starts here, once Browse is the page on screen.
+    historyCalls.length = 0;
     await page.waitForTimeout(3_000);
     expect(
       historyCalls,

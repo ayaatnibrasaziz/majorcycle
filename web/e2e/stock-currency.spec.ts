@@ -44,7 +44,8 @@ const US = { path: '/stocks/us/AAPL', symbol: '$', label: 'Apple' };
  * entirely the wrong reason (CLAUDE.md 11q).
  */
 async function insiderText(page: Page, path: string): Promise<string> {
-  await page.goto(path, { waitUntil: 'load', timeout: 90_000 });
+  // Smart Money is in the Sentiment tab (simplify plan, Stage 5); the address opens it.
+  await page.goto(`${path}#sentiment`, { waitUntil: 'load', timeout: 90_000 });
   await expect(
     page.getByText(/insider transactions/i).first(),
     'the Smart Money section never rendered — nothing below this can mean anything',

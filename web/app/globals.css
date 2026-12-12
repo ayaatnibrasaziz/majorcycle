@@ -968,6 +968,8 @@
   /* Layout */
   --sidebar-w: 220px;
   --header-h: 58px;
+  /* The phone tab bar (components/AppNav.tsx). AppShell pads <main> by it below 768px. */
+  --tabbar-h: 64px;
   --font-hero: 26px;
 
   /* ── Reading scale — the SECOND type scale (Layer G) ───────────────────
@@ -1054,6 +1056,18 @@
        visible in a screenshot. One line fixes it, and it is also the line a
        future dark theme flips. */
     color-scheme: light;
+  }
+
+  /* The phone tab bar (components/AppNav.tsx) is fixed to the foot of the screen, so a
+     control reached by Tab or scrolled into view must stop ABOVE it, not under it
+     (WCAG 2.4.11 Focus Not Obscured). `scroll-padding` is what the browser reads when
+     it scrolls a focused element into view; `:has` keeps it off the public pages, which
+     have no bar. Found by `app-a11y.spec.ts` the first time the bar existed. */
+  @media (max-width: 767.98px) {
+    html:has([data-tab-bar]) {
+      /* + the Screener's pinned run area, when there is one (0 elsewhere). */
+      scroll-padding-bottom: calc(var(--tabbar-h) + var(--run-dock-h, 0px) + env(safe-area-inset-bottom) + 12px);
+    }
   }
 
   body {
@@ -1276,29 +1290,6 @@
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--verdict-color, var(--brand-mid));
 }
-.verdict-score-block {
-  display: flex; flex-direction: column; align-items: center;
-  gap: 6px; flex-shrink: 0; cursor: help;
-}
-.verdict-score-ring { position: relative; width: 84px; height: 84px; }
-.verdict-score-ring svg { width: 84px; height: 84px; transform: rotate(-90deg); }
-.verdict-score-ring-bg  { stroke: var(--border-faint); stroke-width: 6; fill: none; }
-.verdict-score-ring-fg  {
-  stroke: var(--verdict-color, var(--brand-mid));
-  stroke-width: 6; fill: none; stroke-linecap: round;
-  transition: stroke-dashoffset .6s cubic-bezier(.4,0,.2,1);
-}
-.verdict-score-num {
-  position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 24px; font-weight: 700;
-  color: var(--verdict-color, var(--brand-mid)); line-height: 1;
-}
-.verdict-score-caption {
-  font-family: 'Sora', sans-serif; font-size: 9px; font-weight: 600;
-  color: var(--text-muted); letter-spacing: 1.2px; text-transform: uppercase;
-}
 .verdict-thesis {
   padding: 14px 0 4px;
   font-family: 'Sora', sans-serif; font-size: 13px;
@@ -1353,10 +1344,8 @@
   font-family: 'Sora', sans-serif; font-size: 10px; color: var(--text-muted);
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; letter-spacing: .1px;
 }
-.verdict-footnote-divider { width: 1px; height: 10px; background: var(--border); }
 /* Where the two notes wrap onto separate lines the divider was left at the start of the
    second one, pointing at nothing. */
-@media (max-width: 640px) { .verdict-footnote-divider { display: none; } }
 @media (max-width: 640px) {
   .verdict-top { grid-template-columns: 1fr; gap: 14px; }
   .verdict-bands { grid-template-columns: 1fr; }
@@ -1599,6 +1588,8 @@
   display: grid; grid-template-columns: repeat(4, 1fr);
   gap: 10px; margin: 12px 0;
 }
+/* Under the Drawdown/Profit chart (owner, 12 Dec): the card's own padding ends it. */
+.stats-row.stats-row--below { margin: 12px 0 0; }
 .stat-pill {
   background: var(--bg-stripe); border: 1px solid var(--border);
   border-radius: var(--radius-sm); padding: 10px 14px; text-align: center;
@@ -1910,16 +1901,38 @@ td.num             { font-weight: 600; }
 }
 /* Not sortable — neutralise the global `thead th:hover` colour shift. */
 .km-table thead th:hover { color: var(--text-muted); }
-.km-th-metric, .km-th-cat { text-align: left; }
+.km-th-metric { text-align: left; }
 .km-num { text-align: right; font-family: 'JetBrains Mono', monospace; }
 .km-table tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
-.km-table tbody tr:last-child { border-bottom: none; }
-.km-table tbody tr:nth-child(even) { background: var(--bg-stripe); }
+.km-table tbody:last-child tr:last-child { border-bottom: none; }
+/* Striping counts from each group's first metric (its heading is row 1). */
+.km-table tbody tr:not(.km-group-row):nth-child(odd) { background: var(--bg-stripe); }
+/* The group headings (components/stocks/KeyMetricsGroup.tsx). */
+.km-table tbody tr.km-group-row, .km-table tbody tr.km-group-row:hover { background: transparent; }
+.km-group-row th { padding: 12px 12px 8px; text-align: left; }
+.km-group-label, .km-group-btn {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
+  font-family: 'Sora', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--mt-cat, var(--brand-deep));
+}
+.km-group-count { display: inline-flex; align-items: center; gap: 4px; font-family: 'JetBrains Mono', monospace; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
+.km-group-btn { display: none; min-height: 40px; text-align: left; }
+.km-group-chev { width: 14px; height: 14px; transition: transform .15s; }
+.km-group[data-km-open='true'] .km-group-chev { transform: rotate(180deg); }
+/* Phone, live page: each heading is a button and a closed group shows only its heading. */
+@media (max-width: 767.98px) {
+  .stock-tab-panel .km-group-label { display: none; }
+  /* The table can be wider than the card (it scrolls sideways), so the heading is
+     held to the visible width — the card is the window less its 21px gutters, less
+     the cell's 12px padding each side — or its count and chevron sit off-screen. */
+  .stock-tab-panel .km-group-btn { display: flex; position: sticky; left: 12px; width: calc(100vw - 66px); }
+  .stock-tab-panel .km-group-row th { padding-block: 2px; }
+  .stock-tab-panel .km-group[data-km-open='false'] tr:not(.km-group-row) { display: none; }
+}
 .km-table tbody tr:hover { background: var(--bg-hover); }
 .km-table tbody td { padding: 8px 12px; vertical-align: middle; }
 .km-metric-cell { text-align: left; }
 .km-metric-label { display: inline-flex; align-items: center; gap: 4px; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-primary); cursor: help; }
-.km-cat-cell { text-align: left; }
 .km-value { font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
 .km-cmp { font-size: 11.5px; font-weight: 600; cursor: help; }
 .km-cmp--better { color: var(--c-up-ink); }
@@ -1948,10 +1961,8 @@ td.num             { font-weight: 600; }
    The fill and the border are now mixed from the ink, which also means they can
    never drift out of step with it. The fallback is there so a class nobody has
    defined renders readable prose rather than voiding the declaration. */
-.mt-cat-pill        { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 4px; font-family: 'Sora', sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap;
-                      color: var(--mt-cat, var(--text-secondary));
-                      background: color-mix(in srgb, var(--mt-cat, var(--text-secondary)) 10%, transparent);
-                      border: 1px solid color-mix(in srgb, var(--mt-cat, var(--text-secondary)) 28%, transparent); }
+/* Since Stage 5 of the simplify plan the category colour is the Key Metrics GROUP
+   HEADING's ink (`.km-group-label` / `.km-group-btn`), not a chip on every row. */
 .mt-cat-valuation     { --mt-cat: var(--cat-valuation); }
 .mt-cat-growth        { --mt-cat: var(--cat-growth); }
 .mt-cat-profitability { --mt-cat: var(--cat-profitability); }
@@ -2079,6 +2090,51 @@ td.num             { font-weight: 600; }
 /* Short interest */
 .si-grid                                    { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; }
 .si-arc-wrap                                { text-align: center; padding: 8px 0; }
+/* The Stock page's folds (components/stocks/Fold.tsx). Scoped to the live page's tab
+   panels, so the downloaded report — same components, no panels — shows everything. */
+.fold-more { display: none; }
+.stock-tab-panel .fold-more {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--brand-mid);
+}
+.stock-tab-panel .fold-more:hover { color: var(--brand-deep); }
+.fold-more-chev { width: 14px; height: 14px; transition: transform .15s; }
+[data-fold-open='true'] > .fold-more .fold-more-chev { transform: rotate(180deg); }
+.stock-tab-panel [data-fold='list'] > .fold-more { display: flex; justify-content: center; width: 100%; }
+.stock-tab-panel [data-fold='text'][data-fold-open='false'] .fold-text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+@media (max-width: 767.98px) {
+  .stock-tab-panel [data-fold='list'][data-fold-open='false'] [data-fold-list] > :nth-child(n+6) { display: none; }
+}
+/* A list folds on a phone only; from 768px every row shows and the button goes. */
+@media (min-width: 768px) {
+  .stock-tab-panel [data-fold='list'] > .fold-more { display: none; }
+}
+/* Room under a phone sheet's last line (owner, 12 Dec). Apple and Material both keep
+   about 16px between a sheet's last control and the screen edge, ON TOP of the
+   home-indicator inset — which is 0 on Android and in a desktop browser, so the
+   inset alone left buttons and fine print touching the edge. A spacer rather than
+   padding, so a sheet that ends in the grey fine-print strip stays grey to the edge. */
+@media (max-width: 767.98px) {
+  [data-dialog-sheet]::after {
+    content: ''; flex: none;
+    height: calc(16px + env(safe-area-inset-bottom));
+    background: var(--bg-surface);
+  }
+  [data-dialog-sheet]:has(> [data-sheet-fine])::after { background: var(--bg-stripe); }
+}
+
+/* Technical Levels as the Price Chart's figure row (simplify plan, Stage 5), ABOVE
+   the chart since 12 Dec, so the price chart sits straight on the drawdown chart. */
+.tech-embedded { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.tech-embedded-title {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
+  font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text-muted);
+}
+/* Beside the gauge, vertically centred on it; a reading width rather than the card's. */
+.si-grid                                    { align-items: center; }
+.si-stats                                   { max-width: 260px; margin-top: 0; }
 
 /* ⚠️ SHRINK PROTECTION IS UNCONDITIONAL — audit 5A-116.
    These three rules used to live inside the `max-width: 600px` block below, under a
@@ -2118,6 +2174,9 @@ td.num             { font-weight: 600; }
 @media (max-width: 600px) {
   .ownership-grid                           { grid-template-columns: 1fr; }
   .si-grid                                  { grid-template-columns: 1fr; }
+  /* Stacked, the rows take the card's width like Ownership's — the 260px reading width
+     is for the side-by-side layout, and under a centred gauge it left them lopsided. */
+  .si-stats                                 { max-width: none; }
   .smart-money-grid                         { grid-template-columns: 1fr; }
   .smart-event                              { grid-template-columns: 1fr; row-gap: 3px; }
   .smart-event-date                         { text-align: left; }
@@ -2178,6 +2237,51 @@ td.num             { font-weight: 600; }
 .run-sublabel {
   font-size: 10px; font-weight: 700; text-transform: uppercase;
   letter-spacing: .6px; color: var(--text-muted); margin-bottom: 8px;
+}
+/* In a row beside its action ("Clear all"), where the row carries the spacing. A class,
+   not `mb-0`: the margin above is unlayered and would beat the utility (11bc). */
+.run-sublabel.run-sublabel--inline { margin-bottom: 0; }
+
+/* ── Screener layout (simplify plan, Stage 2, 2026-12) ────────────────────────
+   The four list cards: two by two on a phone, one row of four from 600px. They wear
+   the horizon cards' own `.preset-btn` look, because they are the same kind of
+   control — a choice, one pressed at a time. */
+.run-list-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 600px) { .run-list-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.preset-btn.run-list-card { padding: 13px 8px; }
+/* "Custom · −6 / +5 / 252" beside the horizon title, when no preset is in use. */
+.run-custom-chip {
+  display: inline-flex; align-items: center; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .4px; color: var(--brand-mid);
+  background: var(--brand-light); border: 1px solid var(--brand-light-border);
+  border-radius: 4px; padding: 2px 6px;
+}
+/* Customise's sector and industry menus: each takes its column and no more. A native
+   <select> otherwise sizes itself to its LONGEST option — once the screener's whole
+   23px of sideways scroll at 320px (Layer H · H1). */
+.run-select {
+  width: 100%; min-width: 0; max-width: 100%;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--bg-surface); padding: 9px 10px; font-size: 12px;
+  color: var(--text-secondary); outline: none; transition: border-color .15s;
+}
+.run-select:focus { border-color: var(--brand-bright); }
+/* The run area — the Run button, or the live progress, or the finished summary.
+   On a phone it is PINNED above the tab bar, within thumb reach (simplify plan, rule 3).
+   ⚠️ Not on a SHORT screen: a phone held sideways is ~360px tall, and the header, the
+   tab bar and a pinned button would leave the page about 150px. There it sits in the
+   page like everywhere else. `RunAnalysis` measures it into `--run-dock-h`, which pads
+   the page and the browser's scroll-into-view so nothing hides behind it. */
+@media (max-width: 767.98px) and (min-height: 520px) {
+  .run-dock:not(.run-dock--flow) {
+    position: fixed; left: 0; right: 0; z-index: 90;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding: 10px 1.5rem 12px;
+    background: var(--bg-page);
+    box-shadow: 0 -12px 16px -14px rgba(16, 42, 90, .30);
+  }
+  .run-page { padding-bottom: var(--run-dock-h, 0px); }
 }
 
 /* Quick-basket chips */
@@ -2291,6 +2395,13 @@ td.num             { font-weight: 600; }
 .set-field-input:focus { border-color: var(--brand-bright); }
 .set-field-input--error,
 .set-field-input--error:focus { border-color: var(--status-danger); }
+/* Customise's three horizon numbers: label left, a 96px box right. Written HERE, not as
+   `w-[96px]`/`mb-0` utilities: `.set-field-input`'s `width: 100%` and the label's margin
+   are unlayered, and unlayered CSS beats every utility (11bc) — the utilities were
+   silently ignored and the label was crushed to one word a line. */
+.set-field-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.set-field-row .set-field-label { margin-bottom: 0; min-width: 0; }
+.set-field-row .set-field-input { width: 96px; flex-shrink: 0; text-align: right; }
 .set-field-hint { font-size: 10px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
 
 /* Advanced toggle */
@@ -2468,27 +2579,6 @@ td.num             { font-weight: 600; }
 .b-pill .b-pill-n { font-family: var(--font-mono); font-weight: 700; }
 .briefing-disclaimer { margin-top: 10px; font-size: 10.5px; color: var(--text-secondary); }
 
-/* Provenance bar */
-.provenance {
-  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
-  font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); margin-bottom: 14px;
-}
-/* ⚠️ --border-strong (#CBD5E1) as INK until 2026-08-22: **1.34:1**, the worst
-   reading on the paid screener. It is only a "·" between provenance items, so it
-   carries no information and the instinct to make it disappear is right — but a
-   separator a reader cannot see is not quieter, it is absent, and it still has to
-   clear the floor. Second instance of a border token used as text in one sweep
-   (see .km-cmp--na); --border-strong now appears nowhere as a colour. */
-.provenance .pv-sep { color: var(--text-muted); }
-/* Matches the stock-detail "Data Freshness" dot (StockHeader.tsx): same green
-   tier token, soft glow ring, and metaPulse animation. */
-.provenance .pv-dot {
-  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
-  background: var(--c-tier-2);
-  box-shadow: 0 0 0 3px rgba(34, 139, 34, 0.15);
-  animation: metaPulse 2.4s ease-in-out infinite;
-}
-
 /* Skipped tickers — compact, collapsible strip (stays one line even for many) */
 .skipped-strip {
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface);
@@ -2557,21 +2647,277 @@ td.num             { font-weight: 600; }
 .opp-map-wrap svg :focus-visible,
 .opp-map-wrap .recharts-symbols { outline: none; }
 
-/* Toolbar */
+/* ── Results toolbar (simplify plan, Stage 3 — owner-approved 2026-12-10) ──────────
+   Pinned under the header so search, filters and More stay in reach down a long list.
+   It bleeds into <main>'s p-6 gutter (calc(var(--spacing) * 6) — the same 21px) so
+   rows scrolling beneath are covered edge to edge; the same shape as the Stock Detail
+   sub-nav's `-mx-6 px-6`, and the same note applies: it is a copy of the gutter.
+   Below 1024px: search + two square buttons. From 1024px: search, Filter, the Detail
+   switch and More. Which set shows is CSS (.rt-wide / .rt-narrow), so the first paint
+   is right before anything hydrates. */
+/* scroll-padding-top (below) already leaves room for the header AND the toolbar; the
+   list starts WITH the toolbar, so take the toolbar's share back off. */
+.results-list { scroll-margin-top: -72px; }
 .results-toolbar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+  position: sticky; top: var(--header-h); z-index: 30;
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 calc(var(--spacing) * -6) 4px; padding: 10px calc(var(--spacing) * 6);
+  background: var(--bg-page);
 }
 .results-toolbar .search-box {
   display: flex; align-items: center; gap: 8px; background: var(--bg-surface);
-  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 12px;
-  flex: 1; min-width: 180px; max-width: 280px; transition: border-color .15s;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 12px;
+  flex: 1 1 auto; min-width: 0; height: 40px; transition: border-color .15s;
 }
 .results-toolbar .search-box:focus-within { border-color: var(--brand-bright); }
 .results-toolbar .search-box input {
-  border: none; outline: none; background: transparent; width: 100%;
-  font-family: 'Sora', sans-serif; font-size: 12px; color: var(--text-primary);
+  border: none; outline: none; background: transparent; width: 100%; min-width: 0;
+  font-family: 'Sora', sans-serif; font-size: 13px; color: var(--text-primary);
 }
 .results-toolbar .search-box input::placeholder { color: var(--text-muted); }
+.results-toolbar .search-box input::-webkit-search-cancel-button { cursor: pointer; }
+.results-toolbar .rt-wide { display: none; }
+/* A phone held sideways is SHORT, not narrow: header + pinned toolbar + tab bar would
+   leave ~180px for the list. Below 520px tall the toolbar scrolls with the page — the
+   same rule, and the same number, as the Screener's pinned run area. */
+@media (max-height: 519.98px) {
+  .results-toolbar { position: static; }
+  .results-list { scroll-margin-top: 0; }
+}
+@media (min-width: 1024px) {
+  /* Scoped to the toolbar so it outranks `.tool-btn`'s own display, which comes later. */
+  .results-toolbar .rt-wide { display: flex; }
+  .results-toolbar .rt-narrow { display: none; }
+  .results-toolbar .search-box { flex: 0 1 260px; }
+  .results-toolbar .more-wrap { margin-left: auto; }
+}
+
+/* A white, bordered toolbar button: Filter, More, and the two square icons. */
+.tool-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 40px; padding: 0 14px; flex-shrink: 0;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600; color: var(--text-primary);
+  cursor: pointer; transition: border-color .15s, color .15s, background-color .15s;
+}
+.tool-btn:hover:not(:disabled) { border-color: var(--brand-bright); color: var(--brand-mid); }
+.tool-btn.is-open, .tool-btn[aria-expanded='true'] { border-color: var(--brand-mid); color: var(--brand-mid); }
+.tool-btn:disabled { color: var(--text-muted); cursor: default; }
+.tool-btn--icon { width: 44px; height: 44px; padding: 0; }
+.results-toolbar .search-box { height: 44px; }
+@media (min-width: 1024px) {
+  .results-toolbar .search-box { height: 40px; }
+}
+.tool-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--brand-mid); color: #fff;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; line-height: 1;
+}
+.tool-btn--icon .tool-badge { position: absolute; top: -6px; right: -6px; box-shadow: 0 0 0 2px var(--bg-page); }
+.more-btn .more-btn-text, .more-btn .more-btn-caret { display: none; }
+@media (min-width: 1024px) {
+  .more-btn .more-btn-text, .more-btn .more-btn-caret { display: inline; }
+}
+.more-btn { width: 44px; height: 44px; padding: 0; }
+@media (min-width: 1024px) {
+  .more-btn { width: auto; height: 40px; padding: 0 14px; }
+}
+
+/* Detail level on the toolbar (1024px and up). */
+.rt-view { align-items: center; gap: 0; height: 40px; background: var(--bg-surface);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 3px 0 12px; }
+.rt-view-label {
+  font-size: 9.5px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase;
+  color: var(--text-muted); margin-right: 8px;
+}
+.rt-view .view-switch { background: transparent; border: 0; padding: 0; }
+.rt-view .vs-btn { height: 32px; padding: 0 14px; font-size: 12px; }
+
+/* The desktop Filter panel: under its button, non-modal. */
+.filter-wrap { position: relative; }
+.filter-panel {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; width: 440px;
+  max-height: calc(100vh - var(--header-h) - 90px); display: flex; flex-direction: column;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg); outline: none;
+}
+.filter-panel-head {
+  display: flex; align-items: center; gap: 8px; padding: 12px 10px 12px 18px;
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.filter-panel-title {
+  font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  color: var(--text-primary); margin-right: auto;
+}
+.filter-panel-reset {
+  background: none; border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer;
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600; color: var(--brand-mid);
+}
+.filter-panel-reset:disabled { color: var(--text-muted); cursor: default; }
+.filter-panel-reset:hover:not(:disabled) { background: var(--brand-light); }
+.filter-panel-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  background: none; border: 0; border-radius: 6px; color: var(--text-muted); cursor: pointer;
+}
+.filter-panel-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.filter-panel-body { overflow-y: auto; padding: 14px 18px 16px; min-height: 0; }
+
+/* The filter controls, shared by the panel and the pop-up (ResultsFilters.tsx). */
+.rf { display: flex; flex-direction: column; gap: 16px; }
+.rf-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rf-label-row { display: flex; align-items: center; gap: 6px; }
+.rf-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.rf-sort-row { display: flex; gap: 8px; }
+.rf-select { flex: 1 1 auto; min-width: 0; height: 44px; font-size: 13px; color: var(--text-primary); }
+.rf-dir {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 44px;
+  font-size: 12px; font-weight: 600; color: var(--text-primary); white-space: nowrap;
+}
+.rf-seg { display: grid; gap: 6px; }
+.rf-seg-btn {
+  min-height: 40px; padding: 0 6px; cursor: pointer;
+  background: var(--bg-stripe); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600; color: var(--text-primary);
+  transition: border-color .15s;
+}
+.rf-seg-btn:hover { border-color: var(--brand-bright); }
+.rf-seg-btn[aria-pressed='true'] {
+  color: #fff; border-color: var(--brand-mid);
+  background-color: var(--brand-mid);
+  background-image: linear-gradient(135deg, var(--brand-mid), var(--brand-deep));
+}
+.rf-tiers { display: flex; flex-wrap: wrap; gap: 8px; }
+.tier-chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px;
+  border-radius: 20px; border: 1px solid var(--border); background: var(--bg-surface);
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  cursor: pointer; transition: background-color .15s, border-color .15s;
+}
+.tier-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+.tier-chip[aria-pressed='false'] { text-decoration: line-through; text-decoration-color: var(--text-muted); }
+.tier-chip--1[aria-pressed='true'] { background: var(--tint-tier-1-strong); border-color: var(--c-tier-1); color: var(--c-tier-1); }
+.tier-chip--2[aria-pressed='true'] { background: var(--tint-tier-2-strong); border-color: var(--c-tier-2); color: var(--c-tier-2-ink); }
+.tier-chip--3[aria-pressed='true'] { background: var(--tint-tier-3-strong); border-color: var(--c-tier-3); color: var(--c-tier-3-ink); }
+.tier-chip--4[aria-pressed='true'] { background: var(--tint-tier-4-strong); border-color: var(--c-tier-4); color: var(--c-tier-4-ink); }
+.tier-chip--5[aria-pressed='true'] { background: var(--tint-tier-5-strong); border-color: var(--c-tier-5); color: var(--c-tier-5-ink); }
+.tier-chip--1 .tier-chip-dot { background: var(--c-tier-1); }
+.tier-chip--2 .tier-chip-dot { background: var(--c-tier-2); }
+.tier-chip--3 .tier-chip-dot { background: var(--c-tier-3); }
+.tier-chip--4 .tier-chip-dot { background: var(--c-tier-4); }
+.tier-chip--5 .tier-chip-dot { background: var(--c-tier-5); }
+.tier-chip:hover { border-color: var(--brand-bright); }
+.rf-more { border-top: 1px solid var(--border); padding-top: 4px; }
+.rf-more-toggle {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  min-height: 44px; background: none; border: 0; padding: 0; cursor: pointer;
+  font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 700; color: var(--text-primary);
+}
+.rf-more-count { color: var(--brand-mid); font-family: var(--font-mono); font-weight: 700; }
+.adv-panel.adv-panel--embedded { border: 0; background: none; box-shadow: none; padding: 4px 0 0; margin: 0; }
+.adv-panel--embedded .adv-rule { flex-wrap: wrap; }
+.adv-panel--embedded .adv-rule .adv-field { flex: 1 1 140px; }
+.rf-foot {
+  display: flex; gap: 10px; flex-shrink: 0; padding: 12px 18px;
+  border-top: 1px solid var(--border); background: var(--bg-surface);
+}
+.rf-foot .rf-reset { flex: 0 0 38%; height: 46px; }
+.rf-foot .rf-show { flex: 1 1 auto; width: auto; height: 46px; }
+
+/* More: a sheet on a phone, a dropdown from 768px. */
+.more-wrap { position: relative; flex-shrink: 0; }
+.more-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 300px;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg); padding: 6px;
+}
+.more-list { display: flex; flex-direction: column; }
+.more-opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; min-height: 52px;
+  border-radius: var(--radius-sm); background: none; border: 0; cursor: pointer; text-align: left;
+  font-family: 'Sora', sans-serif;
+}
+.more-opt + .more-opt { border-top: 1px solid var(--border-faint); }
+.more-opt:hover { background: var(--bg-hover); }
+.more-opt-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 32px; height: 32px; border-radius: 8px; background: var(--brand-light); color: var(--brand-mid);
+}
+.more-opt-icon svg { width: 16px; height: 16px; }
+.more-opt-title { display: block; font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.more-opt-sub { display: block; font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+/* The filters in force, under the toolbar. */
+.applied-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; list-style: none; margin: 4px 0 8px; padding: 0; }
+.applied-chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 10px 0 12px;
+  border-radius: 20px; border: 1px solid var(--brand-light-border); background: var(--brand-light);
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600; color: var(--brand-deep); cursor: pointer;
+}
+.applied-chip:hover { border-color: var(--brand-mid); }
+.applied-clear {
+  background: none; border: 0; padding: 6px 4px; cursor: pointer;
+  font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 600; color: var(--brand-mid);
+}
+.applied-clear:hover { text-decoration: underline; }
+
+/* The back link in the header on a page inside a tab (Results → Screener). */
+.header-back {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -10px; padding: 0 6px;
+  border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--brand-mid);
+}
+.header-back:hover { color: var(--brand-deep); }
+@media (max-width: 767.98px) { .header-back { min-width: 44px; justify-content: center; } }
+
+/* The Company cell: name, and its sector beneath (the sector has no column of its own). */
+.company-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.company-cell-name { color: var(--text-primary); }
+.company-cell-sector { font-size: 10.5px; color: var(--text-muted); }
+.results-table-hint { margin: 0 0 6px; text-align: right; font-size: 11px; color: var(--text-muted); }
+
+/* Briefing: the run line beside the title, the pill dot, the pills' pressed state. */
+.briefing-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; margin-bottom: 6px; }
+.briefing-top .briefing-head { margin-bottom: 0; }
+.briefing-run { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+.briefing-run-phrase { white-space: nowrap; }
+@media (max-width: 599.98px) {
+  /* A line each. A group may still wrap at 320px, but only between its two phrases
+     (see RunPhrases in BriefingCard.tsx). */
+  .briefing-run-group { display: block; }
+  .briefing-run-sep { display: none; }
+}
+/* Scoped to the Results card: the Articles index draws its featured card with the same
+   `.briefing` / `.b-pill` classes (as the landing's briefing), and an unscoped rule
+   here reshaped THAT card — on a phone its chart collapsed to zero width (11ab). */
+.briefing--results .b-pill { min-height: 32px; padding: 0 11px; }
+@media (max-width: 399.98px) { .briefing--results .b-pill { padding: 0 9px; } .briefing--results .briefing-pills { gap: 6px; } }
+.briefing--results .b-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-tier-2); }
+.briefing--results .b-pill[aria-pressed='true'] { border-color: var(--brand-mid); background: var(--brand-light); color: var(--brand-deep); }
+
+@media (max-width: 599.98px) {
+  /* Phone: the ring sits beside the title and the run line; the sentences, the pills and
+     the disclaimer take the card's full width underneath. */
+  .briefing--results { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 0; padding: 14px 16px; }
+  .briefing--results .briefing-body { display: contents; }
+  .briefing--results .briefing-ring-block { grid-row: 1; grid-column: 1; }
+  .briefing--results .briefing-top { grid-row: 1; grid-column: 2; align-self: center; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 0; }
+  .briefing--results .briefing-text, .briefing--results .briefing-pills { grid-column: 1 / -1; }
+  .briefing--results .briefing-text { margin-top: 10px; }
+}
+
+/* A control reached by Tab, or scrolled to, must stop BELOW the pinned toolbar and the
+   header, not under them (WCAG 2.4.11) — the toolbar is at most 64px tall. */
+@media (min-height: 520px) {
+  html:has([data-results-toolbar]) { scroll-padding-top: calc(var(--header-h) + 72px); }
+}
+
+/* The map pop-up's notes. */
+.opp-map-note { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+.opp-map-hint { font-size: 11px; color: var(--text-muted); margin-top: 10px; }
+
 .filter-select {
   background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
   padding: 7px 10px; font-family: 'Sora', sans-serif; font-size: 11px; color: var(--text-secondary);
@@ -2606,15 +2952,6 @@ td.num             { font-weight: 600; }
   cursor: pointer; transition: border-color .15s;
 }
 .browse-more:hover { border-color: var(--brand-mid); }
-.quick-chip {
-  display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--border);
-  border-radius: 20px; font-family: 'Sora', sans-serif; font-size: 11px; font-weight: 600;
-  color: var(--text-muted); cursor: pointer; transition: all .15s; user-select: none;
-  background: var(--bg-surface);
-}
-.quick-chip:hover { border-color: var(--brand-mid); color: var(--brand-mid); }
-.quick-chip.active { background: var(--c-tier-2); border-color: var(--c-tier-2); color: #fff; }
-.quick-chip--adv.active { background: var(--brand-mid); border-color: var(--brand-mid); color: #fff; }
 .view-switch {
   display: flex; background: var(--bg-stripe); border: 1px solid var(--border);
   border-radius: var(--radius-sm); padding: 2px; gap: 2px;
@@ -2627,57 +2964,11 @@ td.num             { font-weight: 600; }
 .vs-btn:hover { color: var(--brand-mid); }
 .vs-btn.active { background: var(--brand-mid); color: #fff; }
 .result-count {
-  font-size: 11px; color: var(--text-muted); margin-left: auto;
+  font-size: 11px; color: var(--text-muted); margin: 0 0 8px;
   font-family: var(--font-mono); white-space: nowrap;
 }
 
-/*
- * The toolbar's two layouts, from ONE set of controls (owner-approved design,
- * 2026-10-02). From 768px its groups dissolve (`display: contents`) so the controls
- * sit in the single wrapping row they always have, the labels are visually hidden and
- * the Sort box is not shown (the table sorts from its headers). Below 768px it is the
- * phone design: a two-column grid with a label over each box. 768 is the width at
- * which the table gives way to cards (`md:` in ResultsTable), so the Sort box appears
- * exactly when the column headers disappear.
- */
-.rt-label {
-  display: block; font-size: 9.5px; font-weight: 600; letter-spacing: .7px;
-  text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;
-}
-.rt-sort-dir {
-  display: inline-flex; align-items: center; justify-content: center;
-  flex: 0 0 36px; padding: 0; font-family: var(--font-mono); font-size: 14px;
-  color: var(--brand-mid);
-}
-.rt-sort-row { display: flex; gap: 4px; }
-@media (min-width: 768px) {
-  .rt-field, .rt-chips, .rt-view, .rt-foot { display: contents; }
-  .rt-field .rt-label {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-  }
-  .rt-view .rt-label, .rt-sort { display: none; }
-}
-@media (max-width: 767.98px) {
-  .results-toolbar {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 8px; align-items: end;
-  }
-  .results-toolbar .rt-search { grid-column: 1 / -1; max-width: none; min-width: 0; padding: 9px 12px; }
-  .rt-field { display: flex; flex-direction: column; min-width: 0; }
-  .rt-field .filter-select { width: 100%; min-width: 0; height: 38px; font-size: 12px; }
-  .rt-sort-row .filter-select:first-child { flex: 1 1 auto; }
-  .rt-sort-row .rt-sort-dir { width: 38px; flex-basis: 38px; }
-  .rt-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
-  .rt-chips .quick-chip { min-height: 34px; }
-  .rt-view { grid-column: 1 / -1; }
-  .rt-view .view-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rt-view .vs-btn { min-height: 32px; font-size: 12px; }
-  .rt-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-}
-
-/* Export dropdown */
-.export-wrap { position: relative; }
+/* The blue gradient button (Stock Detail's Download Report) */
 .export-btn {
   display: inline-flex; align-items: center; gap: 6px; font-family: 'Sora', sans-serif;
   font-size: 11px; font-weight: 700; padding: 7px 13px; border-radius: var(--radius-sm);
@@ -2696,32 +2987,6 @@ td.num             { font-weight: 600; }
   box-shadow: 0 2px 8px rgba(30, 92, 179, .25); transition: transform .15s, box-shadow .15s;
 }
 .export-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(30, 92, 179, .35); }
-.export-btn .ex-caret { transition: transform .15s; }
-.export-wrap.open .export-btn .ex-caret { transform: rotate(180deg); }
-.export-menu {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 240px;
-  background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-md); padding: 5px; display: none;
-}
-.export-wrap.open .export-menu { display: block; }
-.export-opt {
-  display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 6px;
-  cursor: pointer; transition: background .12s; width: 100%; text-align: left;
-  background: none; border: none; font: inherit;
-}
-.export-opt:hover { background: var(--bg-hover); }
-.export-opt svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; color: var(--brand-mid); }
-.export-opt .eo-title { font-size: 12px; font-weight: 600; color: var(--text-primary); }
-.export-opt .eo-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
-.export-opt.soon { cursor: default; }
-.export-opt.soon .eo-title { color: var(--text-secondary); }
-.export-opt.soon svg { color: var(--text-muted); }
-.eo-tag {
-  font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: .4px;
-  color: var(--brand-mid); background: var(--brand-light); border-radius: 4px; padding: 1px 5px;
-  margin-left: 6px; vertical-align: middle;
-}
-
 /* Table */
 .results-table-wrap {
   border: 1px solid var(--border); border-radius: var(--radius);
@@ -2893,7 +3158,9 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
    and four fixed columns in a 375px card leave 54. The grid gives three columns on a
    375px phone, two at 320, and four or more as the card widens — measured, not
    guessed per breakpoint (11bi). */
-.result-card-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+/* `auto-fit` (2026-12, Stage 3): cards now run up to 1023px, and `auto-fill` left a
+   tablet card's three Simple boxes in the left half beside two empty tracks. */
+.result-card-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px; }
 .result-card-stat { background: var(--bg-stripe); border-radius: var(--radius-sm); padding: 6px; min-width: 0; }
 .result-card-stat-label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: var(--text-muted); margin-bottom: 3px; line-height: 1.25; }
 .result-card-stat-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--text-primary); min-width: 0; }
@@ -2954,34 +3221,111 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   .payment-banner-btn { height: 36px; }
 }
 
-/* Account → Subscription: the plan box (owner-approved design, 2026-10-03). Three
-   fixed parts — name + pill, a label/value list, a footer with one sentence and one
-   button — so nothing moves when the wording changes length. */
-.sub-plan {
-  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
-  background: var(--bg-surface);
-}
+/* Account → Your plan (owner-approved designs 2026-10-03, re-laid out in the simplify
+   plan, Stage 4). Three fixed parts inside the card — name + pill, a label/value list, a
+   footer with one sentence and one button — so nothing moves when the wording changes
+   length. The button takes the footer's full width at every size, as approved. */
 .sub-plan-top {
   display: flex; align-items: center; gap: 10px; padding: 14px 16px;
   border-bottom: 1px solid var(--border);
 }
 .sub-plan-name { font-size: 15px; font-weight: 700; color: var(--text-primary); }
 .sub-plan-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-.sub-plan-rows { margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.sub-plan-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 16px; align-items: baseline; }
+.sub-plan-rows {
+  margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sub-plan-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .sub-plan-row dt { font-size: 12px; color: var(--text-muted); }
-.sub-plan-row dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.sub-plan-row dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: right; }
 .sub-plan-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 12px 16px; border-top: 1px solid var(--border); background: var(--bg-stripe);
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 16px 14px; background: var(--bg-stripe);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 .sub-plan-foot > p { margin: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.55; }
-.sub-plan-foot > :last-child { flex-shrink: 0; }
-@media (max-width: 639.98px) {
-  .sub-plan-row { grid-template-columns: 110px minmax(0, 1fr); }
-  .sub-plan-foot { flex-direction: column; align-items: stretch; }
-  .sub-plan-foot > :last-child, .sub-plan-foot > :last-child button { width: 100%; }
+.sub-plan-foot > :last-child, .sub-plan-foot > :last-child button { width: 100%; }
+.sub-plan-notice { padding: 12px 16px 0; }
+
+/* Account → the one list (simplify plan, Stage 4): Profile, Password, Refer a friend,
+   Contact support, Sign out. The first three are native <details>, so they open with no
+   JavaScript and only one is open at a time (`name`). From 768px a row opens in place;
+   on a phone the open row becomes the whole screen, with its own row turned into a
+   back bar — an app's sub-screen, with no new route. */
+.acct-list { list-style: none; margin: 0; padding: 0; }
+.acct-list > li + li { border-top: 1px solid var(--border); }
+/* A link to /account#password scrolls the row into view: clear of the sticky top bar. */
+.acct-item { scroll-margin-top: 80px; }
+.acct-row {
+  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; border: 0; background: none; cursor: pointer; list-style: none;
+  font: inherit; font-size: 13px; color: var(--text-primary); text-align: left;
+  border-radius: var(--radius);
 }
+.acct-row::-webkit-details-marker { display: none; }
+.acct-row:hover { background: var(--bg-hover); }
+.acct-row:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: -2px; }
+.acct-row-icon { display: flex; color: var(--text-muted); flex-shrink: 0; }
+.acct-row-text { flex: 1; min-width: 0; }
+.acct-row-title { display: block; font-weight: 600; }
+.acct-row-sub {
+  display: block; margin-top: 1px; font-size: 11px; color: var(--text-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.acct-row-chev { display: flex; color: var(--text-muted); flex-shrink: 0; transition: transform .15s; }
+.acct-item[open] > .acct-row .acct-row-chev { transform: rotate(90deg); }
+.acct-row-back { display: none; }
+.acct-panel { padding: 8px 16px 18px; }
+.acct-panel-lead { margin: 0 0 14px; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+.acct-delete {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px;
+  border: 0; background: none; cursor: pointer; border-radius: var(--radius-sm);
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--status-danger-ink);
+}
+.acct-delete:hover { text-decoration: underline; text-underline-offset: 2px; }
+.acct-delete:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: 2px; }
+
+@media (max-width: 767.98px) {
+  /* A row opened on a phone is the screen: everything else on the page steps aside. */
+  .acct-page:has(.acct-item[open]) > :not(.acct-settings) { display: none; }
+  .acct-settings:has(.acct-item[open]) { border: 0; box-shadow: none; background: none; }
+  .acct-list:has(.acct-item[open]) > li:not(:has(> .acct-item[open])) { display: none; }
+  .acct-list:has(.acct-item[open]) > li { border-top: 0; }
+  .acct-item[open] > .acct-row {
+    min-height: 44px; padding: 0 4px; margin-bottom: 6px; border-radius: var(--radius-sm);
+  }
+  .acct-item[open] > .acct-row:hover { background: none; }
+  .acct-item[open] > .acct-row .acct-row-icon,
+  .acct-item[open] > .acct-row .acct-row-chev,
+  .acct-item[open] > .acct-row .acct-row-sub { display: none; }
+  .acct-item[open] > .acct-row .acct-row-back { display: flex; color: var(--brand-mid); }
+  .acct-item[open] > .acct-row .acct-row-title { font-size: 15px; font-weight: 700; }
+  .acct-item[open] > .acct-panel {
+    padding: 16px; background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  }
+}
+
+/* From 768px a form opens inside the list, under the plan card's own button, so its
+   button steps down to the outline style: one main button per screen. On a phone the
+   form IS the screen, and keeps the primary one. Unlayered on purpose — it must beat
+   the variant's utilities (11bc). */
+@media (min-width: 768px) {
+  .acct-form-btn {
+    background-image: none; background-color: var(--bg-surface); color: var(--brand-mid);
+    border: 1px solid var(--brand-mid); box-shadow: none;
+  }
+  .acct-form-btn:hover { background-color: var(--bg-hover); transform: none; box-shadow: none; }
+}
+
+/* A small link under a pop-up's one main button ("or start your free trial"). */
+.upgrade-alt-link {
+  align-self: center; min-height: 36px; padding: 0 8px; border: 0; background: none;
+  cursor: pointer; border-radius: var(--radius-sm);
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--brand-mid);
+}
+.upgrade-alt-link:hover { color: var(--brand-deep); text-decoration: underline; text-underline-offset: 2px; }
+.upgrade-alt-link:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: 2px; }
 
 /* Empty states */
 .results-empty {
@@ -3008,57 +3352,34 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
 }
 
 /* ============================================================
-   Request a Ticker
+   Requesting a ticker — the notice and the status pills, shared by the Stocks search
+   (components/stocks/RequestInSearch.tsx, styled in stocks.css) and the Results
+   "couldn't be scored" strip. The /request page itself became a redirect in the
+   simplify plan's Stage 6.
    ============================================================ */
-.req-page { max-width: 760px; }
-
-.req-search-card {
-  background: var(--bg-surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow-sm);
-}
-
+/* Success is GREEN since Stage 6 (as approved in the design): it was the brand blue, and
+   the same box in red is the failure — three colours for two outcomes is one too many
+   to tell apart at a glance. */
 .req-notice {
   display: flex; align-items: center; gap: 8px; margin-top: 10px;
-  padding: 8px 12px; border-radius: var(--radius-sm);
-  background: var(--brand-light); border: 1px solid var(--brand-light-border);
-  font-size: 12px; color: var(--brand-mid);
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--status-success-tint); border: 1px solid var(--status-success-tint-strong);
+  font-size: 12.5px; line-height: 1.45; color: var(--status-success-ink);
 }
 /* ⚠️ `opacity: .7` until 2026-08-22 — 3.40:1 on the notice, against a 4.5 floor.
    Found by GREPPING for faded text rather than by measuring, because the notice
    only appears after a reader adds a ticker and the contrast probe walks pages in
    their initial state: an element that renders only after an interaction has never
-   been measured by anything we own (CLAUDE.md 14g). The colour was always fine —
-   brand-mid is 6.49 on white — and the fade was the whole defect (11q). */
-.req-notice-x { margin-left: auto; background: none; border: none; cursor: pointer; color: var(--brand-mid); }
+   been measured by anything we own (CLAUDE.md 14g). The colour was always fine (it was
+   brand-mid then; the success ink now) and the fade was the whole defect (11q). */
+.req-notice-x { margin-left: auto; flex-shrink: 0; background: none; border: none; cursor: pointer; color: var(--status-success-ink); padding: 4px; }
 .req-notice--error {
   background: var(--status-danger-tint); border-color: var(--status-danger-tint-strong); color: var(--status-danger-ink);
 }
 .req-notice--error .req-notice-x { color: var(--status-danger-ink); }
 .req-notice-x:hover { opacity: 1; }
 
-.req-empty { margin-top: 12px; font-size: 12px; color: var(--text-muted); font-style: italic; }
-
-.req-results { margin-top: 10px; display: flex; flex-direction: column; }
-.req-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px;
-  flex-wrap: wrap; padding: 9px 4px; border-bottom: 1px solid var(--border);
-}
-.req-row:last-child { border-bottom: none; }
-.req-id { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: 8px; }
 .req-sym { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text-primary); flex-shrink: 0; }
-.req-name { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.req-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; margin-left: auto; }
-.req-exch { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: .4px; }
-
-.req-add {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 10px; border-radius: var(--radius-sm);
-  background: var(--brand-mid); color: #fff; border: none; cursor: pointer;
-  font-size: 11px; font-weight: 600; transition: background .15s;
-}
-.req-add:hover:not(:disabled) { background: var(--brand-deep); }
-.req-add:disabled { opacity: .6; cursor: default; }
-
 .req-pill {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
@@ -3078,19 +3399,6 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
 .req-pill--ok { background: color-mix(in srgb, var(--status-success) 14%, transparent); color: var(--status-success-ink); }
 .req-pill--queued { background: var(--bg-stripe); color: var(--text-secondary); border-color: var(--border); }
 .req-pill--bad { background: color-mix(in srgb, var(--status-danger) 12%, transparent); color: var(--status-danger-ink); }
-
-.req-recent { margin-top: 26px; }
-.req-recent-title {
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
-  color: var(--text-muted); margin-bottom: 10px;
-}
-.req-recent-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.req-recent-row {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-}
-.req-recent-mkt { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
 
 /* Run results → "outside coverage" one-click request */
 .skipped-req-list { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -3180,52 +3488,16 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   font-style: italic;
   color: var(--text-muted);
 }
-/* Section-nav: sticky pills that scroll to each group (scroll-spy in JS). */
-.report-nav {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-  padding: 7px 6px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
-}
-.report-nav-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 13px;
-  border-radius: var(--radius-sm);
-  font-family: 'Sora', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s;
-}
-.report-nav-pill:hover {
-  background: var(--bg-stripe);
-  color: var(--brand-mid);
-}
-.report-nav-pill.is-active {
-  background: var(--brand-mid);
-  color: #fff;
-  box-shadow: inset 0 1px 0 var(--brand-deep);
-}
-/* Anchor groups land just below the sticky nav, never behind it. */
-.report-group {
-  scroll-margin-top: 64px;
-}
-.report-group + .report-group {
-  margin-top: 18px;
-}
-.report-group > .report-section + .report-section {
-  margin-top: 18px;
-}
-/* Smooth scroll for the report nav (scopes to the report page/file only). */
+/* The masthead's top row: what the file is, and Methodology (the page keeps it beside
+   the tabs; the report has no app top bar for a ⋯). */
+.report-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Name, price and key figures above the tabs, spaced as the page spaces them. */
+.report-identity > * + * { margin-top: 18px; }
+.report-body > * + * { margin-top: 18px; }
+/* No app top bar in the file, so the tab strip pins to the very top. On html, because
+   the tabs' scroll-back reads it from the document element. */
+html:has(.report-doc) { --header-h: 0px; }
+/* Smooth scroll inside the report file only. */
 .report-page {
   scroll-behavior: smooth;
 }
@@ -3709,7 +3981,6 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   /* Chips: the wash is gone, so the shape has to come from an outline. */
   .tier-badge,
   .smart-pill,
-  .mt-cat-pill,
   .score-num,
   .stat-pill {
     border: 1px solid currentColor;
@@ -3742,16 +4013,6 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   width: 10px; height: 10px; border: 1px solid; border-radius: 2px; flex-shrink: 0;
 }
 
-/* Key Metrics on a phone (beta review B-22): the Category column took the width the
-   Value needed, so a reader saw "Gross Margin · PROFITABILITY ·" and the number was off
-   the right edge. Below 560px the category moves under the metric's name. */
-.km-cat-inline { display: none; }
-@media (max-width: 559.98px) {
-  .km-th-cat, .km-cat-cell { display: none; }
-  .km-cat-inline { display: inline-flex; margin-top: 4px; font-size: 8.5px; }
-  .km-metric-cell .km-metric-label { display: flex; }
-}
-
 /* The Stock Detail header (components/stocks/StockHeader.tsx, beta review B-29).
    Wide: identity over tags on the left, price block spanning both rows on the right —
    the old two-column layout. Phone: the tags take a full-width row of their own, so
@@ -3781,18 +4042,7 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   .stock-head-price { margin-top: 10px; }
 }
 
-/* A failed report download, said beside the button instead of in a browser pop-up
-   (components/stocks/StockSubnav.tsx, beta review B-35). Hangs below the sticky strip. */
-.report-error {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 5;
-  width: max-content; max-width: min(320px, calc(100vw - 32px));
-  margin: 0; padding: 8px 10px; border-radius: var(--radius-sm);
-  /* Tint over an opaque surface: the strip behind it is frosted glass. */
-  background-color: var(--bg-surface);
-  background-image: linear-gradient(var(--status-danger-tint), var(--status-danger-tint));
-  border: 1px solid var(--status-danger-tint-strong);
-  color: var(--status-danger-ink); font-size: 12px; line-height: 1.45;
-}
+
 
 /* The verb for pressing something: "tap" on a touch screen, "click" with a mouse
    (components/results/OpportunityMap.tsx). Hidden with display, so a screen reader

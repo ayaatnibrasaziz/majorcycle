@@ -24,10 +24,13 @@ export function AdvancedFilters({
   rows,
   rules,
   onChange,
+  embedded = false,
 }: {
   rows: ResultRow[];
   rules: AdvRule[];
   onChange: (rules: AdvRule[]) => void;
+  /** Inside the filter pop-up's "More filters": no panel of its own and no title. */
+  embedded?: boolean;
 }) {
   const addRule = () => onChange([...rules, defaultRule(firstAvailableField(rules))]);
   const removeRule = (id: number) => onChange(rules.filter((r) => r.id !== id));
@@ -54,19 +57,19 @@ export function AdvancedFilters({
   };
 
   return (
-    <div className="adv-panel">
+    <div className={embedded ? 'adv-panel adv-panel--embedded' : 'adv-panel'}>
       <div className="adv-head">
-        <span className="adv-title">Advanced filters</span>
-        <span className="adv-hint">All rules combine with AND · table updates live</span>
+        {!embedded && <span className="adv-title">Advanced filters</span>}
+        <span className="adv-hint">All rules combine with AND · the list updates live</span>
         {rules.length > 0 && (
           <button type="button" className="adv-clear" onClick={clearRules}>
-            Clear all
+            Clear rules
           </button>
         )}
       </div>
 
       {rules.length === 0 ? (
-        <div className="adv-empty">No filters yet — click “+ Add filter” to narrow the table.</div>
+        <div className="adv-empty">No rules yet. Add one to filter by any column.</div>
       ) : (
         rules.map((rule) => {
           const used = usedCategoricalFields(rules, rule.id);
@@ -74,6 +77,7 @@ export function AdvancedFilters({
             <div key={rule.id} className="adv-rule">
               <select
                 className="adv-field"
+                aria-label="Column"
                 value={rule.field}
                 onChange={(e) => changeField(rule, e.target.value)}
               >
@@ -90,6 +94,7 @@ export function AdvancedFilters({
 
               <select
                 className="adv-op"
+                aria-label="Condition"
                 value={rule.op}
                 onChange={(e) => changeOp(rule, e.target.value as AdvOp)}
               >

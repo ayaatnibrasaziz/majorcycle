@@ -39,11 +39,18 @@ export function getSiteURL(): string {
  * decides where those links end up. Changing it here moves all of them at once and
  * cannot leave a broken link behind.
  *
- * Browse rather than Results (F3 Step 10): Results is the OUTPUT of a screener run,
- * so a new or free user landed on an empty table with nothing to do and no hint of
- * what to do first. Browse works for everyone on day one.
+ * The SCREENER (simplify plan, Stage 1, owner-approved 2026-12-10): screening is the
+ * product, and in the Philippines launch none of 36 new sign-ups ran a free screen while
+ * every one of them landed on Browse. Not Results: that is the OUTPUT of a run, empty on
+ * day one (F3 Step 10's reason for leaving it, still true). The Screener works for every
+ * reader — a free one with screens left can run one, and a locked one is told why and
+ * what to do, on the page.
+ *
+ * ⚠️ The auth email templates (`lib/email/authTemplates.ts`) name this constant too, and
+ * they are PASTED into Supabase's dashboard by hand: after changing it, rebuild them
+ * (`pnpm build:auth-emails`) and paste them again.
  */
-export const POST_AUTH_HOME = '/stocks';
+export const POST_AUTH_HOME = '/run';
 
 /** The public price page. */
 export const PRICING_PATH = '/pricing';

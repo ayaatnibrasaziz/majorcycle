@@ -107,8 +107,11 @@ const ROUTES = [
   ['/privacy', false, false, 'a legal page — prerendered'],
   ['/disclaimer', false, false, 'the compliance page — prerendered'],
   ['/run', true, true, 'the screener entry point — per-request'],
-  ['/results', true, true, 'the screener output — per-request'],
-  ['/request', true, true, 'Request a Ticker — per-request, and it searches listings'],
+  // Not `/results` (simplify plan, Stage 3, 2026-12-11): the E2E account has run no
+  // screen, so it is redirected to `/run`, already read above. The results page is in
+  // the same signed-in layout and takes the same per-request policy.
+  // Not `/request` (simplify plan, Stage 6, 2026-12-12): it redirects to `/stocks`, read
+  // above, where Request a Ticker now lives inside the search.
 ];
 
 /**
@@ -168,7 +171,7 @@ if (process.env.E2E_EMAIL && process.env.E2E_PASSWORD) {
   await appPage.fill('input#email', process.env.E2E_EMAIL);
   await appPage.fill('input#password', process.env.E2E_PASSWORD);
   await appPage.getByRole('button', { name: /^sign in$/i }).click();
-  await appPage.waitForURL(/\/stocks/, { timeout: 30_000 });
+  await appPage.waitForURL(/\/run(?:[/?#]|$)/, { timeout: 30_000 }); // POST_AUTH_HOME (lib/url.ts) — sign-in lands on the Screener
 } else {
   // Not a warning to skim past: half this sample is gated, and a run that
   // silently drops it reports a clean site it never looked at.

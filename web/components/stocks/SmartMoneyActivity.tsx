@@ -1,5 +1,6 @@
 'use client';
 
+import { FoldList } from '@/components/stocks/Fold';
 import { BRAND, CANDLE, CHART_CHROME, CHART_INK } from '@/lib/chartTheme';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,6 +14,7 @@ import {
   type SeriesMarker,
   type Time,
 } from 'lightweight-charts';
+import { onStockTabShown } from '@/lib/chartSync';
 import { edgeSafeTickFormatter } from '@/lib/chartTicks';
 
 import { CHART_RIGHT_AXIS_WIDTH, fmtCompact, fmtPrice } from '@/lib/format';
@@ -294,6 +296,7 @@ function SmartMoneyChart({ priceBars, txs, upgrades, range, visible, currency }:
   const chartRef     = useRef<IChartApi | null>(null);
   const areaRef      = useRef<ISeriesApi<'Area'> | null>(null);
   const panelRef     = useRef<HTMLDivElement>(null);
+  const applyRangeRef = useRef<(() => void) | null>(null);
 
   // Pinned, scrollable "everything on this day" panel — opened by a click/tap.
   const [dayPanel, setDayPanel] = useState<DayPanelState | null>(null);
@@ -453,8 +456,13 @@ function SmartMoneyChart({ priceBars, txs, upgrades, range, visible, currency }:
       setDayPanel({ date: key, price, insiders, analysts, x: rect.left + param.point.x, y: rect.top + param.point.y });
     });
 
+    // A width change keeps the chosen range (see PriceChart).
+    let lastW = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (chartRef.current) chartRef.current.applyOptions({ width: el.clientWidth, height: el.clientHeight || 220 });
+      if (!chartRef.current) return;
+      chartRef.current.applyOptions({ width: el.clientWidth, height: el.clientHeight || 220 });
+      // A frame later: the chart takes its new width on the next paint (see DrawdownOverlay).
+      if (el.clientWidth !== lastW) { lastW = el.clientWidth; requestAnimationFrame(() => applyRangeRef.current?.()); }
     });
     ro.observe(el);
 
@@ -475,7 +483,14 @@ function SmartMoneyChart({ priceBars, txs, upgrades, range, visible, currency }:
   }, [model, currency]);
 
   // ── React to preset-range changes without rebuilding ──
-  useEffect(() => { applyRange(range); }, [range, applyRange]);
+  // …and again when its Stock page tab opens: a closed tab can lose the range
+  // (lib/chartSync.ts, onStockTabShown).
+  useEffect(() => {
+    const apply = () => applyRange(range);
+    applyRangeRef.current = apply;
+    apply();
+    return onStockTabShown(apply);
+  }, [range, applyRange]);
 
   // ── React to series-visibility toggles without rebuilding ──
   useEffect(() => {
@@ -759,7 +774,8 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
             {txs.length === 0 ? (
               <div className="smart-empty">No transactions available.</div>
             ) : (
-              <div className="smart-timeline">
+              <FoldList count={Math.min(txs.length, 10)}>
+              <div className="smart-timeline" data-fold-list>
                 {txs.slice(0, 10).map((tx, i) => {
                   const s = INSIDER_STYLE[tx.type];
                   return (
@@ -780,6 +796,7 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
                   );
                 })}
               </div>
+              </FoldList>
             )}
           </div>
 
@@ -810,7 +827,8 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
             {upgrades.length === 0 ? (
               <div className="smart-empty">No rating changes available.</div>
             ) : (
-              <div className="smart-timeline">
+              <FoldList count={Math.min(upgrades.length, 10)}>
+              <div className="smart-timeline" data-fold-list>
                 {upgrades.slice(0, 10).map((ac, i) => {
                   const cls = classifyAction(ac.action);
                   const gc  = gradeColor(ac.to_grade);
@@ -834,6 +852,7 @@ export function SmartMoneyActivity({ insiderTransactions, analystUpgradesDowngra
                   );
                 })}
               </div>
+              </FoldList>
             )}
           </div>
         </div>

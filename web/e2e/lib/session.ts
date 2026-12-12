@@ -67,8 +67,8 @@ export const HAVE_E2E_CREDENTIALS = Boolean(EMAIL && PASSWORD);
  */
 export const SIGN_IN_BUDGET_MS = 45_000;
 
-/** Post-auth home is Browse, not Results (F3 Step 10) — see POST_AUTH_HOME. */
-const POST_AUTH_HOME = /\/stocks/;
+/** Post-auth home is the Screener (simplify plan, Stage 1) — see POST_AUTH_HOME in lib/url.ts. */
+const POST_AUTH_HOME = /\/run(?:[?#]|$)/;
 
 type Cookies = Parameters<BrowserContext['addCookies']>[0];
 
@@ -157,7 +157,7 @@ export async function signInThroughTheForm(
  */
 export async function signInAs(page: Page, email: string, password: string): Promise<void> {
   await signInThroughTheForm(page, { email, password });
-  await expect(page, 'a signed-in reader lands on Browse').toHaveURL(POST_AUTH_HOME, {
+  await expect(page, 'a signed-in reader lands on the Screener').toHaveURL(POST_AUTH_HOME, {
     timeout: SIGN_IN_BUDGET_MS,
   });
 }
@@ -191,6 +191,13 @@ export async function signIn(page: Page): Promise<void> {
     POST_AUTH_HOME,
     { timeout: SIGN_IN_BUDGET_MS },
   );
+
+  // Callers start from `/stocks`, as they always have — the same page the cookie-replay
+  // branch above lands on, so the two branches hand back the same starting point.
+  await page.goto('/stocks');
+  await expect(page, 'the session must hold on a gated page').toHaveURL(/\/stocks/, {
+    timeout: SIGN_IN_BUDGET_MS,
+  });
 
   cachedCookies = (await page.context().storageState()).cookies;
   expect(
