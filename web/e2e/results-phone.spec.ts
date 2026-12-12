@@ -251,6 +251,26 @@ test.describe('the Results page on a phone', () => {
   });
 
   /**
+   * The Excel download, driven for real: pressed in the browser, saved, and opened
+   * again with exceljs. Opening it runs exceljs's READER, which is the only part that
+   * uses unzipper — pinned to 0.12.4 on 2026-12-12 for GHSA-2756-j7rr-9464 — so this
+   * proves both the file the reader gets and that the pinned version still works.
+   */
+  test('Download Excel saves a workbook that opens and holds the run', async ({ page }) => {
+    await openResults(page, 1280);
+    await page.locator('[data-more-trigger]').click();
+    const download = page.waitForEvent('download');
+    await page.locator('[data-more="xlsx"]').click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+    const { default: ExcelJS } = await import('exceljs');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(await file.path());
+    const text = wb.worksheets.map((ws) => ws.getSheetValues().flat().join(' ')).join(' ');
+    for (const r of RUN_SNAPSHOT.results) expect(text).toContain(r.ticker);
+  });
+
+  /**
    * The "couldn't be scored" strip requests a ticker through the SAME helper as the
    * Stocks search (lib/useTickerRequest.ts, simplify plan Stage 6), so it reports both
    * outcomes the same way — and keeps the server's own words on a refusal, which it
