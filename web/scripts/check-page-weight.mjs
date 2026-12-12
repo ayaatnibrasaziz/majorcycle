@@ -68,7 +68,9 @@ const BUDGETS = [
   // button — one 4 KB route chunk, measured — while the worked-run cards stay server
   // HTML (as a client component they cost 9 KB). Measured 365 KB.
   ['/', 375, false, 'the landing — the first thing a stranger meets'],       // 365 (2026-12-12)
-  ['/learn', 380, false, 'the library index'],                              // 288
+  // ⚠️ 380 → 390 on 2026-12-12 (simplify plan, Stage 7): it measured exactly 380 on
+  // CI before Stage 7, and the shared public header's ~2 KB put it at 382.
+  ['/learn', 390, false, 'the library index'],                              // 382 (2026-12-12)
   // ⚠️ **Added 2026-08-31 by the Layer G delta audit, because this list is a
   // hand-written one and `/articles` had never been on it.** Two public routes and
   // five published pieces shipped while this guard reported "every page within
