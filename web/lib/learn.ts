@@ -30,6 +30,8 @@
  * them more advanced.
  */
 
+import { FREE_SCREENER_RUNS } from './freeRuns';
+
 /**
  * Themes group the index. Grouped by subject rather than by date, because an
  * explainer does not expire and a date column would imply it does. (The weekly
@@ -41,6 +43,13 @@ export interface LearnThemeMeta {
   readonly id: LearnTheme;
   readonly label: string;
   readonly blurb: string;
+  /**
+   * The "Try it yourself" box at the end of every article in this topic (simplify
+   * plan, Stage 7 — owner-approved 10 Dec: one box, the same everywhere, its words
+   * following the topic). It replaced a closing section each article wrote for
+   * itself, eleven slightly different ways.
+   */
+  readonly cta: { readonly heading: string; readonly text: string };
   /**
    * The topic's illustration.
    *
@@ -102,10 +111,23 @@ export interface LearnThemeMeta {
   readonly upcoming?: readonly string[];
 }
 
+/** The free-screens count in words, from the constant, so the copy cannot drift (11c-v). */
+const FREE_RUNS_IN_WORDS = ['no', 'one', 'two', 'three', 'four', 'five'][FREE_SCREENER_RUNS] ?? String(FREE_SCREENER_RUNS);
+
+/** The box for an article whose topic has none of its own. */
+export const LEARN_DEFAULT_CTA = {
+  heading: 'Look up any company, free',
+  text: 'Its price history, how far it sits below its high, and its financial figures, for any company in the US, Australia or Canada.',
+} as const;
+
 export const LEARN_THEMES: readonly LearnThemeMeta[] = [
   {
     id: 'cycles',
     label: 'Falls and recoveries',
+    cta: {
+      heading: 'See the numbers for any stock, free',
+      text: 'Everything in this article — the current fall, the average fall across a company’s whole record, the deepest fall it has ever had — for any company in the US, Australia or Canada.',
+    },
     blurb: 'What a fall actually is, why the same share tends to fall by similar amounts, and what that can and cannot tell you.',
     image: {
       src: '/learn/falls-and-recoveries-film.png',
@@ -119,6 +141,10 @@ export const LEARN_THEMES: readonly LearnThemeMeta[] = [
   {
     id: 'quality',
     label: 'Judging the business',
+    cta: {
+      heading: 'Check a company’s figures, free',
+      text: 'Profit, debt, the P/E ratio, the dividend and what analysts expect, for any company in the US, Australia or Canada.',
+    },
     blurb: 'A falling price is not the same as a bargain. What the accounts underneath are being asked, in plain words.',
     image: {
       src: '/learn/judging-the-business-film.png',
@@ -129,6 +155,10 @@ export const LEARN_THEMES: readonly LearnThemeMeta[] = [
   {
     id: 'using-it',
     label: 'Using MajorCycle',
+    cta: {
+      heading: 'See the ratings on real companies',
+      text: `A free account includes ${FREE_RUNS_IN_WORDS} free screens: rank a whole market and see each company’s rating, explained the way this article reads it.`,
+    },
     blurb: 'How to read a rating, what the five tiers mean, and what the tool deliberately does not try to do.',
     image: {
       src: '/learn/using-majorcycle-film.png',

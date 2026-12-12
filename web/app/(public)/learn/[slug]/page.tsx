@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ArticleDoc } from '@/components/ArticleDoc';
+import { ArticleCta } from '@/components/articles/ArticleCta';
 import {
   LEARN_ARTICLES,
+  LEARN_DEFAULT_CTA,
   LEARN_INDEX_PATH,
   LEARN_THEMES,
   articlesByTheme,
@@ -114,13 +115,11 @@ export default async function LearnArticlePage({
           label: `Learn${theme ? ` · ${theme.label}` : ''}`,
         }}
         related={related}
-        footerNote={
-          <>
-            MajorCycle runs this analysis on listed companies across the US, Australia
-            and Canada. <Link href="/">See how it works</Link>, or{' '}
-            <Link href={LEARN_INDEX_PATH}>browse the rest of the library</Link>.
-          </>
-        }
+        // One "Try it yourself" box, the same one the articles use, worded by topic
+        // (simplify plan, Stage 7). The closing paragraph that offered "See how it
+        // works, or browse the rest of the library" is gone: the label at the top
+        // and the header lead to the same places.
+        cta={<ArticleCta {...(theme?.cta ?? LEARN_DEFAULT_CTA)} />}
       >
         <Body />
       </ArticleDoc>

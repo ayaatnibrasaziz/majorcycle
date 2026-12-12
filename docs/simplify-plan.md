@@ -134,6 +134,18 @@ Order: 1 and 2 first (where people land and the core feature), then 3, 4, 5, 6, 
   ticker. Requesting is one helper for Stocks and Results (success green, failure red with
   the server's words). The "New here?" card is gone. Kept from the code: the 120-row pages with
   Show more / Show all, the address-bar state, the four request statuses, the column legend.
+  **Stage 7 (public pages) built on the same branch (12 Dec):** every item on both approved
+  decision panels — the header's one outlined action (Sign in, or Sign up free on Sign in;
+  plain link + outlined button from 768px), the menu's one account line, an eight-link footer,
+  the shorter home page (one filled button, cards for the worked run below 1024px, the ⓘ for
+  the column definitions, the free screens in the free plan, a short "Before you use it"),
+  the one-line Pricing offer, the form-first Sign up, the bottom lines gone from every auth
+  page, the one-line disclaimer on Learn and Articles, the "Try it yourself" box worded by
+  topic on every Learn piece, ten articles at a time, folded contents on legal pages, and the
+  matching error card. Decided where the drawing was unclear: on the Sign in page the phone
+  menu offers no account line (the header's "Sign up free" already is it). Kept from the code:
+  the film and its controls, every figure and its source, the proof strip's wording, every
+  error message, Turnstile, the honeypots and the no-JavaScript paths.
 - **Owner rule for the build (11 Dec):** every drawing is a reference only. Where the code shows
   something the drawings missed (a state, a figure, an edge case), keep it and decide sensibly;
   never drop behaviour because a drawing left it out. The first-login acknowledgement window is

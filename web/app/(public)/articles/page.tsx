@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { LegalNotice } from '@/components/LegalNotice';
+import { InfoOnlyLine } from '@/components/InfoOnlyLine';
+import { ShowMoreRows } from '@/components/articles/ShowMoreRows';
 import { PageFrame } from '@/components/PageFrame';
 import { RichText } from '@/components/articles/RichText';
 import {
@@ -100,7 +101,9 @@ export default function ArticlesIndexPage() {
           </p>
         </header>
 
-        <LegalNotice className="mt-7 max-w-[720px]" />
+        {/* One line since Stage 7 (owner-approved 10 Dec); every article keeps the
+            full box, and the footer carries the full sentence. */}
+        <InfoOnlyLine className="small mt-6 max-w-[720px]" />
 
         {featured && (
           <div className="mt-[30px]">
@@ -165,24 +168,26 @@ export default function ArticlesIndexPage() {
                 {rest.length} {rest.length === 1 ? 'article' : 'articles'}
               </span>
             </div>
-            {rest.map((a) => (
-              <Link className="art-row" href={articlePath(a.slug)} key={a.slug}>
-                <div className="art-d">
-                  <time dateTime={a.published}>{articleDateShort(a.published)}</time>
-                  <span className="art-rt">{a.minutes} min</span>
-                </div>
-                <div>
-                  <div className="art-t">{a.title}</div>
-                  {/* The FINDING, not a summary. On this site the number is the
-                      thing worth scanning, and it is what replaces the thumbnail
-                      every competitor leads with. */}
-                  <div className="art-f">
-                    <RichText parts={a.finding} />
+            <ShowMoreRows>
+              {rest.map((a) => (
+                <Link className="art-row" href={articlePath(a.slug)} key={a.slug}>
+                  <div className="art-d">
+                    <time dateTime={a.published}>{articleDateShort(a.published)}</time>
+                    <span className="art-rt">{a.minutes} min</span>
                   </div>
-                </div>
-                <span className="art-kk">{a.region}</span>
-              </Link>
-            ))}
+                  <div>
+                    <div className="art-t">{a.title}</div>
+                    {/* The FINDING, not a summary. On this site the number is the
+                        thing worth scanning, and it is what replaces the thumbnail
+                        every competitor leads with. */}
+                    <div className="art-f">
+                      <RichText parts={a.finding} />
+                    </div>
+                  </div>
+                  <span className="art-kk">{a.region}</span>
+                </Link>
+              ))}
+            </ShowMoreRows>
           </>
         )}
 

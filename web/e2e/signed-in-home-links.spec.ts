@@ -1,5 +1,5 @@
 /**
- * A signed-in reader who clicks "How it works" (or Home, or the logo) on a public page
+ * A signed-in reader who clicks "How it works" (or the logo) on a public page
  * goes straight to the Screener — the landing page is never drawn on the way (owner,
  * 2026-12-06). Before the fix the click was a client-side move, the early redirect
  * script on `/` never ran, and the landing showed for a few seconds before React sent
@@ -33,7 +33,9 @@ const sawLanding = (page: Page) =>
 test.describe('home links for a signed-in reader', () => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'needs the E2E account');
 
-  for (const name of ['How it works', 'Home']) {
+  // "the logo" replaced the footer's "Home" in the simplify plan's Stage 7: the
+  // footer no longer repeats it, and the logo is the way home.
+  for (const name of ['How it works', 'the logo']) {
     test(`"${name}" on /articles goes to the Screener without drawing the landing`, async ({ page }) => {
       await signIn(page);
       await watchForLanding(page);
@@ -42,8 +44,8 @@ test.describe('home links for a signed-in reader', () => {
       await page.waitForFunction(() => document.readyState === 'complete');
       await page.waitForLoadState('networkidle');
       const link =
-        name === 'Home'
-          ? page.getByRole('contentinfo').getByRole('link', { name: 'Home', exact: true })
+        name === 'the logo'
+          ? page.getByRole('banner').locator('a[href="/"]').first()
           : page.getByRole('banner').getByRole('link', { name, exact: true }).first();
       await link.click();
       // The post-auth home (lib/url.ts) — the Screener since the simplify plan's Stage 1.

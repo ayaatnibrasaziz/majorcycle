@@ -1355,8 +1355,10 @@ reader on `/terms` could not reach pricing and could not sign in.
 | Header | `position: sticky; top: 0`, height `--header-h` (58px), `rgba(255,255,255,.9)` + `backdrop-blur(12px)`, 1px bottom border |
 | Lockup | 34px logo (8px radius) + "MajorCycle" 13px bold `--brand-deep` + "FINANCIAL TERMINAL" 9px `--text-muted` (hidden < 520px) |
 | Nav | `--rd-small`, `--text-secondary`; current page `--brand-mid` + 600 and `aria-current="page"`. Hidden < 900px — the footer carries the same links |
-| Actions | `Button variant="outline"` (Sign in) + `variant="primary"` (Create free account), both `h-9` |
-| Footer | `--bg-surface`, 1px top border, centred link row at `--rd-small`, then the disclaimer and the copyright |
+| Actions (since Stage 7) | From 768px: "Sign in" as a plain brand link + "Create free account" `variant="outline"`. Below 768px: ONE outlined button — "Sign in", or "Sign up free" on `/login` — beside the menu; below 360px it moves into the menu. Never a filled button: the page's own main button is the only filled one |
+| Menu (below 900px) | Five links (How it works, Articles, Learn, Pricing, Contact), then ONE line for the other action ("New to MajorCycle? Create a free account"), never repeating the header's button; none on `/login` or `/signup` or from 768px |
+| Current page | A section link is current on every page in it (`/learn/…` marks Learn) |
+| Footer | `--bg-surface`, 1px top border, eight links (no "Home": the logo is the way home), then the disclaimer and the copyright |
 
 **Three rules that are not cosmetic:**
 
@@ -1394,6 +1396,31 @@ for a NEW caller, add a variant for that caller rather than re-tuning it for eve
 `secondary`'s four existing app call sites are byte-identical to before.
 
 ---
+
+### The public pages after the simplify plan's Stage 7 (owner-approved 10 Dec, built 12 Dec)
+
+One main button per screen, nothing said twice, help text into an ⓘ. What changed:
+
+- **Home:** one-sentence lead, "Create a free account" filled and "See how it works" as a link,
+  the one-line disclaimer (`components/InfoOnlyLine.tsx`); on a phone the copy comes first and
+  the film after it. The three checks keep weight, name, icon and question; their paragraphs
+  went. The worked run is the table from 1024px and cards below it (`Mag7Cards`, built from the
+  Results cards' classes): two columns on a tablet, three then "Show all seven" on a phone. The
+  column definitions sit in a "What the figures mean" ⓘ. The free plan has the filled button and
+  lists the free screens; Subscription's "See pricing" is a link. "Before you use it" is one or
+  two sentences per heading plus "Read the full disclaimer".
+- **Pricing / Sign up / Sign in / Check your email / Reset password:** no "Already have an
+  account? / New to MajorCycle? / Remembered it?" lines — the header does that job. Sign up puts
+  the form first and "Free with your account" under it; the trial sign-up has neither box.
+- **Learn and Articles indexes:** the one-line disclaimer under the heading (every article and
+  Learn piece keeps the full `LegalNotice` box). Articles shows ten, then "Show 10 more" — every
+  row stays in the HTML, hidden (`ShowMoreRows`).
+- **Every Learn piece** ends with the same "Try it yourself" box the articles use
+  (`ArticleCta`), worded by topic (`LEARN_THEMES[].cta`, fallback `LEARN_DEFAULT_CTA`). The
+  closing paragraphs on both kinds of page went; Related links are 40px rows.
+- **Legal documents:** no notice box (they show no rating; the footer and the Disclaimer's own
+  opening say it). "On this page" is folded behind one row below 1024px (native `<details>`).
+- **Something went wrong** is the same card as Page not found, with a full-width "Try again".
 
 ### Legal documents — `/disclaimer`, `/terms`, `/privacy` (Layer G, rebuilt 2026-08-13)
 
