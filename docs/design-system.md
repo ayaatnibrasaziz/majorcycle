@@ -1279,6 +1279,17 @@ Every pop-up that sells or explains — lock, trial, support, delete — is a
 `DialogSheetHeader` (tinted band, icon, title, one sentence, the ✕) and, where it has fine
 print, a `DialogSheetFine` strip. **One main button; the ✕ closes** — there is no "Not now".
 
+**Chart figures are a strip, not tiles (owner, 13 Dec).** Technical Levels (above the price
+chart) and the four Drawdown/Profit figures (under their chart) read like Relative
+Performance's Stock Return / Index Return / Alpha: a 9px grey label over a 14px bold number,
+no box, 24px apart (`.stat-strip` in globals.css). On a phone they sit in an even grid —
+three across for Technical Levels, four (two below 360px) for Drawdown/Profit.
+
+**One dropdown size (owner, 13 Dec).** Every filter dropdown — Stocks' Sort/Sector/Industry,
+the Results sort and filter rules, Customise's sector and industry — is 38px tall with 12px
+text and Browse's blue arrow. On desktop Stocks the search box beside them is 38px too.
+Search boxes elsewhere stay 44px beside their 44px buttons, and form fields stay 39px.
+
 **Text sizes follow the live site (owner, 13 Dec).** Measured element by element against
 www.majorcycle.com at 1536px and 390px, every shared class matched. The new pieces now use
 the live scale too: a pop-up's intro line is 12px (live `DialogDescription`), its body
@@ -1288,7 +1299,7 @@ intro sentence is 12px. Below 420px the Screener's horizon cards say Short / Med
 ("-Term" hidden) so all three stay on one line, and a result card's word always sits under
 its score.
 
-**Room under a phone sheet (owner, 12 Dec).** Below 768px every sheet ends with a spacer of
+**Room under a pop-up (owner, 12–13 Dec).** At every width every pop-up ends with a spacer of
 16px plus the home-indicator inset (`[data-dialog-sheet]::after` in globals.css), the room
 Apple's and Google's sheet guidance keeps under the last control. The inset alone is 0 on
 Android and in a desktop browser, which left buttons and fine print on the screen edge. It is

@@ -113,7 +113,7 @@ export function TechnicalLevels({ priceBars, currency, embedded = false }: Props
         Not enough price history yet to calculate the 50- and 200-day moving averages.
       </div>
     ) : (
-    <div className="tech-pill-grid">
+    <div className={`tech-pill-grid${embedded ? ' stat-strip' : ''}`}>
 
       {/* 50 DMA */}
       <div

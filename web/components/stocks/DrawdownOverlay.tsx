@@ -394,7 +394,7 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
         <div className="chart-canvas-wrap chart-h-sm">
           <div ref={containerRef} data-drawdown-chart style={{ width: '100%', height: '100%' }} />
         </div>
-        <div className="stats-row stats-row--below">
+        <div className="stats-row stats-row--below stat-strip">
           {/* All four figures in BOTH modes, under the chart (owner, 12 Dec): the
               chart reads against them, and the Drawdown and Profit views must match.
               Stage 5 had dropped Current and Typical in Drawdown mode as repeats of

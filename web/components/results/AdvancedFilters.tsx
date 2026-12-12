@@ -224,7 +224,6 @@ function CategoricalSelect({
         aria-expanded={open}
       >
         <span className="adv-cbd-cap">{caption}</span>
-        <span className="adv-cbd-arr">▼</span>
       </button>
       {open && (
         <div className="adv-cbd-menu">

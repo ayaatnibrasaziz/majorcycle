@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { ARTICLE_ROWS_STEP } from '../components/articles/ShowMoreRows';
 import { FREE_SCREENER_RUNS } from '../lib/freeRuns';
 import { LEARN_ARTICLES, LEARN_DEFAULT_CTA, LEARN_THEMES, learnPath } from '../lib/learn';
+import { untilHydrated } from './lib/hydrated';
 
 /**
  * The simplify plan's Stage 7 (public pages), checked as behaviour.
@@ -86,7 +87,7 @@ test.describe('the home page', () => {
     await expect(cards).toHaveCount(7);
     await expect(cards.filter({ visible: true })).toHaveCount(3);
     await expect(page.locator('.m7-run-table')).toBeHidden();
-    await page.getByRole('button', { name: /Show all seven/ }).click();
+    await (await untilHydrated(page.getByRole('button', { name: /Show all seven/ }))).click();
     await expect(cards.filter({ visible: true })).toHaveCount(7);
 
     await open(page, '/', 768);
@@ -112,7 +113,7 @@ test.describe('Articles and Learn', () => {
     const total = await rows.count();
     test.skip(total <= ARTICLE_ROWS_STEP, 'not enough articles to page');
     await expect(rows.filter({ visible: true })).toHaveCount(ARTICLE_ROWS_STEP);
-    await page.getByRole('button', { name: /^Show \d+ more$/ }).click();
+    await (await untilHydrated(page.getByRole('button', { name: /^Show \d+ more$/ }))).click();
     await expect(rows.filter({ visible: true })).toHaveCount(Math.min(total, 2 * ARTICLE_ROWS_STEP));
   });
 
@@ -188,4 +189,22 @@ test('clicking through to the home page logs no console error', async ({ page })
   await expect(page.locator('h1').first()).toBeVisible();
   await page.waitForTimeout(1500);
   expect(errors.filter((e) => /script tag/i.test(e))).toEqual([]);
+});
+
+// A short page opened from the bottom of another starts at its top (owner, 13 Dec):
+// Next keeps the scroll position when the new page is "in view", which left Pricing
+// and Contact part way down. Back still returns to where the reader was.
+test('a page opened from the footer starts at its top', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/pricing');
+  await expect(page.locator('h1').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  for (const path of ['/contact', '/pricing']) {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(20);
+    await page.locator(`footer a[href="${path}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.locator('h1').first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  }
 });

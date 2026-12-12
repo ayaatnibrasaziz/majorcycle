@@ -2111,23 +2111,42 @@ td.num             { font-weight: 600; }
 @media (min-width: 768px) {
   .stock-tab-panel [data-fold='list'] > .fold-more { display: none; }
 }
-/* Room under a phone sheet's last line (owner, 12 Dec). Apple and Material both keep
+/* Room under every pop-up's last line (owner, 12-13 Dec). Apple and Material both keep
    about 16px between a sheet's last control and the screen edge, ON TOP of the
-   home-indicator inset — which is 0 on Android and in a desktop browser, so the
-   inset alone left buttons and fine print touching the edge. A spacer rather than
-   padding, so a sheet that ends in the grey fine-print strip stays grey to the edge. */
-@media (max-width: 767.98px) {
-  [data-dialog-sheet]::after {
-    content: ''; flex: none;
-    height: calc(16px + env(safe-area-inset-bottom));
-    background: var(--bg-surface);
-  }
-  [data-dialog-sheet]:has(> [data-sheet-fine])::after { background: var(--bg-stripe); }
+   home-indicator inset — which is 0 on Android and in a desktop browser, so the inset
+   alone left buttons and fine print touching the edge. The centred pop-up from 768px
+   gets the same room (it had 12px), so the two shapes of one pop-up end alike. A
+   spacer rather than padding, so one that ends in the grey fine-print strip stays grey
+   to its edge. */
+[data-dialog-sheet]::after {
+  content: ''; flex: none;
+  height: calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg-surface);
 }
+[data-dialog-sheet]:has(> [data-sheet-fine])::after { background: var(--bg-stripe); }
 
 /* Technical Levels as the Price Chart's figure row (simplify plan, Stage 5), ABOVE
    the chart since 12 Dec, so the price chart sits straight on the drawdown chart. */
 .tech-embedded { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+/* The chart figures as a strip, not tiles (owner, 13 Dec): Technical Levels above the
+   price chart and the four Drawdown/Profit figures under theirs read exactly like
+   Relative Performance's Stock Return / Index Return / Alpha (`.summary-strip`) — a
+   small grey label over a bold number, no box. Same sizes, same 24px gap. */
+.tech-pill-grid.stat-strip,
+.stats-row.stat-strip { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.stats-row.stats-row--below.stat-strip { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
+.stat-strip .stat-pill { background: none; border: 0; border-radius: 0; padding: 0; text-align: center; }
+.stat-strip .stat-pill-label { margin-bottom: 3px; }
+.stat-strip .stat-pill-val { font-size: 14px; font-weight: 700; }
+/* A phone: an even grid, so six figures do not wrap into a ragged second row. */
+@media (max-width: 640px) {
+  .tech-pill-grid.stat-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+  .stats-row.stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+}
+@media (max-width: 359.98px) {
+  .stats-row.stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .tech-embedded-title {
   display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
   font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text-muted);
@@ -2263,7 +2282,7 @@ td.num             { font-weight: 600; }
 .run-select {
   width: 100%; min-width: 0; max-width: 100%;
   border-radius: var(--radius-sm); border: 1px solid var(--border);
-  background: var(--bg-surface); padding: 9px 10px; font-size: 12px;
+  background: var(--bg-surface); height: 38px; padding: 0 10px; font-size: 12px;
   color: var(--text-secondary); outline: none; transition: border-color .15s;
 }
 .run-select:focus { border-color: var(--brand-bright); }
@@ -2774,9 +2793,12 @@ td.num             { font-weight: 600; }
   color: var(--text-secondary);
 }
 .rf-sort-row { display: flex; gap: 8px; }
-.rf-select { flex: 1 1 auto; min-width: 0; height: 44px; font-size: 13px; color: var(--text-primary); }
+/* ONE dropdown size (owner, 13 Dec: some were big). Every filter <select> is 38px tall
+   with 12px text — the Customise number boxes and the form fields beside them are
+   38–39px — where they had been 28, 37 and 44px with 11, 12 and 13px text. */
+.filter-select.rf-select { flex: 1 1 auto; min-width: 0; height: 38px; font-size: 12px; color: var(--text-primary); }
 .rf-dir {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 44px;
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 38px;
   font-size: 12px; font-weight: 600; color: var(--text-primary); white-space: nowrap;
 }
 .rf-seg { display: grid; gap: 6px; }
@@ -2944,6 +2966,14 @@ td.num             { font-weight: 600; }
 }
 .browse-select:hover { border-color: var(--brand-mid); }
 .browse-select:focus { border-color: var(--brand-bright); }
+/* Every filter dropdown wears the same blue arrow as Browse's (owner, 13 Dec): the
+   Results sort, an added filter rule and its value picker, and Customise's sector and
+   industry boxes had the browser's own arrow, or a text triangle. */
+.filter-select.rf-select, .adv-rule select, .run-select, .adv-cbd-btn {
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231E5CB3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; padding-right: 30px;
+}
 /* Browse "Show more" / "Show all" — the list's page size is 120 (beta review E-2). */
 .browse-more {
   background-color: var(--bg-surface);
@@ -3094,23 +3124,24 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
 .adv-clear:hover { text-decoration: underline; }
 .adv-rule { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .adv-rule select, .adv-rule input {
-  font-family: 'Sora', sans-serif; font-size: 11px; padding: 5px 8px; border: 1px solid var(--border);
-  border-radius: 6px; background: var(--bg-surface); color: var(--text-primary);
+  height: 38px; font-family: 'Sora', sans-serif; font-size: 12px; padding: 0 10px; border: 1px solid var(--border);
+  border-radius: 6px; background-color: var(--bg-surface); color: var(--text-primary);
 }
 .adv-rule input[type=number] { width: 84px; font-family: var(--font-mono); }
+/* Room for the arrow; the shared padding above comes later than the arrow rule. */
+.adv-rule select { padding-right: 30px; }
 .adv-rule .adv-field { min-width: 140px; }
 .adv-rule .adv-op { min-width: 96px; }
 .adv-rule .adv-and { font-size: 9px; font-weight: 700; letter-spacing: .5px; color: var(--text-muted); padding: 0 2px; }
 .adv-cbd { position: relative; min-width: 160px; }
 .adv-cbd-btn {
-  width: 100%; text-align: left; font-family: 'Sora', sans-serif; font-size: 11px; padding: 5px 8px;
-  border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface);
+  width: 100%; height: 38px; text-align: left; font-family: 'Sora', sans-serif; font-size: 12px; padding: 0 30px 0 10px;
+  border: 1px solid var(--border); border-radius: 6px; background-color: var(--bg-surface);
   color: var(--text-primary); cursor: pointer; display: flex; justify-content: space-between;
   gap: 6px; align-items: center;
 }
 .adv-cbd-btn:hover { border-color: var(--brand-mid); }
 .adv-cbd-btn .adv-cbd-cap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adv-cbd-btn .adv-cbd-arr { color: var(--text-muted); font-size: 9px; }
 .adv-cbd-menu {
   position: absolute; top: calc(100% + 3px); left: 0; z-index: 30; min-width: 100%; max-height: 190px;
   overflow-y: auto; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px;
