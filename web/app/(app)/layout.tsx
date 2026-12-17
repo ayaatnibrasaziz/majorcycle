@@ -4,6 +4,7 @@ import { freeScreenerState } from '@/lib/freeRuns.server';
 import { getViewerEntitlement } from '@/lib/entitlement.server';
 import { AppShell } from '@/components/AppShell';
 import { OnboardingModal } from '@/components/OnboardingModal';
+import { tourGroup } from '@/lib/tour/progress';
 
 export default async function AppLayout({
   children,
@@ -86,6 +87,10 @@ export default async function AppLayout({
       billingBlocked={viewer.billingBlocked}
       cancelAtPeriodEnd={viewer.cancelAtPeriodEnd}
       payment={paymentBanner(viewer)}
+      tour={{
+        progress: viewer.tourProgress,
+        group: tourGroup({ entitled: viewer.entitled, reason: viewer.reason, freeLeft: free ? free.left : null }),
+      }}
     >
       {children}
     </AppShell>

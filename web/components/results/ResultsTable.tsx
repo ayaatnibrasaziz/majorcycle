@@ -128,6 +128,7 @@ export function ResultsTable({
                   <th
                     key={col.key}
                     scope="col"
+                    data-col={col.key}
                     className={`${active ? 'sorted' : ''} ${col.align === 'right' ? 'text-right' : ''}`}
                     aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}
                     tabIndex={0}
@@ -159,6 +160,7 @@ export function ResultsTable({
             {rows.map((r, i) => (
               <tr
                 key={r.ticker}
+                data-row={r.ticker}
                 className={i % 2 === 1 ? 'stripe' : ''}
                 onClick={() => open(r.ticker)}
               >

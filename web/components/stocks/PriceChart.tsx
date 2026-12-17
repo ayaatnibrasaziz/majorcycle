@@ -342,9 +342,9 @@ export function PriceChart({ priceBars, ticker, figures }: Props) {
           </button>
           <span className="chart-divider" aria-hidden="true" />
           <span role="group" aria-label="Price chart date range" className="contents">
-            <button type="button" className={`range-btn${range === '1y' ? ' active' : ''}`} aria-pressed={range === '1y'} onClick={() => setRange('1y')}>1Y</button>
-            <button type="button" className={`range-btn${range === '3y' ? ' active' : ''}`} aria-pressed={range === '3y'} onClick={() => setRange('3y')}>3Y</button>
-            <button type="button" className={`range-btn${range === 'max' ? ' active' : ''}`} aria-pressed={range === 'max'} onClick={() => setRange('max')}>Max</button>
+            <button type="button" className={`range-btn${range === '1y' ? ' active' : ''}`} aria-pressed={range === '1y'} data-range="1y" onClick={() => setRange('1y')}>1Y</button>
+            <button type="button" className={`range-btn${range === '3y' ? ' active' : ''}`} aria-pressed={range === '3y'} data-range="3y" onClick={() => setRange('3y')}>3Y</button>
+            <button type="button" className={`range-btn${range === 'max' ? ' active' : ''}`} aria-pressed={range === 'max'} data-range="max" onClick={() => setRange('max')}>Max</button>
           </span>
         </div>
       </div>

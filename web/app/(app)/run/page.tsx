@@ -24,7 +24,11 @@ export const metadata: Metadata = {
 // on demand, never static-prerendered at build (where Supabase env vars absent).
 export const dynamic = 'force-dynamic';
 
-export default async function RunPage() {
+export default async function RunPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tour?: string | string[] }>;
+}) {
   // Premium, with THREE free screens for a free account (owner, 2026-12-04;
   // lib/freeRuns.ts). The database counts them and proxy.ts enforces them at
   // /api/analyze; this page only decides whether to show the screener or the lock.
@@ -40,7 +44,11 @@ export default async function RunPage() {
   // which says WHY they are locked and what to do about it; the screener's note cannot.
   const setupOnly =
     !viewer.entitled && free != null && free.left === 0 && !free.running && viewer.reason === 'no_subscription';
-  if (!viewer.entitled && !(free && (free.left > 0 || free.running)) && !setupOnly) {
+  // The onboarding tour (`?tour=1`) shows this same setup to a reader whose plan is on hold
+  // or has ended, with its Run button opening the stored example. The setup holds lists of
+  // tickers and nothing premium, and running stays refused at the proxy for them.
+  const touring = (await searchParams).tour === '1';
+  if (!viewer.entitled && !(free && (free.left > 0 || free.running)) && !setupOnly && !touring) {
     // Returned before the universe is fetched: nothing premium is loaded, and the
     // reader keeps the menu, the header and this route.
     return (

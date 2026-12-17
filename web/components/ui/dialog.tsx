@@ -235,6 +235,13 @@ export const DialogSheetContent = React.forwardRef<
 });
 DialogSheetContent.displayName = 'DialogSheetContent';
 
+/** The two bands every explaining pop-up shares — also the tour's own windows, which are
+ *  not Radix dialogs (components/tour/Panels.tsx). */
+export const SHEET_HEADER_CLASS =
+  'flex flex-shrink-0 flex-col gap-1 rounded-t-[var(--radius)] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB] py-4 pl-[18px] pr-14';
+export const SHEET_FINE_CLASS =
+  'flex-shrink-0 border-t border-[var(--border)] bg-[var(--bg-stripe)] px-[18px] py-2.5 text-center text-[11px] leading-relaxed text-[var(--text-muted)]';
+
 /**
  * The head of a pop-up that explains or sells (simplify plan, Stage 4): the tinted
  * band, an icon beside a 16px title, one sentence under it, and room on the right for
@@ -256,7 +263,7 @@ export function DialogSheetHeader({
     <div
       data-sheet-header
       className={cn(
-        'flex flex-shrink-0 flex-col gap-1 rounded-t-[var(--radius)] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB] py-4 pl-[18px] pr-14',
+        SHEET_HEADER_CLASS,
         className
       )}
     >
@@ -279,7 +286,7 @@ export function DialogSheetFine({ className, ...props }: React.HTMLAttributes<HT
     <div
       data-sheet-fine
       className={cn(
-        'flex-shrink-0 border-t border-[var(--border)] bg-[var(--bg-stripe)] px-[18px] py-2.5 text-center text-[11px] leading-relaxed text-[var(--text-muted)]',
+        SHEET_FINE_CLASS,
         className
       )}
       {...props}

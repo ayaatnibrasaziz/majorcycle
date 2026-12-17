@@ -37,7 +37,9 @@ export async function GET() {
 
   const { data: profile, error: readError } = await supabase
     .from('profiles')
-    .select('country, subscription_status, grace_until, billing_blocked, display_name')
+    .select(
+      'country, subscription_status, grace_until, billing_blocked, display_name, trial_ends_at, current_period_end, cancel_at_period_end',
+    )
     .eq('id', user.id)
     .single();
   // ⚠️ An unreadable profile is not a profile with no plan (CLAUDE.md 11e). Treated as
@@ -91,6 +93,14 @@ export async function GET() {
       disputeEnded: disputeEnded(billingBlocked, profile?.subscription_status ?? null),
       reason,
       freeRunsLeft,
+      // For the last page of the tour ("Your trial is on and ends on …").
+      status: profile?.subscription_status ?? null,
+      endsAt:
+        profile?.subscription_status === 'trialing'
+          ? (profile?.trial_ends_at ?? null)
+          : profile?.cancel_at_period_end
+            ? (profile?.current_period_end ?? null)
+            : null,
       // Prefill the in-place support dialog, so the lock path matches the account
       // page rather than asking a signed-in reader who they are.
       email: user.email ?? null,

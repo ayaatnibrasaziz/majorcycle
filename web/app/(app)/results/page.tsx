@@ -18,7 +18,11 @@ export const metadata: Metadata = {
 // derived in the browser from the in-memory run, CLAUDE.md #15).
 export const dynamic = 'force-dynamic';
 
-export default async function ResultsPage() {
+export default async function ResultsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tour?: string | string[] }>;
+}) {
   // Premium: results are the output of the screener, and the ranked table exposes
   // every rating and score. Gated with /run so the pair can't be reached separately.
   //
@@ -33,7 +37,13 @@ export default async function ResultsPage() {
   // of its own: Results lives inside the Screener tab, and /run already shows a reader
   // without access exactly the right thing (the lock, or the setup with a subscribe
   // button). `check:entitlement-gates` asserts this exact line.
-  if (!viewer.entitled && !(free && free.used > 0)) redirect('/run');
+  //
+  // The one way past it is the onboarding tour (`?tour=1`), and it opens no door: the page
+  // then draws ONLY the tour's stored example (`exampleOnly`), never a stored screen of
+  // the reader's own. Nothing on this page is a rating either way.
+  const touring = (await searchParams).tour === '1';
+  const exampleOnly = !viewer.entitled && !(free && free.used > 0);
+  if (exampleOnly && !touring) redirect('/run');
 
   const universe = await fetchUniverseIndex();
   const lookup: ResultsLookup = {};
@@ -41,5 +51,5 @@ export default async function ResultsPage() {
     lookup[s.ticker] = { name: s.name, sector: s.sector, market: s.market };
   }
 
-  return <Results lookup={lookup} />;
+  return <Results lookup={lookup} exampleOnly={exampleOnly} />;
 }

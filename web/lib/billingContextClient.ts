@@ -14,6 +14,9 @@ export interface BillingContext {
   reason: AccessDenialReason | null;
   /** Free screens left (0 when none, unknown, or not applicable) — lib/freeScreenOffer.ts. */
   freeRunsLeft?: number;
+  /** The plan's own status, and the date it stops on its own (a trial, or a cancelled plan). */
+  status?: string | null;
+  endsAt?: string | null;
   /** Prefill the support dialog so a locked reader doesn't retype what we hold. */
   email: string | null;
   displayName: string | null;

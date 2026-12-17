@@ -215,7 +215,7 @@ test.describe('a signed-in customer can still edit their own profile', () => {
    * meant to hold are still writable by their owner, and that one it is not meant
    * to hold is still refused.
    */
-  test('the three allowed columns still save, and subscription_status still does not', async () => {
+  test('the allowed columns still save, and subscription_status still does not', async () => {
     // ⚠️ Minted through the admin path rather than `signInWithPassword`: Supabase's
     // captcha check went live on 2026-09-23 and this call is made from NODE, where
     // the browser-level rewrite cannot reach it. The client still carries the
@@ -239,6 +239,11 @@ test.describe('a signed-in customer can still edit their own profile', () => {
       .eq('id', userId)
       .single();
     expect(saved?.display_name).toBe('Grants Control');
+
+    // The tour's bookmark (2026-12-18) is theirs to write too, and only as a bookmark.
+    const tour = (tour_progress: unknown) => user.from('profiles').update({ tour_progress }).eq('id', userId);
+    expect((await tour({ status: 'later', step: 4 })).error, 'the tour must be able to save').toBeNull();
+    expect((await tour({ status: 'anything' })).error?.code, 'the shape is checked in the database').toBe('23514');
 
     // And July's narrowing still holds: their own row, a column they may not have.
     const { error: refused } = await user

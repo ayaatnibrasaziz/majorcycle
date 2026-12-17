@@ -142,7 +142,9 @@ const KEPT_PARAMS: readonly string[] = [
 // matters most would be the one never counted. It is an ad-click id, not a person; the
 // Meta pixel needs it in the raw address to credit the click (lib/metaPixel.ts), and
 // `cleanLocation` still never forwards it to Google.
-const GATE_ALSO_ALLOWS = ['next', 'error', 'fbclid'];
+// `tour`: `?tour=1`, our own flag on the Screener and Results while the onboarding tour
+// shows a reader its example (lib/tour/store.ts). It names no one.
+const GATE_ALSO_ALLOWS = ['next', 'error', 'fbclid', 'tour'];
 
 /**
  * The address Google is allowed to see: origin + path + utm tags. Never the rest of
@@ -291,7 +293,19 @@ export type AnalyticsEvent =
   //   view_paywall     on /run now also carries `free_used` (how many free screens)
   | 'select_basket'
   | 'screen_finished'
-  | 'free_screen';
+  | 'free_screen'
+  // Added 2026-12-18 with the onboarding tour (docs/onboarding-plan.md). Google's own
+  // names for a walkthrough, so its standard reports pick them up:
+  //   tutorial_begin / tutorial_complete  the first page shown / the last page finished
+  //   tour_step    each step the first time it is reached (`step` = 1…17, `source` =
+  //                first | replay | resume), so the step people leave at can be read
+  //   tour_later   'Finish later' pressed (`step` = where)
+  //   tour_choice  the last page's answer (`step` = trial | subscribe | free | fix)
+  | 'tutorial_begin'
+  | 'tutorial_complete'
+  | 'tour_step'
+  | 'tour_later'
+  | 'tour_choice';
 
 /**
  * Who the reader is, in the only two terms analytics may know: their PLAN STATE (the

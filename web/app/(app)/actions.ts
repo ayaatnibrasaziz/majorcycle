@@ -10,6 +10,7 @@ import { SIGNED_IN_LAYOUT, SITE_ORIGIN } from '@/lib/url';
 import { acknowledgeWriteDecision } from '@/lib/entitlement';
 import { reportIssue } from '@/lib/observability';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import type { TourProgress } from '@/lib/tour/progress';
 
 /**
  * Record that the signed-in user has read and acknowledged the first-login
@@ -72,7 +73,13 @@ export async function acknowledgeDisclaimer(): Promise<{ ok: boolean }> {
     .from('profiles')
     // `.is(...)` repeats the check as a WHERE clause so two tabs racing cannot both
     // write. Postgres decides it, not the gap between our read and our write.
-    .update({ acknowledged_disclaimer_at: new Date().toISOString() })
+    // `tour_progress: due` in the SAME write: a new account, and only a new account, is
+    // offered the onboarding tour (docs/onboarding-plan.md). Everyone who acknowledged
+    // before the tour existed keeps null and is never prompted.
+    .update({
+      acknowledged_disclaimer_at: new Date().toISOString(),
+      tour_progress: { status: 'due', step: 1 } satisfies TourProgress,
+    })
     .eq('id', user.id)
     .is('acknowledged_disclaimer_at', null);
   if (error) {

@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { FolderSearch, Loader2, SearchX } from 'lucide-react';
+import { FolderSearch, Loader2, SearchX, Sparkles } from 'lucide-react';
 
 import { useAnalysis } from '@/lib/analysis';
 import { track } from '@/lib/analytics';
 import { horizonQueryFromRequest } from '@/lib/horizon';
 import { downloadCsv, toCsv } from '@/lib/ratings';
 import { downloadXlsx } from '@/lib/xlsx';
-import type { Market, OverallLabel, SkippedStatus } from '@/lib/types';
+import type { Market, OverallLabel, RunResult, SkippedStatus } from '@/lib/types';
+import { exampleDate } from '@/lib/tour/client';
+import { useTourView } from '@/lib/tour/store';
 
 import { InterruptedRunNotice } from '@/components/run/InterruptedRunNotice';
 import { Dialog, DialogSheetContent, DialogTitle } from '@/components/ui/dialog';
@@ -36,6 +38,15 @@ import {
   type FilterState,
 } from './filters';
 
+/** What an example-only reader has before the example arrives. */
+const NOTHING_YET = {
+  results: [] as RunResult[],
+  unavailable: [] as string[],
+  params: null,
+  runMeta: null,
+  progress: { running: false } as const,
+};
+
 export type ResultsLookup = Record<string, { name: string | null; sector: string | null; market: Market }>;
 
 // Results orchestrator. Reads the SAME in-memory results as the Run tab via
@@ -45,8 +56,21 @@ export type ResultsLookup = Record<string, { name: string | null; sector: string
 // written to the DB (CLAUDE.md #15). `lookup` (company name / sector / market)
 // comes from the cached light universe index, passed by the server page.
 
-export function Results({ lookup }: { lookup: ResultsLookup }) {
-  const { results, unavailable, params, runMeta, progress } = useAnalysis();
+export function Results({
+  lookup,
+  exampleOnly = false,
+}: {
+  lookup: ResultsLookup;
+  /**
+   * A reader without access, here only because the onboarding tour is showing its example
+   * (`?tour=1`). Their own stored results are NEVER drawn: the server refused those.
+   */
+  exampleOnly?: boolean;
+}) {
+  const analysis = useAnalysis();
+  const { example } = analysis;
+  const { results, unavailable, params, runMeta, progress } =
+    exampleOnly && !example ? NOTHING_YET : analysis;
 
   const rows = useMemo(() => buildRows(results, lookup), [results, lookup]);
 
@@ -93,6 +117,22 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
   const [sortKey, setSortKey] = useState('overall');
   const [sortAsc, setSortAsc] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+
+  // The onboarding tour's two tips (steps 7 and 8), as a state rather than a click: once
+  // the reader has pressed a tip it stays applied through Back, a reload and the way back
+  // from a stock, and going back before it undoes it.
+  const tourStep = useTourView()?.step ?? null;
+  const tipsOn = tourStep === null || tourStep < 6 ? null : tourStep >= 9 ? 2 : tourStep >= 8 ? 1 : 0;
+  // Tip 1 is never applied to a list with nobody on it: an empty table teaches nothing.
+  const anyGood = rows.some((r) => POSITIVE_LABELS.includes(r.overallLabel));
+  const tips = tipsOn === null || rows.length === 0 ? null : `${tipsOn}|${anyGood}`;
+  const [tipsShown, setTipsShown] = useState<string | null>(null);
+  if (tips !== null && tips !== tipsShown) {
+    setTipsShown(tips);
+    setFilterState(tipsOn! >= 1 && anyGood ? showOnlyTiers(INITIAL_FILTER, POSITIVE_LABELS) : INITIAL_FILTER);
+    setSortKey(tipsOn! >= 2 ? 'cyclePos' : 'overall');
+    setSortAsc(false);
+  }
   const pickerOpen = useRef(false);
   const onPickerChange = useCallback((open: boolean) => {
     pickerOpen.current = open;
@@ -169,6 +209,21 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
   };
 
   // ── Empty: no usable results ───────────────────────────────────────────────
+  if (exampleOnly && !example) {
+    return (
+      <div className="results-empty" role="status">
+        <FolderSearch className="results-empty-icon" aria-hidden="true" />
+        <div className="results-empty-title">Opening the example screen</div>
+        <div className="results-empty-text">
+          This opens inside the tour. To start it, go to{' '}
+          <Link href="/account" className="results-empty-link">
+            Account
+          </Link>{' '}
+          and choose Take the tour.
+        </div>
+      </div>
+    );
+  }
   if (rows.length === 0) {
     const ran = runMeta != null || results.length > 0;
     return (
@@ -230,7 +285,17 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
   const filteredView = isFilterActive(filter);
   return (
     <div className="results-layout">
-      <InterruptedRunNotice showRunLink olderResultsBelow />
+      {example ? (
+        <div className="tour-example-note" data-tour-example-note>
+          <Sparkles className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+          <p>
+            <strong>Example screen</strong>
+            {` · a real ${example.label} Long-Term screen from ${exampleDate(example.asOf)}. It used none of your screens.`}
+          </p>
+        </div>
+      ) : (
+        <InterruptedRunNotice showRunLink olderResultsBelow />
+      )}
       {progress.running && (
         <div className="results-running" role="status">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />

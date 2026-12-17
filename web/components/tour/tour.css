@@ -1,0 +1,185 @@
+/*
+ * The onboarding tour (docs/onboarding-plan.md). Loaded only with the tour itself.
+ * The dim and the bright ring are ONE element: a ring whose shadow covers the screen, so
+ * the light moves from control to control without the screen ever flashing.
+ */
+.tour-root { position: fixed; inset: 0; z-index: 300; pointer-events: none; font-family: var(--font-sans); }
+/* Contact support opens from the last page: it goes on top. */
+html:has([data-support-dialog]) .tour-root { z-index: 150; }
+/* Room to scroll the last card on a page up beside the tour's own. */
+html[data-tour='coach'] main { padding-bottom: 75vh; }
+
+.tour-veil {
+  position: absolute; inset: 0; background: rgba(15, 25, 35, .46); opacity: 0;
+  transition: opacity .4s ease;
+}
+.tour-root[data-kind='panel'] .tour-veil,
+.tour-root[data-kind='coach'][data-lit='off'] .tour-veil { opacity: 1; }
+.tour-root[data-kind='panel'] { pointer-events: auto; }
+
+.tour-ring {
+  position: fixed; left: 50%; top: 50%; width: 0; height: 0; border-radius: 12px; opacity: 0;
+  box-shadow: 0 0 0 3px var(--brand-bright), 0 0 0 7px rgba(46, 125, 232, .25), 0 0 0 200vmax rgba(15, 25, 35, .46);
+  transition: opacity .4s ease;
+}
+.tour-root[data-kind='coach'][data-lit='on'] .tour-ring { opacity: 1; }
+.tour-press {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; border-radius: 8px; opacity: 0;
+  box-shadow: 0 0 0 2px var(--brand-bright), 0 0 0 6px rgba(46, 125, 232, .25);
+  transition: opacity .3s ease; animation: tour-breathe 1.8s ease-in-out infinite;
+}
+.tour-root:not([data-kind='coach']) .tour-press { opacity: 0 !important; }
+@keyframes tour-breathe { 50% { box-shadow: 0 0 0 2px var(--brand-bright), 0 0 0 10px rgba(46, 125, 232, .12); } }
+
+/* ── The card ── */
+.tour-card {
+  position: fixed; left: 0; top: 0; padding: 12px 16px; pointer-events: none; opacity: 0;
+  max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .20), 0 4px 10px rgba(0, 0, 0, .06);
+  transform: translateY(8px) scale(.985); transition: opacity .16s ease;
+}
+.tour-card.is-in {
+  opacity: 1; transform: none; pointer-events: auto;
+  transition: opacity .42s ease .12s, transform .5s cubic-bezier(.2, .8, .2, 1) .12s;
+}
+.tour-title { margin: 10px 0 5px; font-size: 16px; line-height: 1.3; font-weight: 700; letter-spacing: -.2px; color: var(--text-primary); }
+.tour-title:first-child { margin-top: 0; }
+.tour-progress + .tour-swap .tour-title { margin-top: 10px; }
+.tour-text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.tour-text strong { color: var(--text-primary); }
+.tour-figs + .tour-text { margin-top: 10px; }
+.tour-note {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--brand-light);
+  font-size: 12px; line-height: 1.5; color: var(--brand-deep);
+}
+.tour-small { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin-top: 8px; }
+.tour-fade { animation: tour-fade .4s ease both; }
+@keyframes tour-fade { from { opacity: 0; } }
+
+.tour-figs { display: grid; gap: 6px; margin-top: 10px; }
+.tour-fig { min-width: 0; padding: 7px 9px; background: var(--bg-stripe); border: 1px solid var(--border); border-radius: 8px; }
+.tour-fig-label { font-size: 9px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--text-secondary); }
+.tour-fig-value { margin-top: 3px; font: 700 15px var(--font-mono); white-space: nowrap; color: var(--text-primary); }
+.tour-fig-value--down { color: #B22222; }
+.tour-fig-value--up { color: #1B741B; }
+
+.tour-turn { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--brand-mid); }
+.tour-beat { width: 8px; height: 8px; border-radius: 50%; background: var(--brand-bright); animation: tour-beat 1.2s ease-in-out infinite; }
+@keyframes tour-beat { 50% { transform: scale(1.7); opacity: .45; } }
+
+.tour-back, .tour-later, .tour-link {
+  border: 0; background: none; padding: 0; cursor: pointer; font: 600 12px var(--font-sans); white-space: nowrap;
+}
+.tour-back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding-right: 8px; color: var(--text-muted); }
+.tour-back:hover { color: var(--brand-mid); }
+.tour-later { min-height: 32px; color: var(--brand-mid); }
+.tour-later:hover { color: var(--brand-deep); }
+.tour-link { min-height: 28px; font-size: inherit; color: var(--brand-mid); text-decoration: underline; text-underline-offset: 2px; white-space: normal; }
+.tour-link:hover { color: var(--brand-deep); }
+.tour-root :is(.tour-back, .tour-later, .tour-link):focus-visible { outline: 2px solid var(--brand-bright); outline-offset: 2px; border-radius: 4px; }
+
+.tour-progress { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
+.tour-progress-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.tour-progress-fill { height: 100%; border-radius: 2px; background: var(--brand-bright); transform-origin: left; animation: tour-grow .7s cubic-bezier(.4, 0, .2, 1) .15s both; }
+@keyframes tour-grow { from { transform: scaleX(var(--from)); } }
+.tour-progress-n { font: 600 11px var(--font-mono); color: var(--text-muted); white-space: nowrap; }
+
+/* ── The four full windows ── */
+.tour-panel {
+  position: fixed; display: flex; flex-direction: column; overflow: hidden; pointer-events: auto; outline: none;
+  left: 0; right: 0; bottom: 0; max-height: 92dvh; background: var(--bg-surface);
+  border-top: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; box-shadow: var(--shadow-lg);
+  animation: tour-rise .45s cubic-bezier(.2, .8, .2, 1) both;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@keyframes tour-rise { from { opacity: 0; transform: translateY(14px); } }
+.tour-panel-body { flex: 1; min-height: 0; padding: 14px 18px; overflow-y: auto; overscroll-behavior: contain; }
+.tour-panel-foot { flex-shrink: 0; padding: 12px 18px 14px; border-top: 1px solid var(--border); background: var(--bg-stripe); }
+@media (min-width: 768px) {
+  .tour-panel {
+    inset: 0; margin: auto; width: min(500px, calc(100vw - 2rem)); height: fit-content; max-height: 92vh;
+    border: 1px solid var(--border); border-radius: var(--radius); padding-bottom: 0;
+  }
+}
+
+.tour-hook { padding: 46px 34px 44px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.tour-hook-plot { position: relative; height: 140px; }
+.tour-hook-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: tour-draw 2.2s cubic-bezier(.45, .05, .2, 1) .3s both; }
+@keyframes tour-draw { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+.tour-hook-line { fill: none; stroke: var(--brand-mid); stroke-width: 2.2; stroke-linejoin: round; }
+.tour-hook-fill { fill: rgba(30, 92, 179, .07); }
+.tour-hook-mark { position: absolute; width: 0; height: 0; animation: tour-pop .5s cubic-bezier(.2, .9, .3, 1.3) both; }
+@keyframes tour-pop { from { opacity: 0; transform: scale(.85); } }
+.tour-hook-mark i { position: absolute; left: -5.5px; top: -5.5px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg-surface); border: 2.5px solid currentColor; }
+.tour-hook-mark > span { position: absolute; left: 0; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); white-space: nowrap; }
+.tour-hook-mark--up > span { bottom: 10px; flex-direction: column-reverse; }
+.tour-hook-mark--down > span { top: 10px; }
+/* The last label sits to the LEFT of its dot: the line goes on climbing to its right. */
+.tour-hook-mark--up:not(.tour-hook-mark--ink) > span { transform: translateX(-100%); align-items: flex-end; }
+.tour-hook-mark b { font-size: 12px; line-height: 1.3; }
+.tour-hook-mark small { font: 500 10px/1.4 var(--font-mono); color: var(--text-muted); }
+.tour-hook-mark--ink { color: var(--text-primary); }
+.tour-hook-mark--down { color: #B22222; }
+.tour-hook-mark--up:not(.tour-hook-mark--ink) { color: #1B741B; }
+
+.tour-plan-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.tour-plan-row + .tour-plan-row { border-top: 1px solid var(--border); }
+.tour-plan-n {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px;
+  border-radius: 50%; background: var(--brand-light); color: var(--brand-mid); font: 700 12px var(--font-mono);
+}
+.tour-stats { display: flex; gap: 8px; }
+.tour-stat { flex: 1; min-width: 0; padding: 8px 10px; background: var(--bg-stripe); border: 1px solid var(--border); border-radius: 8px; }
+.tour-stat-n { font: 700 17px var(--font-mono); color: var(--text-primary); }
+.tour-stat-n--good { color: var(--c-tier-2-ink, var(--text-primary)); }
+.tour-stat-n--down { color: #B22222; }
+.tour-stat-l { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--text-muted); overflow-wrap: anywhere; }
+
+.tour-peek { margin: 12px 0 8px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-sm); }
+.tour-bar { display: grid; grid-template-columns: 96px 1fr 38px; align-items: center; gap: 10px; margin-top: 7px; font-size: 12px; }
+.tour-bar-l { color: var(--text-secondary); }
+.tour-bar-track { height: 7px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.tour-bar-fill { display: block; height: 100%; border-radius: 4px; transform-origin: left; animation: tour-bar .9s cubic-bezier(.2, .8, .2, 1) .35s both; }
+@keyframes tour-bar { from { transform: scaleX(0); } }
+.tour-bar-n { font: 700 12px var(--font-mono); text-align: right; color: var(--text-primary); }
+.tour-perk { display: flex; align-items: flex-start; gap: 11px; padding: 8px 0; }
+.tour-perk + .tour-perk { border-top: 1px solid var(--border); }
+.tour-perk-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--brand-light); color: var(--brand-mid); }
+
+.tour-price {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; cursor: pointer; text-align: left;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; font-family: var(--font-sans);
+  box-shadow: 0 0 0 0 transparent; transition: border-color .18s, box-shadow .18s, background-color .18s;
+}
+.tour-price:hover { border-color: var(--brand-bright); }
+.tour-price[aria-pressed='true'] { border-color: var(--brand-mid); box-shadow: 0 0 0 1px var(--brand-mid); background: #F5F9FF; }
+.tour-price:focus-visible { outline: 2px solid var(--brand-bright); outline-offset: 3px; }
+.tour-price-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+/* Sora, as on the live trial window: the figure face has no peso sign. */
+.tour-price-n { font: 700 20px var(--font-sans); color: var(--text-primary); white-space: nowrap; }
+.tour-price-n small { margin-left: 2px; font: 500 11px var(--font-sans); color: var(--text-muted); }
+.tour-price-note { font-size: 11px; color: var(--text-muted); }
+.tour-price-save { padding: 2px 5px; border-radius: 4px; background: var(--brand-light); color: var(--brand-mid); font: 700 9px var(--font-mono); text-transform: uppercase; }
+@media (max-width: 359.98px) {
+  .tour-price { padding: 9px 9px; }
+  .tour-price-n { font-size: 17px; }
+}
+
+/* A phone held sideways: the whole drawing still fits beside its button. */
+@media (max-height: 480px) {
+  .tour-hook { padding: 40px 34px 36px; }
+  .tour-hook-plot { height: 72px; }
+}
+
+/* The smallest phones: a little less air, so more of the chart shows above the card. */
+@media (max-height: 600px) {
+  .tour-card { padding: 9px 14px 8px; }
+  .tour-progress + .tour-swap .tour-title { margin-top: 6px; }
+  .tour-foot { margin-top: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-root *, .tour-card, .tour-panel { animation: none !important; transition: none !important; }
+}

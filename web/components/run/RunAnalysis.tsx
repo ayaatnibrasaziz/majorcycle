@@ -28,8 +28,14 @@ import { RunComplete } from './RunComplete';
 import { RunProgress } from './RunProgress';
 import { invalidateBillingContext } from '@/lib/billingContextClient';
 import { takeOfferChoice } from '@/lib/freeScreenOffer';
+import { DENIAL_COPY } from '@/lib/denialCopy';
+import type { AccessDenialReason } from '@/lib/entitlement';
+import { useTourView } from '@/lib/tour/store';
 
 const LARGE_RUN_THRESHOLD = 100;
+
+/** What the onboarding tour screens on: Long-Term, the method's most conservative setting. */
+const LONG_HORIZON: HorizonValue = { preset: 'long', ...PRESETS.long };
 
 const DEFAULT_HORIZON: HorizonValue = {
   preset: 'medium',
@@ -91,7 +97,7 @@ export function RunAnalysis({
    *  whether this reader has had a trial or a plan before. */
   upgradeLabel?: string;
   /** Why a free reader has no access (lib/entitlement.ts) — for the paywall event only. */
-  denialReason?: string | null;
+  denialReason?: AccessDenialReason | null;
 }) {
   const router = useRouter();
   const analysis = useAnalysis();
@@ -107,11 +113,26 @@ export function RunAnalysis({
   }, [refreshLastRun]);
 
   const lists = useMemo(() => buildListCards(membership), [membership]);
-  const [activeList, setActiveList] = useState<string | null>(defaultList);
-  const [selected, setSelected] = useState<string[]>(
+  const [ownList, setActiveList] = useState<string | null>(defaultList);
+  const [ownSelected, setSelected] = useState<string[]>(
     () => lists.find((b) => b.id === defaultList)?.resolve(universe) ?? [],
   );
-  const [horizon, setHorizonState] = useState<HorizonValue>(DEFAULT_HORIZON);
+  const [ownHorizon, setHorizonState] = useState<HorizonValue>(DEFAULT_HORIZON);
+
+  // While the onboarding tour stands on this page (steps 3–5, and until step 6 has left it) the choices shown are the
+  // TOUR's — nothing pressed until the reader presses it — and the page is only the
+  // setup: no last-analysis card, no summary of an earlier screen. The reader's own
+  // selection underneath is untouched.
+  const view = useTourView();
+  const tour = view && view.step <= 6 ? view : null;
+  const tourMarket = tour ? tour.market : null;
+  const activeList = tour ? tourMarket : ownList;
+  const tourSelected = useMemo(
+    () => lists.find((b) => b.id === tourMarket)?.resolve(universe) ?? [],
+    [tourMarket, lists, universe],
+  );
+  const selected = tour ? tourSelected : ownSelected;
+  const horizon = tour ? LONG_HORIZON : ownHorizon;
   const [customOpen, setCustomOpen] = useState(false);
   const wide = useMinWidth(CUSTOMISE_INLINE_MIN_PX);
   // On a desktop the toggle and the in-place card swap places, so the button that was
@@ -221,7 +242,7 @@ export function RunAnalysis({
 
   const startRun = async (req: AnalyzeRequest) => {
     setFreeError(null);
-    const source = [...sources.current].sort().join('+').slice(0, 100) || 'none';
+    const source = tour ? 'tour' : [...sources.current].sort().join('+').slice(0, 100) || 'none';
     if (!isFree) {
       track('run_screen', { tickers: req.tickers.length, preset: req.preset, built_from: source, free: false });
       setHasRun(true);
@@ -295,7 +316,7 @@ export function RunAnalysis({
 
   const finished = !progress.running && runMeta?.finishedAt != null;
   // The summary of a screen run in THIS visit, where the Run button was.
-  const justFinished = finished && hasRun && !changedSinceRun;
+  const justFinished = finished && hasRun && !changedSinceRun && !tour;
   const showDone = justFinished && results.length > 0;
   // A screen that scored nothing (cancelled at once, or every request failed) says so
   // ABOVE the Run button rather than in its place: there are no results to go to, and
@@ -305,7 +326,7 @@ export function RunAnalysis({
   // Not after a run this tab was cut off from (owner, 2026-10-03): `lastRun` is the last
   // run that FINISHED, so beside "your last run did not finish" it offered to re-run an
   // older, different screen as if it were the one just lost.
-  const quiet = !progress.running && !hasRun && analysis.interrupted == null;
+  const quiet = !progress.running && !hasRun && analysis.interrupted == null && !tour;
   // Results this browser kept from an earlier visit (lib/analysis.tsx) — "View" opens them.
   const stored = quiet && finished && runMeta != null && params != null ? { runMeta, params } : null;
   const runtimeMs =
@@ -351,7 +372,8 @@ export function RunAnalysis({
     // Re-measured when the summary takes the button's place: it is not pinned.
   }, [dockInFlow]);
 
-  const noFreeLeft = isFree && freeLeft <= 0 && !spare && !progress.running;
+  const exampleRun = tour?.example === true;
+  const noFreeLeft = isFree && freeLeft <= 0 && !spare && !progress.running && !exampleRun;
   // The same event the lock page sent when this state WAS the lock page, so the
   // funnel reads the same before and after the redesign.
   useEffect(() => {
@@ -386,7 +408,7 @@ export function RunAnalysis({
         cycle payoff.
       </p>
 
-      <InterruptedRunNotice />
+      {!tour && <InterruptedRunNotice />}
 
       {/* A subscription that lapsed PART WAY through a run (most plausibly a trial
           expiring mid-screen). Without this the aborted chunks would read as
@@ -447,11 +469,11 @@ export function RunAnalysis({
             </h2>
           </div>
           <div className="card-body">
-            <ListCards lists={lists} active={activeList} onPick={pickList} />
+            <ListCards lists={lists} active={activeList} allCount={universe.length} onPick={pickList} />
           </div>
         </section>
 
-        <HorizonCard value={horizon} onChange={setHorizon} />
+        <HorizonCard value={tour && tour.step < 5 ? null : horizon} onChange={setHorizon} />
 
         {wide && customOpen ? (
           <section className="card" aria-labelledby="run-customise-title" id="run-customise">
@@ -515,6 +537,17 @@ export function RunAnalysis({
               runtimeMs={runtimeMs}
               cancelled={runMeta?.cancelled ?? false}
             />
+          ) : exampleRun ? (
+            /* The tour's stored example screen: the tour answers this button, not a run. */
+            <div>
+              <button type="button" disabled={tour!.step < 5} className="btn-run" data-tour-example>
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Show the example screen
+              </button>
+              <p className="mt-2 text-center text-[12px] text-[var(--text-muted)]">
+                Example screen · uses none of your screens
+              </p>
+            </div>
           ) : noFreeLeft ? (
             <div className="flex flex-col gap-2.5">
               <p
@@ -522,7 +555,9 @@ export function RunAnalysis({
                 data-no-free-screens
               >
                 <strong className="text-[var(--text-primary)]">
-                  You have used your {FREE_SCREENER_RUNS} free screens.
+                  {DENIAL_COPY[denialReason ?? 'no_subscription'] && denialReason !== 'canceled'
+                    ? `${DENIAL_COPY[denialReason!]!.title}.`
+                    : `You have used your ${FREE_SCREENER_RUNS} free screens.`}
                 </strong>{' '}
                 Your results stay on the{' '}
                 <Link
@@ -570,7 +605,7 @@ export function RunAnalysis({
               )}
               <button
                 type="button"
-                disabled={!canRun}
+                disabled={!canRun || (tour != null && tour.step < 5)}
                 onClick={() => void startRun(buildRequest())}
                 className="btn-run"
               >

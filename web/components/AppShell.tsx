@@ -7,6 +7,7 @@ import { BottomTabBar } from '@/components/AppNav';
 import { Header } from '@/components/Header';
 import { PaymentBanner } from '@/components/PaymentBanner';
 import { Sidebar } from '@/components/Sidebar';
+import { TourHost, type TourSeed } from '@/components/tour/TourHost';
 import { AnalysisProvider } from '@/lib/analysis';
 import { planStateSlug, setAnalyticsUser } from '@/lib/analytics';
 import { planStatus } from '@/lib/planStatus';
@@ -39,8 +40,11 @@ export function AppShell({
   cancelAtPeriodEnd = false,
   freeLeft = null,
   payment = null,
+  tour = null,
   children,
 }: {
+  /** The onboarding tour: where this reader is in it and which version they get. */
+  tour?: TourSeed | null;
   /** Free screens left (lib/freeRuns.ts), or null with a plan: the count the rail and the
    *  phone header chip show, and an analytics dimension. */
   freeLeft?: number | null;
@@ -111,7 +115,10 @@ export function AppShell({
         <div data-app-disclaimer className="mb-4 px-3 py-2 bg-[var(--bg-stripe)] border border-[var(--border)] rounded-[var(--radius-sm)] text-[11px] text-[var(--text-muted)]">
           Information only — not financial advice.
         </div>
-        <AnalysisProvider ownerId={userId}>{children}</AnalysisProvider>
+        <AnalysisProvider ownerId={userId}>
+          {children}
+          {tour && userId && <TourHost seed={tour} freeLeft={freeLeft} />}
+        </AnalysisProvider>
       </main>
 
       <BottomTabBar />

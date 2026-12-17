@@ -15,6 +15,13 @@ import {
 } from '@/lib/baskets';
 import type { UniverseStock } from '@/lib/universe.server';
 
+/** What each index IS, for a reader who has never met its name (owner, 14 Dec 2026). */
+const LIST_SUB: Record<string, string> = {
+  asx200: '200 Australian companies',
+  sp500: '500 US companies',
+  tsx60: '60 Canadian companies',
+};
+
 /**
  * The four list cards on the Screener (simplify plan, Stage 2). One tap REPLACES the
  * selection with that list, so a card is a choice rather than an addition, and the one
@@ -23,9 +30,12 @@ import type { UniverseStock } from '@/lib/universe.server';
 export function ListCards({
   lists,
   active,
+  allCount,
   onPick,
 }: {
   lists: Basket[];
+  /** How many companies "All stocks" holds — counted, never typed. */
+  allCount: number;
   /** The list the selection currently IS, or null once anything has been added or removed. */
   active: string | null;
   onPick: (basket: Basket) => void;
@@ -42,9 +52,11 @@ export function ListCards({
             track('select_basket', { basket: b.id });
             onPick(b);
           }}
+          data-list={b.id}
           className="preset-btn run-list-card"
         >
-          <span className="preset-btn-name">{b.label}</span>
+          <span className="preset-btn-name block">{b.label}</span>
+          <span className="run-list-sub">{LIST_SUB[b.id] ?? `${allCount} in all`}</span>
         </button>
       ))}
     </div>

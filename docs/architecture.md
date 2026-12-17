@@ -2286,6 +2286,32 @@ whether it armed), and it read the environment at **import** time, which is eval
 importing script loads `.env.local`, so widening that loader alone changed nothing.
 
 
+### 7.3b The onboarding tour (2026-12-18, `docs/onboarding-plan.md`)
+
+Seventeen steps standing on the LIVE pages, not on copies of them.
+
+- **Who sees it by itself:** only an account whose FIRST acknowledgement wrote
+  `profiles.tour_progress = {"status":"due","step":1}` (`app/(app)/actions.ts`). NULL means an account
+  from before the tour: never prompted. Anyone can open it from Account → Take the tour.
+- **Where the reader is** is saved on their row at every step (`POST /api/tour`), so a reload, a turned
+  phone or another device carries on. It decides nothing about access.
+- **`TourHost`** (in the shell) decides whether it is open and loads the rest on demand; a page without a
+  tour pays nothing. **`Tour`** owns the step, the route and the words. **`useStage`** reads the page every
+  frame, keeps the ring on the lit control, scrolls and places the card (`lib/tour/place.ts`, pure).
+- **The pages know one thing:** the step (`lib/tour/store.ts`). The Screener starts with nothing chosen,
+  Results applies the two tips as a state, the Drawdown chart brings one line forward (`lib/chartSync.ts`).
+- **Plans:** five groups (`tourGroup`). No free screens left, or a plan on hold, gets the STORED example
+  (`lib/tour/example-screen.json`, one real Long-Term screen, rebuilt by `scripts/build-tour-example.py`),
+  served by `/api/tour-example` to signed-in readers only and never compiled into a page. `?tour=1` lets
+  those readers past the /run and /results refusals, and /results then draws ONLY the example
+  (`exampleOnly`); `check:entitlement-gates` holds both halves.
+- ⚠️ **The tour listens AFTER the page.** A press reaches the page's own handler first and the tour a tick
+  later: the other way round, tip 1 was already on when its own button toggled it, and went off again.
+- ⚠️ **Back from a stock lands on step 9 while still ON a stock page.** Step 9 only takes a stock as the
+  reader's pick once it has seen the list (`onList`), or Back jumps straight forward again.
+- ⚠️ `next start` serves no `/api/cycle`, so on :3200 the tour says "No chart to read here" at step 11.
+  That is the fallback working, not a fault.
+
 ### 7.6b Tor exits are refused site-wide (2026-09-25)
 
 Turnstile stopped the automated sign-ups but not all of them: three more arrived on 24–25 Sep,

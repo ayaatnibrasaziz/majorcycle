@@ -118,7 +118,7 @@ export function LiveDrawdownOverlay(props: Without<ComponentProps<typeof Drawdow
   const { bars, complete, failed } = useHistory();
   if (complete) return <DrawdownOverlay {...props} priceBars={bars} />;
   return (
-    <div className="card" role="status" aria-live="polite">
+    <div className="card" role="status" aria-live="polite" data-drawdown-wait={failed ? 'failed' : 'loading'}>
       <div className="h-[220px] flex items-center justify-center text-[12px] text-[var(--text-muted)]">
         {failed
           ? 'The full price history could not be loaded. Reload the page to try again.'

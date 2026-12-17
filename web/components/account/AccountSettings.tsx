@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Gift, KeyRound, LifeBuoy, LogOut, User } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Gift, KeyRound, LifeBuoy, LogOut, User } from 'lucide-react';
 
 import { SupportDialog } from '@/components/SupportDialog';
 import { clearStoredRuns } from '@/lib/analysis';
+import { requestTour } from '@/lib/tour/store';
 
 /** The rows that open (the other two act straight away). Their ids are the address-bar hash. */
 const OPENABLE = ['profile', 'password', 'refer'] as const;
@@ -149,6 +150,22 @@ export function AccountSettings({
         {row('profile', <User className={iconCls} strokeWidth={1.8} />, 'Profile', profileSummary || null, profile)}
         {row('password', <KeyRound className={iconCls} strokeWidth={1.8} />, 'Password', null, password)}
         {row('refer', <Gift className={iconCls} strokeWidth={1.8} />, 'Refer a friend', null, refer)}
+        <li>
+          <button type="button" className="acct-row" data-tour-row onClick={requestTour}>
+            <span className="acct-row-icon" aria-hidden="true">
+              <Compass className={iconCls} strokeWidth={1.8} />
+            </span>
+            <span className="acct-row-text">
+              <span className="acct-row-title">
+                Take the tour <span className="acct-row-new">New</span>
+              </span>
+              <span className="acct-row-sub">Three minutes, start to finish</span>
+            </span>
+            <span className="acct-row-chev" aria-hidden="true">
+              <ChevronRight className="h-4 w-4" strokeWidth={2} />
+            </span>
+          </button>
+        </li>
         <li>
           <button type="button" className="acct-row" onClick={() => setSupportOpen(true)}>
             <span className="acct-row-icon" aria-hidden="true">

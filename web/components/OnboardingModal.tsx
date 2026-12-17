@@ -165,9 +165,10 @@ export function OnboardingModal() {
           <Button onClick={handleProceed} disabled={!acknowledged || loading} size="lg" className="w-full">
             {loading ? 'Continuing…' : 'Continue to MajorCycle →'}
           </Button>
-          {/* The documents this screen asks the reader to accept, and a way out for
-              someone who would rather not (beta review D-10: it had neither). The
-              links open beside this screen so nobody loses their place in it. */}
+          {/* The documents this screen asks the reader to accept (beta review D-10). They
+              open beside this screen so nobody loses their place in it. No Sign out here
+              (owner, 14 Dec 2026): closing the page is enough, and the window asks again
+              next time. */}
           <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11.5px] text-[var(--text-muted)]">
             <a href="/terms" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[var(--brand-mid)]">
               Terms of Service
@@ -175,11 +176,6 @@ export function OnboardingModal() {
             <a href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[var(--brand-mid)]">
               Privacy Policy
             </a>
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="underline underline-offset-2 hover:text-[var(--brand-mid)]">
-                Sign out
-              </button>
-            </form>
           </div>
         </div>
       </DialogSheetContent>

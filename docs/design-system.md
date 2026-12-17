@@ -1547,6 +1547,18 @@ All broken on purpose — see `coding-standards.md` §14 for the three traps tha
 
 ---
 
+### The onboarding tour (owner-approved 14 Dec, built 18 Dec 2026)
+
+- One dim and one bright ring, drawn as ONE element (the ring's shadow is the dim), so the light glides
+  from control to control and the screen never flashes. `components/tour/tour.css`.
+- The card: 340px beside its control, 440px over a list or chart, full width less 10px a side below 768px.
+  It never covers the control to press. The four full windows wear the live pop-ups' shell.
+- Every card: thin progress bar, "7 of 17", Finish later; one heading, one or two short lines. A step that
+  wants a press says "Your turn"; the others have Next.
+- Prices are in Sora, as on the live trial window: JetBrains Mono has no ₱.
+- Market cards carry what the index is ("200 Australian companies") for everyone, not only in the tour.
+- `prefers-reduced-motion`: everything moves at once, nothing animates.
+
 ## 10. Responsive Breakpoints
 
 Mobile-first.

@@ -107,3 +107,27 @@ export function onStockTabShown(cb: () => void): () => void {
   window.addEventListener(TAB_SHOWN, cb);
   return () => window.removeEventListener(TAB_SHOWN, cb);
 }
+
+/**
+ * What the onboarding tour is pointing at on the Drawdown chart (components/tour/): the
+ * Avg line, the Low line, or the distance from today's fall to the deepest one. `null`
+ * draws the chart exactly as always. The last value is replayed to a chart that mounts
+ * later (the full history streams in after the page).
+ */
+export type DrawdownFocus = 'typical' | 'low' | 'gap' | null;
+const focusListeners = new Set<(focus: DrawdownFocus) => void>();
+let lastFocus: DrawdownFocus = null;
+
+export function emitDrawdownFocus(focus: DrawdownFocus): void {
+  if (focus === lastFocus) return;
+  lastFocus = focus;
+  for (const l of focusListeners) l(focus);
+}
+
+export function subscribeDrawdownFocus(cb: (focus: DrawdownFocus) => void): () => void {
+  focusListeners.add(cb);
+  if (lastFocus) cb(lastFocus);
+  return () => {
+    focusListeners.delete(cb);
+  };
+}

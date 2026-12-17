@@ -56,7 +56,8 @@ export function HorizonCard({
   value,
   onChange,
 }: {
-  value: HorizonValue;
+  /** Null while the tour waits for the reader to choose one: no card is pressed. */
+  value: HorizonValue | null;
   onChange: (v: HorizonValue) => void;
 }) {
   const selectPreset = (preset: Exclude<PresetChoice, 'custom'>) => {
@@ -79,7 +80,7 @@ export function HorizonCard({
             Change the numbers under Customise.
           </InfoTip>
         </h2>
-        {value.preset === 'custom' && (
+        {value?.preset === 'custom' && (
           <span className="run-custom-chip" data-custom-horizon>
             <span className="sr-only">Custom horizon in use: </span>
             Custom · {customSummary(value)}
@@ -95,7 +96,8 @@ export function HorizonCard({
               key={c.value}
               type="button"
               onClick={() => selectPreset(c.value)}
-              aria-pressed={value.preset === c.value}
+              aria-pressed={value?.preset === c.value}
+              data-preset={c.value}
               className="preset-btn"
             >
               {/* "-Term" steps aside on a narrow phone, where "Medium-Term" alone broke onto
