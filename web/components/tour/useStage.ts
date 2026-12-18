@@ -282,7 +282,9 @@ export function useStage({
       const tabOpen = spot || step < 10 || step > 15 || !!$('#tab-cycle[aria-selected="true"]');
       const lit = aim && tabOpen ? visible(aim.lit) : null;
       seen.ready = !!lit;
-      if (lit) seenAt = now;
+      // The pointer to the Account row waits for the Account PAGE before it counts as lost:
+      // on a slow machine the move from the Screener alone can take longer than SLOW_MS.
+      if (lit || (spot && window.location.pathname !== '/account')) seenAt = now;
 
       const text = JSON.stringify(seen);
       if (text !== state) {
