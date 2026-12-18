@@ -867,6 +867,7 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
      */
     const seen = { avgAbove: 0, avgBelow: 0 };
     const collisions: string[] = [];
+    let building = 0;
 
     for (const ticker of ['us/AAPL', 'ca/ENB', 'us/T', 'us/ADBE', 'us/PEP']) {
       await ready(page, `/stocks/${ticker}`);
@@ -907,7 +908,14 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
         };
       });
 
-      if (!found) continue; // no P/E history for this stock today — not a failure
+      if (!found) {
+        // No P/E history for this stock today. It must SAY so, not draw an empty chart.
+        const says = await page.evaluate(() =>
+          (document.body.textContent ?? '').includes('P/E history is building'),
+        );
+        if (says) building += 1;
+        continue;
+      }
       const avgValue = Number(found.avg.replace(/[^0-9.]/g, ''));
       const curValue = Number(found.cur.replace(/[^0-9.]/g, ''));
       if (avgValue > curValue) seen.avgAbove += 1;
@@ -918,8 +926,24 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
       }
     }
 
-    // THE CONTROLS. Without these, a day on which no stock has a P/E history, or on
-    // which every stock leans the same way, passes having tested nothing.
+    /*
+     * ⚠️ SINCE 2026-12-12 THE PROVIDER SENDS NO P/E HISTORY AT ALL: measured 2026-12-18,
+     * 0 of 877 stocks hold one, so the chart draws nowhere and its two labels cannot
+     * meet. Owner, 2026-12-18: nothing to fix on our side. The test then proves the one
+     * thing it still can, that every stock says the history is missing rather than
+     * drawing an empty chart. The day ANY of these stocks has a history again, this
+     * branch stops applying and the full checks below run, controls and all.
+     */
+    if (seen.avgAbove + seen.avgBelow === 0 && building === 5) {
+      test.info().annotations.push({
+        type: 'no-pe-history',
+        description: 'no stock had a P/E history; checked the "building" notice instead',
+      });
+      return;
+    }
+
+    // THE CONTROLS. Without these, a day on which every stock leans the same way, or on
+    // which charts render on some stocks but not others, passes having tested nothing.
     expect(
       seen.avgAbove + seen.avgBelow,
       'no valuation chart rendered on any of the tickers — this test measured nothing',

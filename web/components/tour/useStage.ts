@@ -20,14 +20,6 @@ const GLIDE_MS = 520;
 const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
-/** The first match the reader can actually see: a table and its cards are both in the page. */
-function visible(sel: string): HTMLElement | null {
-  for (const el of document.querySelectorAll<HTMLElement>(sel)) {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden') return el;
-  }
-  return null;
-}
 const num = (v: string | undefined) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 const boxOf = (el: Element): Box => {
   const r = el.getBoundingClientRect();
@@ -42,11 +34,30 @@ function bringColumn(lit: HTMLElement, aim: Target | null) {
   const over = column ? column.getBoundingClientRect().right - strip.getBoundingClientRect().right : 0;
   strip.scrollLeft = column ? strip.scrollLeft + Math.max(0, over) : 0;
 }
+/**
+ * Every style the loop writes goes through here, and only a CHANGED value reaches the page.
+ * ⚠️ Writing the same value every frame still invalidates the page's layout, so the next
+ * frame's reads had to lay out the whole page again: on the 500-row results list that was
+ * 46 ms a frame on a mid-range phone, and the tour stuttered on the pages it exists to show.
+ */
+const written = new WeakMap<HTMLElement, Map<string, string>>();
+function put(el: HTMLElement, prop: string, value: string) {
+  let seen = written.get(el);
+  if (!seen) written.set(el, (seen = new Map()));
+  if (seen.get(prop) === value) return;
+  seen.set(prop, value);
+  if (prop.startsWith('data-')) el.setAttribute(prop, value);
+  else el.style.setProperty(prop, value);
+}
+const px = (v: number) => `${Math.round(v * 2) / 2}px`;
+/**
+ * Moved with `translate`, sized with width and height: following a scrolling page then only
+ * moves a layer, and nothing (least of all the ring's screen-wide shadow) is painted again.
+ */
 function paint(el: HTMLElement, b: Box) {
-  el.style.left = `${b.l}px`;
-  el.style.top = `${b.t}px`;
-  el.style.width = `${b.w}px`;
-  el.style.height = `${b.h}px`;
+  put(el, 'translate', `${px(b.l)} ${px(b.t)}`);
+  put(el, 'width', px(b.w));
+  put(el, 'height', px(b.h));
 }
 
 export function useStage({
@@ -86,6 +97,9 @@ export function useStage({
   onLost: () => void;
 }) {
   const ringBox = useRef<Box | null>(null);
+  // Where the card was last drawn. Kept across the restarts below, like the ring's box: the
+  // page's state changing mid-step restarts this effect, and a fresh start would snap it.
+  const cardY = useRef<number | null>(null);
   const [page, setPage] = useState<PageState>(EMPTY_PAGE);
   const [placed, setPlaced] = useState('');
 
@@ -116,10 +130,65 @@ export function useStage({
     let place: Placement | null = null;
     let scroll: { from: number; to: number; at: number } | null = null;
     let glide: { from: Box | null; at: number; to: string } = { from: null, at: 0, to: '' };
+    /*
+     * Where the ring and the card were aimed last frame, and the page's scroll then. When the
+     * thing they mark grows, shrinks or moves on its own (a list filling in, a card's words
+     * changing), they glide to the new place instead of snapping there. Movement that is only
+     * the page scrolling is followed exactly, or they would trail behind what they mark.
+     */
+    let lastGoal: Box | null = null;
+    let lastY: number | null = cardY.current;
+    let lastShownY: number | null = cardY.current;
+    let lastSy = 0;
+    let cardGlide: { from: number; at: number } | null = null;
+    const REFLOW_PX = 16;
+    const CARD_GLIDE_MS = 320;
+    /** The card's height on screen this frame: `want`, reached by a glide when it jumped. */
+    const glideCard = (want: number, scrolled = 0): number => {
+      const now = performance.now();
+      if (lastY != null && !still && Math.min(Math.abs(want - lastY), Math.abs(want - (lastY - scrolled))) > REFLOW_PX) {
+        cardGlide = { from: lastShownY ?? lastY, at: now };
+      }
+      let shownY = want;
+      if (cardGlide) {
+        const t = Math.min(1, (now - cardGlide.at) / CARD_GLIDE_MS);
+        shownY = cardGlide.from + (want - cardGlide.from) * ease(t);
+        if (t >= 1) cardGlide = null;
+      }
+      lastY = want;
+      lastShownY = cardY.current = shownY;
+      return shownY;
+    };
     let pressedAt = 0;
     let noChartSince = 0;
     let seenAt = started;
     let nudged = nudge.current;
+
+    /*
+     * ⚠️ The page is read every frame, so every lookup is remembered for a few frames. A
+     * selector with an attribute in it walks the whole page, and the results list is 16,000
+     * elements: fifteen such walks a frame were 25 ms on a mid-range phone, before anything
+     * was drawn. A remembered element is used only while it is still in the page and still
+     * matches, and the page is asked again at least every 100 ms.
+     */
+    let frameNo = 0;
+    const memo = new Map<string, { els: HTMLElement[]; at: number }>();
+    const all = (sel: string): HTMLElement[] => {
+      const hit = memo.get(sel);
+      if (hit && frameNo - hit.at < 6 && hit.els.every((e) => e.isConnected && e.matches(sel))) return hit.els;
+      const els = [...document.querySelectorAll<HTMLElement>(sel)];
+      memo.set(sel, { els, at: frameNo });
+      return els;
+    };
+    const $ = (sel: string): HTMLElement | null => all(sel)[0] ?? null;
+    /** The first match the reader can actually see: a table and its cards are both in the page. */
+    const visible = (sel: string): HTMLElement | null => {
+      for (const el of all(sel)) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden') return el;
+      }
+      return null;
+    };
 
     /** Press one of the page's own buttons for the reader (a tab, Max), 3 a second at most. */
     const tap = (sel: string) => {
@@ -177,6 +246,7 @@ export function useStage({
 
     const tick = () => {
       frame = requestAnimationFrame(tick);
+      frameNo += 1;
       const rootEl = root.current;
       const ringEl = ring.current;
       const pressEl = press.current;
@@ -228,19 +298,21 @@ export function useStage({
       const dockPinned = !!dockEl && getComputedStyle(dockEl).position === 'fixed';
       const pinned = inSheet || (dockPinned && !!lit && dockEl!.contains(lit));
       const cardW = phone ? vw - 20 : aim?.wide ? Math.min(440, vw - 24) : 340;
-      cardEl.style.width = `${phone || !place ? cardW : Math.min(cardW, place.w)}px`;
+      put(cardEl, 'width', `${phone || !place ? cardW : Math.min(cardW, place.w)}px`);
       const cardH = cardEl.offsetHeight;
       const ready = key.current;
 
       if (!lit) {
         // Nothing to light yet, or any more: the card waits at the foot, or in the middle.
-        rootEl.dataset.lit = 'off';
-        pressEl.style.opacity = '0';
-        cardEl.style.left = `${Math.round((vw - cardEl.offsetWidth) / 2)}px`;
-        cardEl.style.top = `${Math.round(Math.max(top + 6, phone ? vh - bottom - 10 - cardH : (vh - cardH) / 2))}px`;
+        put(rootEl, 'data-lit', 'off');
+        put(pressEl, 'opacity', '0');
+        const footY = Math.max(top + 6, phone ? vh - bottom - 10 - cardH : (vh - cardH) / 2);
+        put(cardEl, 'translate', `${Math.round((vw - cardEl.offsetWidth) / 2)}px ${Math.round(glideCard(footY))}px`);
         layout = { step: '', all: '' };
         place = null;
         glide = { from: null, at: 0, to: '' };
+        lastGoal = null;
+        lastSy = window.scrollY;
         if (shown !== ready && (trouble || now - started > 900)) {
           shown = ready;
           setPlaced(ready);
@@ -310,7 +382,19 @@ export function useStage({
         };
       };
       const goal = clip(boxOf(lit), pad);
+      const sy = window.scrollY;
+      const scrolled = sy - lastSy;
       if (glide.to !== aim!.lit) glide = { from: ringBox.current, at: now, to: aim!.lit };
+      else if (lastGoal && !still && ringBox.current) {
+        // The smaller of the two readings, so a fixed control (which does not move with the
+        // page) and an ordinary one (which does) are both judged fairly.
+        const edge = (a: Box, b: Box, dy: number) =>
+          Math.abs(a.l - b.l) + Math.abs(a.t - (b.t - dy)) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h);
+        if (Math.min(edge(goal, lastGoal, 0), edge(goal, lastGoal, scrolled)) > REFLOW_PX) {
+          glide = { from: ringBox.current, at: now, to: aim!.lit };
+        }
+      }
+      lastGoal = goal;
       const g = still || !glide.from ? 1 : Math.min(1, (now - glide.at) / GLIDE_MS);
       const mix = (a: number, b: number) => a + (b - a) * ease(g);
       const from = glide.from;
@@ -320,12 +404,12 @@ export function useStage({
           : goal;
       paint(ringEl, ringBox.current);
       const round = parseFloat(getComputedStyle(lit).borderTopLeftRadius) || 6;
-      ringEl.style.borderRadius = `${round + pad}px`;
+      put(ringEl, 'border-radius', `${round + pad}px`);
       const inner = aim?.press ? visible(aim.press) : null;
       if (inner && g >= 1) {
         paint(pressEl, clip(boxOf(inner), 2));
-        pressEl.style.opacity = '1';
-      } else pressEl.style.opacity = '0';
+        put(pressEl, 'opacity', '1');
+      } else put(pressEl, 'opacity', '0');
 
       if (place) {
         const b = settled(boxOf(lit));
@@ -338,10 +422,13 @@ export function useStage({
                 ? b.t - 14 - cardH
                 : place.y;
         const most = vh - bottom - 8 - cardH;
-        cardEl.style.left = `${Math.round(place.x)}px`;
-        cardEl.style.top = `${Math.round(Math.min(most, Math.max(top + 6, y)))}px`;
+        const want = Math.min(most, Math.max(top + 6, y));
+        put(cardEl, 'translate', `${Math.round(place.x)}px ${Math.round(glideCard(want, scrolled))}px`);
+      } else {
+        lastY = lastShownY = cardY.current = null;
       }
-      rootEl.dataset.lit = 'on';
+      lastSy = sy;
+      put(rootEl, 'data-lit', 'on');
       if (shown !== ready) {
         shown = ready;
         setPlaced(ready);

@@ -573,6 +573,15 @@ export function HoldPanel({
   onLeave: () => void;
 }) {
   const [support, setSupport] = useState(false);
+  // Contact support opens from here: the tour steps behind it (tour.css).
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>('[data-tour-root]');
+    if (!root || !support) return;
+    root.dataset.support = 'open';
+    return () => {
+      delete root.dataset.support;
+    };
+  }, [support]);
   const reason = ctx?.reason ?? null;
   const copy =
     ctx?.disputeEnded
@@ -617,8 +626,8 @@ export function HoldPanel({
         </Button>
       )}
       <p className="mt-2.5 text-center text-[12px] leading-relaxed text-[var(--text-secondary)]">
-        {reason === 'subscription_paused' && 'You don’t need to buy a new plan. '}
-        Browsing, charts and financials stay open meanwhile.{' '}
+        {/* The paused words already say browsing stays theirs: say the one thing they don't. */}
+        {reason === 'subscription_paused' ? 'You don’t need to buy a new plan.' : 'Browsing, charts and financials stay open meanwhile.'}{' '}
         <button type="button" onClick={onDone} className="tour-link">
           Finish the tour
         </button>

@@ -146,3 +146,21 @@ test.describe('where the card goes', () => {
     }
   });
 });
+
+test('the marker keeps where the tour was opened and the fall it read, and nothing odd', () => {
+  const p = parseTourProgress({ status: 'active', step: 16, market: 'sp500', stock: 'us/AAPL', from: 'account', fall: -12.345 })!;
+  expect(p.from).toBe('account');
+  expect(p.fall).toBe(-12.3);
+  const odd = parseTourProgress({ status: 'active', step: 16, market: 'sp500', stock: 'us/AAPL', from: 'elsewhere', fall: 40 })!;
+  expect(odd.from).toBeUndefined();
+  expect(odd.fall, 'a fall is below the high, never above it').toBeUndefined();
+});
+
+test('the tour stylesheet has no :has() — it made every page under the tour re-style itself on each change', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const css = readFileSync(join(process.cwd(), 'components/tour/tour.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  // Measured 2026-12-18: html:has([data-support-dialog]) .tour-root cost 10 ms of style work for
+  // every label a chart measured, and opening a stock froze a mid-range phone for 10 s.
+  expect(css).not.toContain(':has(');
+});

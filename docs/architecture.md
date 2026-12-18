@@ -2311,6 +2311,17 @@ Seventeen steps standing on the LIVE pages, not on copies of them.
   reader's pick once it has seen the list (`onList`), or Back jumps straight forward again.
 - ⚠️ `next start` serves no `/api/cycle`, so on :3200 the tour says "No chart to read here" at step 11.
   That is the fallback working, not a fault.
+- **Where it ends:** a first tour hands the reader to the Screener; one opened from Account (`from: 'account'`
+  in the saved marker) ends back on Account; a plan on hold stays on Account, where the card is fixed.
+- ⚠️ **Smoothness, measured 2026-12-18 on a production build at 4× CPU slowdown.** Two costs were the tour's:
+  (i) a `html:has([data-support-dialog]) .tour-root` rule made the browser re-style the WHOLE page after
+  every change, so a chart measuring its labels on the stock page cost 50 ms a label instead of 2 and opening
+  a stock froze a slow phone for ~10 s. `tour-rules.spec.ts` now fails on any `:has(` in `tour.css`.
+  (ii) the frame loop walked the 16,000-element results page about fifteen times a frame (25 ms); lookups are
+  now remembered for a few frames (7 ms). The ring and the card GLIDE when what they mark changes size or the
+  card's words change, instead of snapping; the card's position is kept in a ref because a state change
+  mid-step restarts the frame loop. What is left on steps 5–9 is the Results and Stock pages' own load,
+  the same with or without the tour.
 
 ### 7.6b Tor exits are refused site-wide (2026-09-25)
 

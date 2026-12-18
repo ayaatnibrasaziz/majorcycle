@@ -246,7 +246,7 @@ export function Tour({
       if (step !== 9 || spot) onList.current = false;
       else if (pathname === '/results') onList.current = true;
       if (onList.current && opened) {
-        goTo(10, { stock: `${opened[1]}/${decodeURIComponent(opened[2]!)}` });
+        goTo(10, { stock: `${opened[1]}/${decodeURIComponent(opened[2]!)}`, fall: undefined });
         return;
       }
       // Back from a stock is "let me pick another", not a step to undo.
@@ -307,8 +307,9 @@ export function Tour({
   };
   const gotIt = () => {
     onExit();
-    // A plan on hold is fixed on this very page; everyone else goes to their Screener.
-    if (group !== 'hold') router.push('/run');
+    // Opened from Account, it ends where it was opened. A plan on hold is fixed on this very
+    // page too. A first tour hands the reader to their Screener.
+    if (p.from !== 'account' && group !== 'hold') router.push('/run');
   };
 
   useOnlyTheLitControl({
@@ -330,13 +331,23 @@ export function Tour({
     },
   });
 
+  // The stock's fall, read once on its page, travels to the last page with the marker.
+  const readFall = scene === 'stock' && !spot ? (row?.currentDrawdownPct ?? page.current) : null;
+  useEffect(() => {
+    if (readFall == null || readFall > 0) return;
+    const fall = Math.round(readFall * 10) / 10;
+    const id = window.setTimeout(() => setP((cur) => (cur.fall === fall ? cur : { ...cur, fall })), 0);
+    return () => window.clearTimeout(id);
+  }, [readFall]);
+
   // ── The words ─────────────────────────────────────────────────────────────
   const companies = universe.universeCount || null;
   const recap = {
     scored: p.scored ?? null,
     good: p.good ?? null,
     symbol,
-    fall: row?.currentDrawdownPct ?? page.current,
+    // Kept on the marker once read, so the last page does not grow a box after it appears.
+    fall: p.fall ?? row?.currentDrawdownPct ?? page.current,
   };
 
   let card: ReactNode = null;

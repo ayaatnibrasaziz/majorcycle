@@ -30,6 +30,10 @@ export interface TourProgress {
   /** The finished screen, for the recap on the last page. */
   scored?: number;
   good?: number;
+  /** How far the stock they read sits below its high, in %, for the recap on the last page. */
+  fall?: number;
+  /** Opened from Account → Take the tour: it ends back there, not on the Screener. */
+  from?: 'account';
 }
 
 const STATUSES: readonly TourStatus[] = ['due', 'active', 'later', 'done'];
@@ -54,6 +58,10 @@ export function parseTourProgress(raw: unknown): TourProgress | null {
   const good = count(r.good);
   if (scored !== undefined) out.scored = scored;
   if (good !== undefined) out.good = good;
+  if (typeof r.fall === 'number' && Number.isFinite(r.fall) && r.fall > -100 && r.fall <= 0) {
+    out.fall = Math.round(r.fall * 10) / 10;
+  }
+  if (r.from === 'account') out.from = 'account';
   return repair(out);
 }
 

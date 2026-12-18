@@ -242,6 +242,30 @@ test('Finish later puts it away, and Account brings it back to the same step', a
   await expectStep(page, 4);
 });
 
+test('a tour opened from Account ends on Account, not on the Screener', async ({ page }) => {
+  test.setTimeout(180_000);
+  // Owner, 2026-12-18: someone who chose "Take the tour" from Account is sent back there.
+  const u = await reader('fromacct', {
+    tour_progress: { status: 'later', step: 16, market: 'sp500', run: 'example', stock: 'us/AAPL' },
+  });
+  await stubScreens(page);
+  await start(page, u);
+  await page.goto('/account');
+  await expect(async () => {
+    await page.locator('[data-tour-row]').click({ timeout: 2_000 });
+    await expectStep(page, 16, 3_000);
+  }).toPass({ timeout: 30_000 });
+  await expect.poll(async () => (await saved(u)) as Saved & { from?: string }).toMatchObject({ from: 'account' });
+  await walk(page, 17);
+  await page.locator('.tour-panel').getByRole('button', { name: /^Keep exploring free/ }).click();
+  await expectStep(page, 'spot');
+  await settled(page);
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  await page.waitForTimeout(1_500);
+  expect(new URL(page.url()).pathname).toBe('/account');
+});
+
 test('an account from before the tour is never interrupted, and can still take it', async ({ page }) => {
   test.setTimeout(120_000);
   const u = await reader('old', { tour_progress: null });

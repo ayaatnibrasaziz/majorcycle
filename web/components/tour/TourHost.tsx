@@ -46,7 +46,7 @@ export function TourHost({ seed, freeLeft }: { seed: TourSeed; freeLeft: number 
         // "Finish later" carries on from where it stopped; otherwise from the beginning.
         const resume = p?.status === 'later';
         setOpen({
-          from: resume ? { ...p, status: 'active' } : { status: 'active', step: 1 },
+          from: resume ? { ...p, status: 'active', from: 'account' } : { status: 'active', step: 1, from: 'account' },
           source: resume ? 'resume' : 'replay',
         });
       }),
