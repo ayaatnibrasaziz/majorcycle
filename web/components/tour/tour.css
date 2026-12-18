@@ -31,8 +31,10 @@ html[data-tour-dim='on']:not([data-tour-support]) :is(header[role='banner'], [da
 }
 html[data-tour-dim='on']:not([data-tour-support]) :is(header[role='banner'], [data-tab-bar], .stock-tabs, .results-toolbar):not([data-tour-holds])::after {
   /* -1px: `inset: 0` stops at the padding box, so the bar's own 1px border stayed bright —
-     a thin white line under the header and above the tab bar on every coach step. */
-  content: ''; position: absolute; inset: -1px; background: rgba(15, 25, 35, .46); pointer-events: none;
+     a thin white line under the header and above the tab bar on every coach step.
+     Top and bottom ONLY: the lines are top/bottom borders, and a full-width bar widened by
+     1px each side scrolled every phone page sideways by 1px (tour.spec, 2026-12-19). */
+  content: ''; position: absolute; inset: -1px 0; background: rgba(15, 25, 35, .46); pointer-events: none;
 }
 /* Room to scroll the last card on a page up beside the tour's own. */
 html[data-tour='coach'] main { padding-bottom: 75vh; }
