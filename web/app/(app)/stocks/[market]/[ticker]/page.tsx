@@ -220,7 +220,9 @@ async function CycleDrawdown({ ticker, spec, entitled }: CycleProps) {
   // FREE: the drawdown overlay and its cycle bands are descriptive price history —
   // the hook that gives a free viewer a reason to come back. Its price history comes
   // from PriceHistoryProvider, which fetches the full series after the page arrives.
-  return cycle ? <LiveDrawdownOverlay cycle={cycle} /> : null;
+  // No analysis: say so for the onboarding tour (hidden; nothing for a reader to see), so
+  // it answers "no chart here" at once instead of guessing from a timer (2026-12-19).
+  return cycle ? <LiveDrawdownOverlay cycle={cycle} /> : <div hidden data-drawdown-wait="failed" />;
 }
 
 export async function generateMetadata({
