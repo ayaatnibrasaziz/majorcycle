@@ -907,6 +907,7 @@ names); the client converts via `web/lib/case.ts`.
 interface AnalyzeResponse {
   results: RunResult[];                     // one per analysable ticker
   unavailable: string[];                    // not in universe / insufficient history / failed
+  errored: string[];                        // the part of `unavailable` that FAILED (transient): the only ones the client asks again
   startedAt: string;
   finishedAt: string;
 }

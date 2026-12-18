@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Activity, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 
 import { emitStockTabShown } from '@/lib/chartSync';
 import { STOCK_TABS, tabForHash, type StockTabHash } from '@/lib/stockSections';
+import { useHydrated } from '@/lib/useHydrated';
 
 /**
  * The four tabs and their panels — Thesis, Cycle, Fundamentals, Sentiment — shared by
@@ -30,6 +32,7 @@ export function StockTabPanels({
   actions,
   below,
   onTabChange,
+  deferClosed = false,
 }: {
   panels: Record<StockTabHash, ReactNode>;
   /** Beside the tabs from 768px (the page's Methodology and Download Report). */
@@ -37,8 +40,28 @@ export function StockTabPanels({
   /** Under the tab row — the page's report error. */
   below?: ReactNode;
   onTabChange?: (tab: StockTabHash) => void;
+  /** Build a closed tab later, at low priority (the page; never the downloaded report). */
+  deferClosed?: boolean;
 }) {
   const [active, setActive] = useState<StockTabHash>('thesis');
+  const hydrated = useHydrated();
+  // Decided once, when this mounts: only a page OPENED FROM INSIDE THE APP defers its closed
+  // tabs. On a first load (hydrating) the server's HTML carries every tab and parts of them
+  // are still streaming in; hiding a tab then made React meet its own `display: none` on a
+  // section that had not hydrated yet, and log a mismatch.
+  const [defer] = useState(() => deferClosed && hydrated);
+  // Printing shows every tab (stock-page.css), so every tab is drawn for it.
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+    };
+  }, []);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -160,7 +183,17 @@ export function StockTabPanels({
               {/* The group's name for a screen reader's heading list: the tab names
                   it on screen (audit 5A-114). */}
               <h2 className="sr-only">{t.label}</h2>
-              {panels[t.hash]}
+              {/*
+               * ⚡ A closed tab is built later, at low priority (owner, 2026-12-19: "fix the
+               * stock page freeze"). Opening a stock from the list built all four tabs in one go:
+               * one freeze of about 2.7 s on a mid-range phone, the moment after the reader tapped.
+               * Now the open tab is built first and the rest while the phone is idle; a closed
+               * tab's charts are made when it opens, at its real size.
+               * ⚠️ Only when the page was opened from inside the app (`defer`): the server's HTML
+               * carries every tab (a hidden Activity is left out of it entirely), for printing
+               * and for readers without JavaScript, and a first load keeps today's behaviour.
+               */}
+              <Activity mode={on || !defer || printing ? 'visible' : 'hidden'}>{panels[t.hash]}</Activity>
             </section>
           );
         })}

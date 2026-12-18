@@ -11,6 +11,7 @@
 import { createRoot } from 'react-dom/client';
 
 import { RevealFocus } from '@/components/RevealFocus';
+import { drawChartsAtOnce } from '@/components/charts/LazyResponsiveContainer';
 import { ReportDocument } from '@/components/stocks/ReportDocument';
 import type { ReportData } from '@/lib/report-types';
 
@@ -34,6 +35,7 @@ function mount(): void {
   }
   // The report is a second build of the same components (CLAUDE.md 11d), so it needs
   // the site's focus rule too: its Key Metrics table scrolls sideways on a phone.
+  drawChartsAtOnce();
   createRoot(host).render(
     <>
       <ReportDocument data={data} />

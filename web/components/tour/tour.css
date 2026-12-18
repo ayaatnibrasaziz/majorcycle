@@ -3,7 +3,14 @@
  * The dim and the bright ring are ONE element: a ring whose shadow covers the screen, so
  * the light moves from control to control without the screen ever flashing.
  */
-.tour-root { position: fixed; inset: 0; z-index: 300; pointer-events: none; font-family: var(--font-sans); }
+.tour-root { position: absolute; left: 0; top: 0; width: 100%; height: 0; pointer-events: none; font-family: var(--font-sans); }
+/*
+ * ⚠️ No z-index on the root itself, so it is not one layer: the dim and the light sit at 300,
+ * BELOW the header and the bars lifted to 310 further down, and the card and the windows at
+ * 320, ABOVE them. With the root as one layer the lifted stock tabs covered the card's Back.
+ */
+.tour-root > * { z-index: 300; }
+.tour-card, .tour-panel { z-index: 320; }
 /* Contact support opens from the last page: it goes on top. */
 /*
  * ⚠️ Set from the panel that opens the pop-up, NOT with `html:has([data-support-dialog])`.
@@ -11,23 +18,42 @@
  * whole page after every change anywhere: a chart measuring its labels on the stock page
  * then took 50 ms a label instead of 2, and opening a stock froze a phone for 10 s.
  */
-.tour-root[data-support='open'] { z-index: 150; }
+.tour-root[data-support='open'] > *, .tour-root[data-support='open'] :is(.tour-card, .tour-panel) { z-index: 150; }
+/*
+ * The header, the phone's tab bar and the two bars that stick under the header sit ABOVE
+ * the light, dimmed by themselves (owner, 2026-12-19). The light follows what it marks as
+ * the reader scrolls, so it slides UNDER them like a thing on the page; drawn over them, a
+ * header half inside the light read as the thing being pointed at. A bar that holds the lit
+ * control (the Results filter button) is marked by useStage and stays where it was.
+ */
+html[data-tour-dim='on']:not([data-tour-support]) :is(header[role='banner'], [data-tab-bar], .stock-tabs, .results-toolbar):not([data-tour-holds]) {
+  z-index: 310;
+}
+html[data-tour-dim='on']:not([data-tour-support]) :is(header[role='banner'], [data-tab-bar], .stock-tabs, .results-toolbar):not([data-tour-holds])::after {
+  content: ''; position: absolute; inset: 0; background: rgba(15, 25, 35, .46); pointer-events: none;
+}
 /* Room to scroll the last card on a page up beside the tour's own. */
 html[data-tour='coach'] main { padding-bottom: 75vh; }
 
 .tour-veil {
-  position: absolute; inset: 0; background: rgba(15, 25, 35, .46); opacity: 0;
+  position: fixed; inset: 0; background: rgba(15, 25, 35, .46); opacity: 0;
   transition: opacity .4s ease;
 }
 .tour-root[data-kind='panel'] .tour-veil,
 .tour-root[data-kind='coach'][data-lit='off'] .tour-veil { opacity: 1; }
-.tour-root[data-kind='panel'] { pointer-events: auto; }
+.tour-root[data-kind='panel'] .tour-veil { pointer-events: auto; }
 
 .tour-ring {
   position: fixed; left: 0; top: 0; translate: 50vw 50vh; width: 0; height: 0; will-change: translate; border-radius: 12px; opacity: 0;
   box-shadow: 0 0 0 3px var(--brand-bright), 0 0 0 7px rgba(46, 125, 232, .25), 0 0 0 200vmax rgba(15, 25, 35, .46);
   transition: opacity .4s ease;
 }
+/*
+ * The tour sits on a page-sized layer, not a screen-sized one: a ring on something that
+ * scrolls with the page is placed in PAGE coordinates (`data-anchor='page'`, useStage), so the
+ * browser moves it with the page. One on something pinned stays pinned to the screen.
+ */
+.tour-ring[data-anchor='page'], .tour-press[data-anchor='page'] { position: absolute; }
 .tour-root[data-kind='coach'][data-lit='on'] .tour-ring { opacity: 1; }
 .tour-press {
   position: fixed; left: 0; top: 0; will-change: translate; width: 0; height: 0; border-radius: 8px; opacity: 0;

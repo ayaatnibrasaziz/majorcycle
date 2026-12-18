@@ -8,11 +8,11 @@ import {
   ComposedChart,
   Legend,
   Line,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import type { FinancialStatement, FundamentalsSnapshot } from '@/lib/types';
 import {
@@ -144,7 +144,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
       <div className="card-body">
         {hasChart && chartData.length > 0 && (
           <div className="chart-canvas-wrap chart-h-sm">
-            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
+            <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
               <ComposedChart
                 data={chartData}
                 margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
@@ -267,7 +267,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
                   hide={hidden.has('debt')}
                 />
               </ComposedChart>
-            </ResponsiveContainer>
+            </LazyResponsiveContainer>
           </div>
         )}
 

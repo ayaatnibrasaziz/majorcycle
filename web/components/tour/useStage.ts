@@ -30,6 +30,30 @@ const boxOf = (el: Element): Box => {
   const r = el.getBoundingClientRect();
   return { l: r.left, t: r.top, w: r.width, h: r.height };
 };
+/**
+ * Is this pinned to the screen right now, by itself or by what it sits in (a pop-up, a bar)?
+ * A sticky bar scrolls with the page until it reaches its place and is pinned from then on,
+ * so it is asked every frame which of the two it is doing.
+ */
+const pinnedBy = new WeakMap<HTMLElement, { el: HTMLElement; sticky: boolean; top: number } | null>();
+function onScreenLayer(el: HTMLElement): boolean {
+  let hit = pinnedBy.get(el);
+  if (hit === undefined) {
+    hit = null;
+    for (let c: HTMLElement | null = el; c && c !== document.body; c = c.parentElement) {
+      const cs = getComputedStyle(c);
+      if (cs.position === 'fixed' || cs.position === 'sticky') {
+        hit = { el: c, sticky: cs.position === 'sticky', top: parseFloat(cs.top) || 0 };
+        break;
+      }
+    }
+    pinnedBy.set(el, hit);
+  }
+  if (!hit) return false;
+  return !hit.sticky || hit.el.getBoundingClientRect().top <= hit.top + 0.5;
+}
+/** The bars tour.css lifts above the light (dimmed): the one holding the lit control stays. */
+const BARS = "header[role='banner'], [data-tab-bar], .stock-tabs, .results-toolbar";
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 /** A wide table scrolls sideways in its own box: show the column to press, or its beginning. */
 function bringColumn(lit: HTMLElement, aim: Target | null) {
@@ -59,8 +83,11 @@ const px = (v: number) => `${Math.round(v * 2) / 2}px`;
  * Moved with `translate`, sized with width and height: following a scrolling page then only
  * moves a layer, and nothing (least of all the ring's screen-wide shadow) is painted again.
  */
-function paint(el: HTMLElement, b: Box) {
-  put(el, 'translate', `${px(b.l)} ${px(b.t)}`);
+function paint(el: HTMLElement, b: Box, page = false) {
+  // On the PAGE layer the box is written in page coordinates, so the browser carries it
+  // with the page as it scrolls, in the same frame as what it marks (no code runs).
+  put(el, 'data-anchor', page ? 'page' : 'screen');
+  put(el, 'translate', `${px(b.l)} ${px(b.t + (page ? window.scrollY : 0))}`);
   put(el, 'width', px(b.w));
   put(el, 'height', px(b.h));
 }
@@ -141,7 +168,9 @@ export function useStage({
     let tries = 0;
     let place: Placement | null = null;
     let scroll: { from: number; to: number; at: number } | null = null;
-    let glide: { from: Box | null; at: number; to: string; ms: number } = { from: null, at: 0, to: '', ms: GLIDE_MS };
+    // `sy`: the page's scroll when the glide began. A glide on the page layer starts from a
+    // place ON THE PAGE, so a reader scrolling mid-glide carries its start along too.
+    let glide: { from: Box | null; at: number; to: string; ms: number; sy?: number } = { from: null, at: 0, to: '', ms: GLIDE_MS };
     /*
      * Where the ring and the card were aimed last frame, and the page's scroll then. When the
      * thing they mark grows, shrinks or moves on its own (a list filling in, a card's words
@@ -198,6 +227,7 @@ export function useStage({
       return els;
     };
     const $ = (sel: string): HTMLElement | null => all(sel)[0] ?? null;
+    const bars = () => all(BARS);
     /** The first match the reader can actually see: a table and its cards are both in the page. */
     const visible = (sel: string): HTMLElement | null => {
       for (const el of all(sel)) {
@@ -392,19 +422,42 @@ export function useStage({
 
       // ── The ring glides from the last control to this one, then follows the page ──
       const pad = inSheet || aim?.wide ? 4 : 6;
-      const lo = pinned ? 4 : top + 4;
-      const hi = pinned ? vh - 4 : vh - bottom - 4;
-      const clip = (b: Box, by: number): Box => {
-        const l = Math.max(4, b.l - by);
-        const t = Math.max(lo, Math.min(hi, b.t - by));
-        return {
-          l,
-          t,
-          w: Math.max(0, Math.min(vw - 4, b.l + b.w + by) - l),
-          h: Math.max(0, Math.min(hi, b.t + b.h + by) - t),
-        };
+      /*
+       * ⚠️ The ring is NOT cut off at the header or the tab bar (owner, 2026-12-19). It was,
+       * and a reader scrolling during a step saw the light squash against the header and stay
+       * there while the thing it marks slid away under it. Now it stays on the thing,
+       * wherever the reader scrolls. Only a very tall list is cut, a screen beyond each edge,
+       * so the layer is not thousands of pixels tall.
+       */
+      for (const bar of bars()) {
+        if (bar.contains(lit)) put(bar, 'data-tour-holds', '');
+        else if (bar.hasAttribute('data-tour-holds')) {
+          bar.removeAttribute('data-tour-holds');
+          written.get(bar)?.delete('data-tour-holds');
+        }
+      }
+      const raw = boxOf(lit);
+      const goal: Box = {
+        l: Math.max(4, raw.l - pad),
+        t: raw.t - pad,
+        w: Math.max(0, Math.min(vw - 4, raw.l + raw.w + pad) - Math.max(4, raw.l - pad)),
+        h: raw.h + 2 * pad,
       };
-      const goal = clip(boxOf(lit), pad);
+      const onPage = !pinned && !onScreenLayer(lit);
+      // ⚠️ And never past the page's own top or end: a box on the page layer that reaches
+      // beyond the end makes the page longer, so the reader could scroll on forever.
+      const sy0 = window.scrollY;
+      // ⚠️ Not <body>'s own box: it is one screen tall and the page flows out of it.
+      let pageEnd = vh;
+      for (const c of document.body.children) {
+        if (c === rootEl || !(c instanceof HTMLElement) || c.offsetParent === null) continue;
+        const pos = getComputedStyle(c).position;
+        if (pos === 'static' || pos === 'relative') pageEnd = Math.max(pageEnd, c.getBoundingClientRect().bottom);
+      }
+      const cut = (b: Box): Box => {
+        const t = Math.max(b.t, -vh, -sy0);
+        return { ...b, t, h: Math.max(0, Math.min(b.t + b.h, 2 * vh, pageEnd) - t) };
+      };
       const sy = window.scrollY;
       const scrolled = sy - lastSy;
       if (glide.to !== aim!.lit) {
@@ -419,31 +472,42 @@ export function useStage({
           ? Math.hypot(from.l + from.w / 2 - (goal.l + goal.w / 2), from.t + from.h / 2 - (goal.t + goal.h / 2)) +
             (Math.abs(from.w - goal.w) + Math.abs(from.h - goal.h)) / 4
           : 0;
-        glide = { from, at: now, to: aim!.lit, ms: travelMs(dist) };
+        glide = { from, at: now, to: aim!.lit, ms: travelMs(dist), sy };
       } else if (lastGoal && !still && ringBox.current) {
         // The smaller of the two readings, so a fixed control (which does not move with the
         // page) and an ordinary one (which does) are both judged fairly.
         const edge = (a: Box, b: Box, dy: number) =>
           Math.abs(a.l - b.l) + Math.abs(a.t - (b.t - dy)) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h);
-        if (Math.min(edge(goal, lastGoal, 0), edge(goal, lastGoal, scrolled)) > REFLOW_PX) {
-          glide = { from: ringBox.current, at: now, to: aim!.lit, ms: 360 };
+        // While the page is scrolling, movement is the scroll (a sticky bar moves partly with
+        // it and then stops, which neither reading matches): only a change of SIZE glides then.
+        // ⚠️ Never restarted while one is under way: the glide aims at where the thing IS each
+        // frame, so a list still filling in (its height changing every frame) restarted it every
+        // frame and the light stood still while the page moved. Nor for something taller than
+        // the screen, whose edges are off it.
+        const gliding = !!glide.from && now - glide.at < glide.ms;
+        const resized =
+          !gliding && goal.h < vh && Math.abs(goal.w - lastGoal.w) + Math.abs(goal.h - lastGoal.h) > REFLOW_PX;
+        const moved = !gliding && scrolled === 0 && Math.min(edge(goal, lastGoal, 0), edge(goal, lastGoal, scrolled)) > REFLOW_PX;
+        if (resized || moved) {
+          glide = { from: ringBox.current, at: now, to: aim!.lit, ms: 360, sy };
         }
       }
       lastGoal = goal;
       ringShown.current = true;
       const g = still || !glide.from ? 1 : Math.min(1, (now - glide.at) / glide.ms);
       const mix = (a: number, b: number) => a + (b - a) * ease(g);
-      const from = glide.from;
+      const from = glide.from && onPage && glide.sy !== undefined ? { ...glide.from, t: glide.from.t - (sy - glide.sy) } : glide.from;
       ringBox.current =
         from && g < 1
           ? { l: mix(from.l, goal.l), t: mix(from.t, goal.t), w: mix(from.w, goal.w), h: mix(from.h, goal.h) }
           : goal;
-      paint(ringEl, ringBox.current);
+      paint(ringEl, cut(ringBox.current), onPage);
       const round = parseFloat(getComputedStyle(lit).borderTopLeftRadius) || 6;
       put(ringEl, 'border-radius', `${round + pad}px`);
       const inner = aim?.press ? visible(aim.press) : null;
       if (inner && g >= 1) {
-        paint(pressEl, clip(boxOf(inner), 2));
+        const ib = boxOf(inner);
+        paint(pressEl, cut({ l: ib.l - 2, t: ib.t - 2, w: ib.w + 4, h: ib.h + 4 }), onPage && !onScreenLayer(inner));
         put(pressEl, 'opacity', '1');
       } else put(pressEl, 'opacity', '0');
 
@@ -618,15 +682,20 @@ export function useOnlyTheLitControl({
     };
     // Scrolling under a full window would move a page nobody can see.
     const hold = (e: Event) => {
-      if (panel && !supportOpen() && !(e.target instanceof Element && e.target.closest('.tour-panel'))) {
+      if (!supportOpen() && !(e.target instanceof Element && e.target.closest('.tour-panel'))) {
         e.preventDefault();
       }
     };
+    // ⚠️ Only while a full window is up. A listener that may cancel a swipe makes the phone
+    // wait for the page's code before every scroll, so scrolling a busy page stuttered all
+    // through the tour for a rule that applies only to the windows.
     const kinds = ['pointerdown', 'mousedown', 'click', 'dblclick', 'auxclick'] as const;
     for (const k of kinds) window.addEventListener(k, guard, true);
     window.addEventListener('keydown', onKey, true);
-    window.addEventListener('wheel', hold, { passive: false });
-    window.addEventListener('touchmove', hold, { passive: false });
+    if (panel) {
+      window.addEventListener('wheel', hold, { passive: false });
+      window.addEventListener('touchmove', hold, { passive: false });
+    }
     return () => {
       for (const k of kinds) window.removeEventListener(k, guard, true);
       window.removeEventListener('keydown', onKey, true);

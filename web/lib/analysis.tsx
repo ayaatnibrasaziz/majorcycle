@@ -61,7 +61,14 @@ import type {
 // unattributable, which is the whole reason the last change left it alone.
 // Raise POOL_SIZE only after a real run has shown the step to 12 was clean.
 export const CHUNK_SIZE = 25;
-const POOL_SIZE = 3;
+// ⚡ RAISED 3 → 6 on 2026-12-19 (owner: "target 15 s or lower"). The note above, about
+// keeping this at 3, was about the REST path: there, a second caller doubled PostgREST's
+// CPU and nothing got faster. Since September the screener reads each stock's stored
+// price package over a direct database connection (`get_cycle_bars_packed`, a primary-key
+// read with no REST layer), and what is left per chunk is the ANALYSIS: ~40 ms of Python
+// per stock, one core per function. More functions at once is more cores. The database
+// sees 6 × analyze.py's 2 threads = 12 primary-key reads at a time.
+const POOL_SIZE = 6;
 // A chunk whose POST fails (cold-start timeout, transient network blip) is retried
 // inline this many extra times before its tickers are set aside — so one bad
 // request doesn't silently drop 10 valid tickers.
@@ -296,12 +303,15 @@ async function postChunk(
   const json = (await res.json()) as {
     results?: unknown[];
     unavailable?: string[];
+    errored?: string[];
     started_at?: string;
     finished_at?: string;
   };
   return {
     results: toCamel<RunResult[]>((json.results ?? []) as never),
     unavailable: json.unavailable ?? [],
+    // The ones worth asking again. A server without the field: all of them, as before.
+    errored: json.errored ?? json.unavailable ?? [],
     startedAt: json.started_at ?? '',
     finishedAt: json.finished_at ?? '',
   };
@@ -763,6 +773,8 @@ export function AnalysisProvider({
       // Genuine "not in our universe / insufficient history" — the server returns
       // these in a 200; they never succeed on retry, so they're final.
       const serverUnavailable: string[] = [];
+      // The subset that failed for a transient reason: only these are asked again.
+      const serverErrored: string[] = [];
       // Tickers whose whole chunk request FAILED (cold-start timeout, transient
       // network). Worth one warm retry pass — that's where the real skips came from.
       const chunkFailed: string[] = [];
@@ -813,6 +825,7 @@ export function AnalysisProvider({
           const r = await postWithRetry(tickers);
           allResults.push(...r.results);
           serverUnavailable.push(...r.unavailable);
+          serverErrored.push(...r.errored);
         } catch (err) {
           // A lapsed subscription is not a transient failure — every remaining
           // chunk would fail identically. Abort the whole run and let the UI say so,
@@ -872,6 +885,7 @@ export function AnalysisProvider({
               const r = await postWithRetry(tickers);
               allResults.push(...r.results);
               serverUnavailable.push(...r.unavailable);
+              serverErrored.push(...r.errored);
             } catch {
               if (!signal.aborted) stillFailed.push(...tickers);
             } finally {
@@ -894,7 +908,14 @@ export function AnalysisProvider({
       // it as a solo request removes the cross-ticker contention, so it succeeds
       // here just like the detail page does. Truly unknown / short-history tickers
       // return unavailable again (cheaply), so this is safe to run over all of them.
-      let reconcileFailed: string[] = [...new Set([...serverUnavailable, ...stillFailed])];
+      /*
+       * ⚡ Only what failed for a transient reason (owner, 2026-12-19). A company with too
+       * little history for the horizon is a definite answer, and asking again one at a time
+       * gave the same answer: every Long screen ended with ~15 of those re-run from the
+       * reader's phone, two at a time, a round trip each.
+       */
+      const definite = [...new Set(serverUnavailable)].filter((t) => !serverErrored.includes(t));
+      let reconcileFailed: string[] = [...new Set([...serverErrored, ...stillFailed])];
       if (!signal.aborted && reconcileFailed.length > 0) {
         setProgress((p) => ({ ...p, phase: 'reconciling' }));
         // Snapshot the set being rechecked. The displayed "Skipped" count is this
@@ -924,7 +945,7 @@ export function AnalysisProvider({
             } finally {
               if (!signal.aborted) {
                 setResults([...allResults]);
-                setUnavailable(reconcileInput.filter((x) => !recovered.has(x)));
+                setUnavailable([...definite, ...reconcileInput.filter((x) => !recovered.has(x))]);
               }
             }
           }
@@ -937,7 +958,7 @@ export function AnalysisProvider({
         reconcileFailed = stillOut;
       }
 
-      const finalUnavailable = reconcileFailed;
+      const finalUnavailable = [...definite, ...reconcileFailed];
       const finishedAt = new Date().toISOString();
       const aborted = signal.aborted;
       const finalMeta: RunMeta = { ...meta, finishedAt, cancelled: aborted };

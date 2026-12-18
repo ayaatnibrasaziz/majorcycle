@@ -70,6 +70,7 @@ export function StockTabs({
   return (
     <>
       <StockTabPanels
+        deferClosed
         panels={panels}
         onTabChange={onTabChange}
         // From 768px: the page's two actions beside the tabs (tablet: "Report" and a

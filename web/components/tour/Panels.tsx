@@ -578,8 +578,10 @@ export function HoldPanel({
     const root = document.querySelector<HTMLElement>('[data-tour-root]');
     if (!root || !support) return;
     root.dataset.support = 'open';
+    document.documentElement.dataset.tourSupport = 'open';
     return () => {
       delete root.dataset.support;
+      delete document.documentElement.dataset.tourSupport;
     };
   }, [support]);
   const reason = ctx?.reason ?? null;

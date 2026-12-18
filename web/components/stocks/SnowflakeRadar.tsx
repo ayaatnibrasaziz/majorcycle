@@ -7,9 +7,9 @@ import {
   PolarRadiusAxis,
   Radar,
   RadarChart,
-  ResponsiveContainer,
   Tooltip,
 } from 'recharts';
+import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import type { CycleAnalysis } from '@/lib/types';
 import { RATING_TIER_HEX, tierFromScore } from '@/lib/ratings';
@@ -335,7 +335,7 @@ export function SnowflakeRadar({ cycle }: Props) {
                 Not enough fundamental data to plot the scorecard.
               </div>
             ) : (
-            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 260 }}>
+            <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 260 }}>
               <RadarChart data={data} outerRadius={radius ?? '52%'} margin={{ top: 18, right: 18, bottom: 18, left: 18 }}>
                 <PolarGrid gridType="polygon" stroke="#E2E8F0" />
                 <PolarAngleAxis dataKey="subject" tick={labelled ? <AngleAxisTick /> : false} />
@@ -375,7 +375,7 @@ export function SnowflakeRadar({ cycle }: Props) {
                   }}
                 />
               </RadarChart>
-            </ResponsiveContainer>
+            </LazyResponsiveContainer>
             )}
           </div>
 

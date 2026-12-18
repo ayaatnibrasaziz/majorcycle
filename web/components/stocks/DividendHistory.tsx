@@ -6,11 +6,11 @@ import {
   Bar,
   BarChart,
   Cell,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import { CHART_RIGHT_AXIS_WIDTH, fmtPerShare } from '@/lib/format';
 import type { FundamentalsSnapshot } from '@/lib/types';
@@ -189,7 +189,7 @@ export function DividendHistory({ dividendHistory, fundamentals, currentClose }:
       </div>
       <div className="card-body">
         <div className="chart-canvas-wrap chart-h-sm">
-          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
+          <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
             <BarChart
               data={chartData}
               margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
@@ -260,7 +260,7 @@ export function DividendHistory({ dividendHistory, fundamentals, currentClose }:
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          </LazyResponsiveContainer>
         </div>
 
         <div className="summary-strip">

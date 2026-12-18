@@ -7,11 +7,11 @@ import {
   Bar,
   BarChart,
   Cell,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import type { Currency, FinancialStatement } from '@/lib/types';
 import { CHART_RIGHT_AXIS_WIDTH, fmtCompact, makeCompactAxisFormatter } from '@/lib/format';
@@ -273,7 +273,7 @@ export function QuarterlyFinancials({
           </div>
         ) : (
         <div className="chart-canvas-wrap chart-h-sm">
-          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
+          <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
             <BarChart
               data={chartData}
               margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
@@ -371,7 +371,7 @@ export function QuarterlyFinancials({
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          </LazyResponsiveContainer>
         </div>
         )}
         {chartData.length > 0 && !allZero && (

@@ -8,11 +8,11 @@ import {
   BarChart,
   Cell,
   Legend,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import { CHART_RIGHT_AXIS_WIDTH, fmtPerShare } from '@/lib/format';
 import type { Currency, EarningsHistoryItem } from '@/lib/types';
@@ -129,7 +129,7 @@ export function EarningsHistory({ earningsHistory, currency, currencyNote }: Pro
       </div>
       <div className="card-body">
         <div className="chart-canvas-wrap chart-h-sm">
-          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
+          <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
             <BarChart
               data={data}
               barGap={2}
@@ -252,7 +252,7 @@ export function EarningsHistory({ earningsHistory, currency, currencyNote }: Pro
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          </LazyResponsiveContainer>
         </div>
 
         <div className="summary-strip">
