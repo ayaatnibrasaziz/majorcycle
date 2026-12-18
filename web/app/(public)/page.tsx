@@ -5,8 +5,7 @@ import { pageMetadata } from '@/lib/seo';
 import { jsonLdScript, organizationJsonLd, websiteJsonLd } from '@/lib/jsonld';
 import { JsonLd } from '@/components/JsonLd';
 import { SignedInRedirect } from '@/components/landing/SignedInRedirect';
-import { LANDING, UNIVERSE_COUNT, depth } from '@/lib/landing';
-import { MAG7 } from '@/lib/mag7';
+import { UNIVERSE_COUNT } from '@/lib/landing';
 import { RATING_WEIGHTS, tierFromLabel } from '@/lib/ratings';
 import { learnPath } from '@/lib/learn';
 import { PRESETS } from '@/lib/presets';
@@ -14,12 +13,20 @@ import { Button } from '@/components/ui/button';
 import { CheckIcon } from '@/components/landing/CheckIcon';
 import { LandingFilm } from '@/components/landing/LandingFilm';
 import { Mag7Table } from '@/components/landing/Mag7Table';
+import { Mag7Cards } from '@/components/landing/Mag7Cards';
+import { InfoTip } from '@/components/ui/InfoTip';
+import { InfoOnlyLine } from '@/components/InfoOnlyLine';
+import { FREE_SCREENER_RUNS } from '@/lib/freeRuns';
+import { MAG7, mag7Rows } from '@/lib/mag7';
 import { LandingMotion } from '@/components/landing/LandingMotion';
 
 import './landing.css';
 
 // The worked example is Apple on the Medium preset (build_landing_snapshot.py PRESET).
 const MEDIUM_FALL = Math.abs(PRESETS.medium.pullbackThreshold);
+
+/** "Three", from the constant, so the free list cannot drift from the rule (11c-v). */
+const FREE_RUNS_WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five'][FREE_SCREENER_RUNS] ?? String(FREE_SCREENER_RUNS);
 
 export const metadata: Metadata = pageMetadata({
   path: '/',
@@ -58,8 +65,6 @@ const TIERS = [
  * ⚠️ NOTHING here types a figure. Every number is read from a snapshot.
  */
 export default function LandingPage() {
-  const s = LANDING;
-
   const asOf = (iso: string) =>
     new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -86,8 +91,8 @@ export default function LandingPage() {
               Which ones are worth your time?
             </h1>
             <p className="lead hero-lead">
-              MajorCycle checks every one of them three ways, scores it out of 100 and ranks
-              the list. You start from a shortlist, not a search.
+              Each one checked three ways, scored out of 100 and ranked. You start from a
+              shortlist, not a search.
             </p>
             {/* The site's own Button, not a landing-only lookalike. Its `primary`
                 variant carries the contrast fix its gradient needs (see
@@ -99,19 +104,16 @@ export default function LandingPage() {
                   Create a free account <span className="arw">→</span>
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg" className="hero-second">
-                <Link href="#how-it-works">See how it works</Link>
-              </Button>
+              {/* One main button per screen (simplify plan, Stage 7): the second
+                  action is a link, not a second button. */}
+              <Link className="lp-link hero-second" href="#how-it-works">
+                See how it works <span className="arw">→</span>
+              </Link>
             </div>
             {/* Disclaimer above the fold — CLAUDE.md #4/#12/#24. The film's last
-                scene shows ratings, so this page still owes it. */}
-            <p className="disc">
-              <span className="tag">Information only</span>
-              <span>
-                Educational analysis, not financial advice. Nothing here is a
-                recommendation to buy, hold or sell.
-              </span>
-            </p>
+                scene shows ratings, so this page still owes it. One line since
+                Stage 7; the full wording is in "Before you use it" and the footer. */}
+            <InfoOnlyLine className="disc" />
           </div>
 
           <LandingFilm />
@@ -154,10 +156,8 @@ export default function LandingPage() {
               <p className="eyebrow">How it works</p>
               <h2 style={{ marginTop: '10px' }}>Every company gets the same three checks.</h2>
               <p className="lead" style={{ marginTop: '18px' }}>
-                Shares fall and recover in a pattern, and for most established companies
-                the size of those falls settles into a range. That range is the
-                company&rsquo;s <strong>Major Cycle</strong>. Two of the three checks
-                measure it; the first asks whether the business underneath is any good.
+                Two measure where the share sits in its own cycle. The first asks whether
+                the business is any good.
               </p>
             </div>
 
@@ -174,12 +174,6 @@ export default function LandingPage() {
                     <CheckIcon kind="health" />
                   </div>
                   <p className="ask">Is the business sound?</p>
-                  <p>
-                    Five things from the company&rsquo;s accounts: profitability, balance
-                    sheet, growth, cash flow and shareholder returns. Where the accounts
-                    don&rsquo;t give enough to judge, we withhold the score rather than
-                    guess.
-                  </p>
                 </div>
               </div>
               <div className="card">
@@ -194,11 +188,6 @@ export default function LandingPage() {
                     <CheckIcon kind="valuation" />
                   </div>
                   <p className="ask">How far has it fallen, against how far it usually falls?</p>
-                  <p>
-                    The deeper a share sits inside its own usual range, the higher it
-                    scores. A weak business is marked down, so a share that is cheap
-                    because the company is failing cannot pass as a bargain.
-                  </p>
                 </div>
               </div>
               <div className="card">
@@ -213,10 +202,6 @@ export default function LandingPage() {
                     <CheckIcon kind="payoff" />
                   </div>
                   <p className="ask">When it falls, how well does it bounce back?</p>
-                  <p>
-                    How far its typical recovery has gone past its typical fall, and how
-                    much history that pattern rests on.
-                  </p>
                 </div>
               </div>
             </div>
@@ -252,7 +237,6 @@ export default function LandingPage() {
             </div>
 
             <p className="body" style={{ marginTop: '18px', fontSize: '14px' }}>
-              Want the detail?{' '}
               <Link className="lp-link" href={learnPath('how-to-read-a-majorcycle-rating')}>
                 How to read a MajorCycle rating <span className="arw">→</span>
               </Link>
@@ -268,14 +252,17 @@ export default function LandingPage() {
             <p className="eyebrow">Real output</p>
             <h2 style={{ marginTop: '10px' }}>This is what a run gives you.</h2>
             <p className="lead" style={{ marginTop: '18px' }}>
-              The shortlist at the end of the film is not a mock-up. It is this run, over
-              seven companies everybody knows.
+              The shortlist at the end of the film is this run, over seven companies
+              everybody knows.
             </p>
           </div>
           <p className="card-note" style={{ margin: '28px 0 9px' }}>
             {runLabel}
           </p>
-          <Mag7Table snapshot={MAG7} />
+          <div className="m7-run-table">
+            <Mag7Table snapshot={MAG7} />
+          </div>
+          <Mag7Cards rows={mag7Rows(MAG7)} />
           <p
             style={{
               marginTop: '12px',
@@ -287,11 +274,18 @@ export default function LandingPage() {
           >
             Overall is Financial Health {RATING_WEIGHTS.health}%, Valuation{' '}
             {RATING_WEIGHTS.valuation}% and Cycle Payoff {RATING_WEIGHTS.payoff}%.{' '}
-            <strong>Current DD%</strong> is how far below its last high the stock sits today,{' '}
-            <strong>Typical DD%</strong> is the average depth of its past low points,{' '}
-            <strong>Lower Bound%</strong> is the deepest fall in its record, and{' '}
-            <strong>Low points</strong> counts how often its falls bottomed out more than{' '}
-            {MEDIUM_FALL}% below a high. Information only — not financial advice.
+            {/* The four definitions moved into the ⓘ (simplify plan, Stage 7: help
+                text into the ⓘ). Every word is kept; only where it sits changed. */}
+            <span className="m7-meaning">
+              What the figures mean
+              <InfoTip label="What the figures mean">
+                <strong>Current DD%</strong> is how far below its last high the stock sits
+                today, <strong>Typical DD%</strong> is the average depth of its past low
+                points, <strong>Lower Bound%</strong> is the deepest fall in its record, and{' '}
+                <strong>Low points</strong> counts how often its falls bottomed out more than{' '}
+                {MEDIUM_FALL}% below a high.
+              </InfoTip>
+            </span>
           </p>
         </div>
       </section>
@@ -318,10 +312,13 @@ export default function LandingPage() {
                   <li>The drawdown overlay, with its cycle bands</li>
                   <li>Every fundamentals and sentiment section</li>
                   <li>Analyst targets and consensus, shown verbatim</li>
+                  <li>{FREE_RUNS_WORD} free screens to try the screener</li>
                 </ul>
                 {/* The free card carries its own way in, so the two plans end level and
                     each offers the step that belongs to it. */}
-                <Button asChild variant="outline" className="mt-[18px]">
+                {/* One main button per section, and it is the one this page exists
+                    for (simplify plan, Stage 7): the free account. */}
+                <Button asChild variant="primary" className="plan-cta mt-[18px]">
                   <Link href="/signup">
                     Create a free account <span className="arw">→</span>
                   </Link>
@@ -341,11 +338,9 @@ export default function LandingPage() {
                   <li>The Opportunity Map and the ranked results table</li>
                   <li>Downloadable report, CSV and Excel exports</li>
                 </ul>
-                <Button asChild variant="primary" className="mt-[18px]">
-                  <Link href="/pricing">
-                    See pricing <span className="arw">→</span>
-                  </Link>
-                </Button>
+                <Link className="lp-link plan-link" href="/pricing">
+                  See pricing <span className="arw">→</span>
+                </Link>
               </div>
             </div>
           </div>
@@ -365,37 +360,37 @@ export default function LandingPage() {
                   has not quietly gone missing. */}
               <h3 className="h">These are algorithmic summaries.</h3>
               <p>
-                Every score on this site is produced by a formula running over public market
-                data, refreshed nightly. No human reviews an individual company before you
-                see its rating, and no score is stored — each one is recalculated from the
-                raw price history and the latest filings every time you ask for it.
+                Every score comes from a formula run over public market data, refreshed
+                nightly. No human reviews a company before you see its rating, and no score
+                is stored.
               </p>
             </div>
             <div className="rule" />
             <div>
               <h3 className="h">A ranking is where research starts, not where it ends.</h3>
               <p>
-                MajorCycle narrows {UNIVERSE_COUNT} companies down to a handful worth your
-                attention. What
-                it cannot know is why a company fell, what management is
-                doing about it, what happens at the next earnings date, or anything at all
-                about your own circumstances. Treat a high rating as a reason to go and read
-                about the company — never as a reason to buy it.
+                MajorCycle narrows {UNIVERSE_COUNT} companies to a handful. It cannot know
+                why a company fell, what happens at the next earnings date, or anything about
+                your circumstances. Treat a high rating as a reason to read about the company
+                — never as a reason to buy it.
               </p>
             </div>
             <div className="rule" />
             <div>
               <h3 className="h">Information only — not financial advice.</h3>
               <p>
-                MajorCycle is an educational tool. Nothing on this site is a recommendation
-                to buy, hold or sell any security, and we are not licensed to give personal
-                financial advice. Analyst recommendations shown alongside our scores are
-                third-party data, reproduced verbatim, and are not our view. Past patterns
-                are not a forecast — a stock that has fallen{' '}
-                {depth(s.typicalDrawdownPct)} nine times can fall 60% on the tenth.
+                Nothing on this site is a recommendation to buy, hold or sell, and we are not
+                licensed to give personal financial advice. Analyst views shown are
+                third-party data, not ours. Past patterns are not a forecast.
               </p>
             </div>
           </div>
+          {/* The long form is one tap away (simplify plan, Stage 7). */}
+          <p className="honest-more">
+            <Link className="lp-link lp-link--dark" href="/disclaimer">
+              Read the full disclaimer <span className="arw">→</span>
+            </Link>
+          </p>
         </div>
       </section>
 

@@ -201,13 +201,7 @@ export function LoginForm() {
       <GoogleSignIn next={next} onError={setError} disabled={loading} label="continue_with" />
 
       <AgreeToTerms action="continuing" />
-
-      <p className="mt-7 pt-6 border-t border-[var(--border)] text-center text-[13px] text-[var(--text-secondary)]">
-        New to MajorCycle?{' '}
-        <Link href="/signup" className="text-[var(--brand-mid)] font-semibold hover:text-[var(--brand-deep)] transition-colors">
-          Create a free account
-        </Link>
-      </p>
+      {/* No "New to MajorCycle?" line since Stage 7: the header's "Sign up free" does it. */}
     </AuthCard>
   );
 }

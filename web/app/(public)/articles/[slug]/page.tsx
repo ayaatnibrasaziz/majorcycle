@@ -115,9 +115,8 @@ export default async function ArticlePage({
           // ⚠️ This promised that "every figure here is measured with the same
           // code the product runs" — true of the first piece, and a claim about
           // every future one (owner, 2026-08-29). An article may quote a
-          // regulator, a filing or a study we did not run. The same sentence was
-          // on the index; both were changed together, because a claim fixed on
-          // one surface and left on another is CLAUDE.md 11c in miniature.
+          // regulator, a filing or a study we did not run. Kept under the Related
+          // links (owner, 12 Dec, as on the live site).
           <>
             This article says where its figures came from and which day they were
             taken. <Link href={ARTICLES_INDEX_PATH}>See the other articles</Link>,

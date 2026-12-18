@@ -19,7 +19,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { HAVE_E2E_CREDENTIALS, signIn } from './lib/session';
 
-const PAGE = '/stocks/us/AAPL';
+// Smart Money is in the Sentiment tab (simplify plan, Stage 5); the address opens it.
+const PAGE = '/stocks/us/AAPL#sentiment';
 
 async function lineTips(page: Page) {
   await page.goto(PAGE);
@@ -59,6 +60,9 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
   test('one tap opens each Smart Money ⓘ; a second tap and a tap elsewhere close it', async ({ page }) => {
+    // Sign-in, the stock page and its full history, then ten taps: the default 60s left
+    // no room on a cold dev compile (it timed out at the last taps, 1 run in 3).
+    test.setTimeout(150_000);
     await signIn(page);
     const tips = await lineTips(page);
     const want = [/Award, Gift and Other filings are listed but not counted/, /Each firm is counted once/];
@@ -86,6 +90,7 @@ test.describe('on a desktop', () => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'set E2E_EMAIL + E2E_PASSWORD to run');
 
   test('CONTROL: hover opens, a later click still closes it', async ({ page }) => {
+    test.setTimeout(150_000);
     await signIn(page);
     const tip = (await lineTips(page)).first();
     await tip.hover();

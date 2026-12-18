@@ -1,6 +1,7 @@
 import { PublicFooter } from '@/components/PublicFooter';
 import { PublicHeader } from '@/components/PublicHeader';
 import { SignedInHomeLinks } from '@/components/SignedInHomeLinks';
+import { StartAtTop } from '@/components/StartAtTop';
 
 // Origin of the Supabase project, derived from the public URL — used to warm the
 // TLS connection before the auth token exchange fires (see preconnect below).
@@ -51,6 +52,8 @@ export default function PublicLayout({
       {/* A signed-in reader's "Home" / "How it works" clicks go straight to Browse,
           so the landing is never drawn on the way (components/SignedInHomeLinks). */}
       <SignedInHomeLinks />
+      {/* A page opened from a link starts at its top, short pages included. */}
+      <StartAtTop />
 
       {/* Content area. The width lives with the PAGE, via <PageFrame> — this
           used to be a hard-coded max-w-[440px], which put long-form prose down

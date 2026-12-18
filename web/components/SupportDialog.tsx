@@ -2,13 +2,7 @@
 
 import { LifeBuoy } from 'lucide-react';
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogSheetContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { ContactForm } from '@/app/(public)/contact/ContactForm';
 
 /**
@@ -30,7 +24,7 @@ export function SupportDialog({
   defaultName = '',
   defaultEmail = '',
   /** Shown above the form — lets the caller name the situation (e.g. a dispute hold). */
-  description = 'Tell us what’s happened and we’ll get back to you by email.',
+  description = 'Tell us what’s going on and we’ll reply by email.',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -40,27 +34,23 @@ export function SupportDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <div className="mb-1 flex items-center gap-2.5">
-            <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-[var(--brand-light)]">
-              <LifeBuoy
-                className="h-[13px] w-[13px] text-[var(--brand-mid)]"
-                strokeWidth={2.2}
-              />
-            </span>
-            <DialogTitle>Contact support</DialogTitle>
-          </div>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-
-        <div className="p-5">
-          <ContactForm
-            defaultName={defaultName}
-            defaultEmail={defaultEmail}
-          />
+      {/* A sheet from the bottom on a phone, centred from 768px (simplify plan, Stage 4). */}
+      <DialogSheetContent data-support-dialog>
+        <DialogSheetHeader
+          icon={
+            <LifeBuoy
+              className="h-[18px] w-[18px] flex-shrink-0 text-[var(--brand-mid)]"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          }
+          title="Contact support"
+          description={description}
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto px-[18px] py-4">
+          <ContactForm defaultName={defaultName} defaultEmail={defaultEmail} />
         </div>
-      </DialogContent>
+      </DialogSheetContent>
     </Dialog>
   );
 }

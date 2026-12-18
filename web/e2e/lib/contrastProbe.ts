@@ -124,7 +124,9 @@ export const PROBE = `(() => {
       .trim();
     if (!txt) { out.skipped.noText++; return; }
     const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none') { out.skipped.hidden++; return; }
+    // checkVisibility() also catches text inside a CLOSED <details> (the Account rows,
+    // simplify plan Stage 4), which keeps a layout box nobody can see.
+    if (cs.visibility === 'hidden' || cs.display === 'none' || (el.checkVisibility && !el.checkVisibility())) { out.skipped.hidden++; return; }
     // Fully transparent anywhere up the chain: genuinely invisible, nothing to
     // measure. This replaces a check on the element's OWN opacity, which let a
     // subtree hidden by its parent through.
@@ -393,6 +395,7 @@ export async function measure(
     undefined,
     { timeout: 15_000 },
   );
+  await waitForHashRow(page, path);
 
   // 20s, not 10: a COLD `next dev` route compile regularly runs past ten
   // seconds on a 2-core CI box, and the article page timed out here once per
@@ -519,4 +522,22 @@ export async function measure(
   });
 
   return (await page.evaluate(PROBE)) as Probe;
+}
+
+/**
+ * A path like `/account#password` names a row that opens from the address (simplify
+ * plan, Stage 4). Wait until it IS open: a closed row hides its form, and a probe that
+ * measured the page before it opened would report the form clean without seeing it.
+ */
+export async function waitForHashRow(page: Page, path: string): Promise<void> {
+  const hash = path.includes('#') ? path.slice(path.indexOf('#') + 1) : '';
+  if (!hash) return;
+  await page.waitForFunction(
+    (id) => {
+      const d = document.getElementById(id);
+      return d instanceof HTMLDetailsElement && d.open;
+    },
+    hash,
+    { timeout: 30_000 },
+  );
 }

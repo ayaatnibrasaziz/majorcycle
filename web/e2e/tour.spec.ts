@@ -1,0 +1,380 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+import { signInAs } from './lib/session';
+import { createThrowawayUser, HAVE_SERVICE_ROLE, type ThrowawayUser } from './lib/throwawayUser';
+import { act, expectStep, measure, nextButton, settled, stubScreens, tourCard } from './lib/tour';
+
+/**
+ * The onboarding tour on the live pages (docs/onboarding-plan.md): every plan, every step,
+ * 320 to 1920, and the ways it can go wrong. The screener's answers are stubbed from the
+ * tour's own stored example, so no test runs a market on the shared database.
+ */
+// Every test makes (or, for the sizes, finds in its own worker) its own account, so CI may
+// split the file across its machines test by test.
+test.describe.configure({ mode: 'parallel' });
+test.skip(!HAVE_SERVICE_ROLE, 'set SUPABASE_SERVICE_ROLE_KEY + NEXT_PUBLIC_SUPABASE_URL to run');
+
+const users: ThrowawayUser[] = [];
+test.afterAll(async () => {
+  for (const u of users) await u.remove();
+});
+
+const days = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+type Saved = { status: string; step: number; market?: string; run?: string; stock?: string };
+const saved = async (u: ThrowawayUser) => (await u.read<{ tour_progress: Saved | null }>('tour_progress')).tour_progress;
+
+async function reader(label: string, profile: Record<string, unknown> = {}, usedScreens = 0): Promise<ThrowawayUser> {
+  const u = await createThrowawayUser(`tour${label}`, { country: 'US', tour_progress: { status: 'due', step: 1 }, ...profile });
+  users.push(u);
+  if (usedScreens) {
+    const { error } = await u.admin
+      .from('free_screener_runs')
+      .insert(Array.from({ length: usedScreens }, () => ({ user_id: u.id, ticker_count: 5, started_at: days(-1) })));
+    if (error) throw new Error(error.message);
+  }
+  return u;
+}
+
+async function start(page: Page, u: ThrowawayUser, size = { width: 1280, height: 820 }) {
+  page.setDefaultTimeout(30_000);
+  await page.setViewportSize(size);
+  await signInAs(page, u.email, u.password);
+}
+
+/** From wherever the tour is to `to`, doing what each step asks. Returns the steps seen. */
+async function walk(page: Page, to: number): Promise<number[]> {
+  const seen: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    await settled(page);
+    const step = Number(await page.locator('[data-tour-root]').getAttribute('data-step'));
+    seen.push(step);
+    if (step >= to) return seen;
+    await act(page, step);
+    await expect(page.locator('[data-tour-root]')).not.toHaveAttribute('data-step', String(step), { timeout: 60_000 });
+  }
+  throw new Error(`never reached ${to}: ${seen.join()}`);
+}
+
+test('a first sign-in: the terms, then the whole tour, then the Screener', async ({ page }) => {
+  test.setTimeout(240_000);
+  const u = await reader('first', { acknowledged_disclaimer_at: null, tour_progress: null });
+  await stubScreens(page, { delayMs: 300 });
+  await start(page, u);
+
+  const gate = page.getByRole('dialog', { name: /welcome to majorcycle/i });
+  await expect(gate).toBeVisible();
+  await expect(page.locator('[data-tour-root]'), 'the tour waits for the terms').toHaveCount(0);
+  await expect(gate.getByRole('button', { name: /sign out/i }), 'owner, 14 Dec: not on this window').toHaveCount(0);
+  const proceed = gate.getByRole('button', { name: /continue to majorcycle/i });
+  await expect(async () => {
+    await gate.getByRole('checkbox').check();
+    await expect(proceed).toBeEnabled({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await proceed.click();
+  await expectStep(page, 1);
+
+  // Nothing is chosen for them, and nothing but the lit control answers.
+  await walk(page, 3);
+  await expect(page.locator('.run-list-card[aria-pressed="true"]')).toHaveCount(0);
+  await page.locator('a[href="/stocks"]').first().click({ force: true });
+  await page.waitForTimeout(600);
+  expect(new URL(page.url()).pathname).toBe('/run');
+  await expectStep(page, 3);
+
+  await act(page, 3, { list: 'tsx60' });
+  await expectStep(page, 4);
+  await settled(page);
+  await page.locator('.preset-btn[data-preset="short"]').click({ force: true });
+  await page.waitForTimeout(400);
+  await expectStep(page, 4);
+
+  // Back, and the market is theirs to choose again.
+  await tourCard(page).getByRole('button', { name: 'Back' }).click();
+  await expectStep(page, 3);
+  await expect(page.locator('.run-list-card[aria-pressed="true"]')).toHaveCount(0);
+
+  await settled(page);
+  await act(page, 3, { list: 'asx200' });
+  await walk(page, 8);
+  // Tip 1 stays applied, exactly once (it is a toggle on the page itself).
+  await expect(page.locator('[data-tour-root]')).toHaveAttribute('data-step', '8');
+  await expect(page.locator('[data-row]').first()).toBeVisible();
+  await expect(page.locator('tbody').getByText(/^(Neutral|Cautious|Bearish)$/)).toHaveCount(0);
+  await act(page, 8);
+  await expectStep(page, 9);
+  // Deepest first: descending, not the other way up.
+  await expect(page.locator('th[data-col="cyclePos"]')).toHaveAttribute('aria-sort', 'descending');
+
+  // Back from the stock is the list again, to pick another.
+  await walk(page, 10);
+  await tourCard(page).getByRole('button', { name: 'Back' }).click();
+  await expectStep(page, 9);
+  await settled(page);
+  expect(new URL(page.url()).pathname).toBe('/results');
+
+  const seen = await walk(page, 17);
+  expect(seen).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  await page.getByRole('button', { name: /^Keep exploring free · 2 screens left$/ }).click();
+  await expectStep(page, 'spot');
+  await settled(page);
+  expect(new URL(page.url()).pathname).toBe('/account');
+  await expect.poll(async () => (await saved(u))?.status).toBe('done');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.waitForURL(/\/run$/);
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+
+  // Finished is finished: it never opens by itself again.
+  await page.reload();
+  await expect(page.locator('.run-list-card').first()).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+});
+
+test('it carries on after a reload, a turned phone, and on another device', async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const u = await reader('resume');
+  await stubScreens(page);
+  await start(page, u, { width: 390, height: 844 });
+  await walk(page, 4);
+  await page.reload();
+  await expectStep(page, 4);
+  await settled(page);
+  await expect(page.locator('.run-list-card[data-list="asx200"]')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expectStep(page, 4);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await walk(page, 12);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await settled(page);
+  await expectStep(page, 12);
+  await page.reload();
+  await expectStep(page, 12);
+  await expect.poll(async () => (await saved(u))?.step).toBe(12);
+
+  await page.goto('/learn');
+  // Another device has never run their screen: it picks up on the stored example.
+  const other = await browser.newContext();
+  const page2 = await other.newPage();
+  await u.patch({ tour_progress: { status: 'active', step: 6, market: 'asx200', run: 'real', scored: 195, good: 69 } });
+  await start(page2, u);
+  await expectStep(page2, 6);
+  await settled(page2);
+  await expect(page2.locator('[data-tour-example-note]')).toBeVisible();
+  await other.close();
+});
+
+test('no free screens left: the example all the way, and nothing is run', async ({ page }) => {
+  test.setTimeout(240_000);
+  const u = await reader('none', { country: 'PH' }, 3);
+  let runs = 0;
+  await page.route('**/api/analyze**', (route) => {
+    runs += 1;
+    return route.abort();
+  });
+  await start(page, u, { width: 390, height: 844 });
+  const seen = await walk(page, 17);
+  expect(seen).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+  expect(runs).toBe(0);
+  await expect(page.locator('.tour-panel').getByText('₱299')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start 7-day free trial' })).toBeVisible();
+  await page.getByRole('button', { name: 'Keep browsing free' }).click();
+  await expectStep(page, 'spot');
+  await settled(page);
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.waitForURL(/\/run$/);
+});
+
+test('a plan on hold: the example, then the one button that fixes it, and no sale', async ({ page }) => {
+  test.setTimeout(240_000);
+  const u = await reader('hold', { subscription_status: 'past_due', current_period_end: days(-20) });
+  await start(page, u);
+  const seen = await walk(page, 17);
+  expect(seen).not.toContain(16);
+  const panel = page.locator('.tour-panel');
+  await expect(panel.getByRole('button', { name: 'Update my card' })).toBeVisible();
+  await expect(panel.getByText(/free trial|Subscribe/)).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Finish the tour' }).click();
+  await expectStep(page, 'spot');
+  await settled(page);
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  expect(new URL(page.url()).pathname, 'the card is updated on this page').toBe('/account');
+  // Outside the tour the example is gone, and /results is refused as ever.
+  await page.goto('/results');
+  await page.waitForURL(/\/run$/);
+  await page.goto('/results?tour=1');
+  await expect(page.locator('.results-empty')).toBeVisible();
+  await expect(page.locator('.tier-badge')).toHaveCount(0);
+});
+
+test('a paying reader is sold nothing', async ({ page }) => {
+  test.setTimeout(240_000);
+  const u = await reader('paid', { subscription_status: 'active', current_period_end: days(20) });
+  await stubScreens(page);
+  await start(page, u);
+  await walk(page, 17);
+  const panel = page.locator('.tour-panel');
+  await expect(panel.getByRole('heading', { name: 'You’re all set' })).toBeVisible();
+  await expect(panel.locator('.tour-price')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Finish' }).click();
+  await expectStep(page, 'spot');
+});
+
+test('Finish later puts it away, and Account brings it back to the same step', async ({ page }) => {
+  test.setTimeout(180_000);
+  const u = await reader('later');
+  await start(page, u);
+  await walk(page, 4);
+  await tourCard(page).getByRole('button', { name: 'Finish later' }).click();
+  await expectStep(page, 'spot');
+  await settled(page);
+  expect(new URL(page.url()).pathname).toBe('/account');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.waitForURL(/\/run$/);
+  await expect.poll(async () => await saved(u)).toMatchObject({ status: 'later', step: 4, market: 'asx200' });
+  await page.goto('/account');
+  await expect(page.locator('[data-tour-row]')).toBeVisible();
+  await page.waitForTimeout(1_000);
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  await page.locator('[data-tour-row]').click();
+  await expectStep(page, 4);
+});
+
+test('a tour opened from Account ends on Account, not on the Screener', async ({ page }) => {
+  test.setTimeout(180_000);
+  // Owner, 2026-12-18: someone who chose "Take the tour" from Account is sent back there.
+  const u = await reader('fromacct', {
+    tour_progress: { status: 'later', step: 16, market: 'sp500', run: 'example', stock: 'us/AAPL' },
+  });
+  await stubScreens(page);
+  await start(page, u);
+  await page.goto('/account');
+  await expect(async () => {
+    await page.locator('[data-tour-row]').click({ timeout: 2_000 });
+    await expectStep(page, 16, 3_000);
+  }).toPass({ timeout: 30_000 });
+  await expect.poll(async () => (await saved(u)) as Saved & { from?: string }).toMatchObject({ from: 'account' });
+  await walk(page, 17);
+  await page.locator('.tour-panel').getByRole('button', { name: /^Keep exploring free/ }).click();
+  await expectStep(page, 'spot');
+  await settled(page);
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  await page.waitForTimeout(1_500);
+  expect(new URL(page.url()).pathname).toBe('/account');
+});
+
+test('an account from before the tour is never interrupted, and can still take it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const u = await reader('old', { tour_progress: null });
+  await start(page, u);
+  await expect(page.locator('.run-list-card[aria-pressed="true"]')).toHaveCount(1);
+  await page.waitForTimeout(1_500);
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  await page.goto('/account');
+  await expect(async () => {
+    await page.locator('[data-tour-row]').click({ timeout: 2_000 });
+    await expectStep(page, 1, 3_000);
+  }).toPass({ timeout: 30_000 });
+});
+
+test('a screen that fails offers the example; a stock with no page offers the list', async ({ page }) => {
+  test.setTimeout(240_000);
+  const u = await reader('fail');
+  await stubScreens(page, { fail: true });
+  await start(page, u);
+  await walk(page, 5);
+  await act(page, 5);
+  await expect(tourCard(page).getByRole('heading', { name: 'That screen didn’t finish' })).toBeVisible({ timeout: 90_000 });
+  await tourCard(page).getByRole('button', { name: 'Show an example' }).click();
+  await expectStep(page, 6);
+  await settled(page);
+
+  await u.patch({ tour_progress: { status: 'active', step: 11, market: 'asx200', run: 'example', stock: 'us/ZZZZQ' } });
+  await page.goto('/run');
+  await expect(tourCard(page).getByRole('heading', { name: 'No chart to read here' })).toBeVisible({ timeout: 60_000 });
+  await tourCard(page).getByRole('button', { name: 'Back to the list' }).click();
+  await expectStep(page, 9);
+  await settled(page);
+});
+
+const SIZES: Array<[number, number]> = [
+  [320, 568], [360, 740], [390, 844], [414, 896], [600, 960], [768, 1024], [844, 390], [1023, 768], [1024, 768], [1280, 800], [1440, 900], [1920, 1080],
+];
+for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
+  test(`step ${step} fits from 320 to 1920`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const u = users.find((x) => x.email.startsWith('toursizes')) ?? (await reader('sizes', { country: 'PH' }, 3));
+    await u.patch({
+      tour_progress: { status: 'active', step, market: 'asx200', run: step >= 6 ? 'example' : undefined, stock: 'au/CBA', scored: 195, good: 69 },
+    });
+    await start(page, u);
+    await expectStep(page, step);
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await settled(page);
+      await expectStep(page, step);
+      const m = await measure(page);
+      const at = `step ${step} at ${width}x${height}: ${JSON.stringify(m)}`;
+      expect(m.sideways, at).toBe(0);
+      expect(m.clipped, at).toEqual([]);
+      expect(m.card.l, at).toBeGreaterThanOrEqual(0);
+      expect(m.card.r, at).toBeLessThanOrEqual(m.vw + 0.5);
+      expect(m.card.t, at).toBeGreaterThanOrEqual(0);
+      expect(m.card.b, at).toBeLessThanOrEqual(m.vh + 0.5);
+      expect(m.pressCovered, at).toBe(0);
+      // A short screen cannot hold the card and a whole chart; the right-hand end of it, today, stays clear.
+      expect(m.ringCovered, at).toBeLessThan(height < 600 ? 0.85 : 0.5);
+      if ([320, 844].includes(width) && [3, 4, 5, 7, 8, 10, 14].includes(step)) {
+        // What they are asked to press really is what a finger there would press.
+        const hit = await page.evaluate(() => {
+          const press = document.querySelector<HTMLElement>('.tour-press')!;
+          const box = (press.style.opacity === '1' ? press : document.querySelector('.tour-ring')!).getBoundingClientRect();
+          const el = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return !!el && !el.closest('[data-tour-card]') && !el.closest('header');
+        });
+        expect(hit, `nothing covers the control: ${at}`).toBe(true);
+      }
+    }
+    if ([1, 3, 12, 15, 16, 17].includes(step)) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await settled(page);
+      await page.waitForTimeout(step === 1 ? 2_600 : 1_200);
+      const { violations } = await new AxeBuilder({ page }).include('[data-tour-root]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+    }
+  });
+}
+
+test('the keyboard reaches the lit control and the card, and nothing else', async ({ page }) => {
+  test.setTimeout(120_000);
+  const u = await reader('keys');
+  await start(page, u);
+  await settled(page);
+  await page.keyboard.press('Tab');
+  const names = new Set<string>();
+  for (let i = 0; i < 4; i++) {
+    names.add(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''));
+    await page.keyboard.press('Tab');
+  }
+  expect([...names].sort()).toEqual(['Finish later', 'Next']);
+  await nextButton(page).focus();
+  await page.keyboard.press('Enter');
+  await expectStep(page, 2);
+  await nextButton(page).click();
+  await expectStep(page, 3);
+  await settled(page);
+  const at3 = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    at3.add(
+      await page.evaluate(() => {
+        const a = document.activeElement as HTMLElement;
+        return a.dataset.list ?? a.textContent?.trim() ?? '';
+      }),
+    );
+  }
+  expect([...at3].sort()).toEqual(['Back', 'Finish later', 'all', 'asx200', 'sp500', 'tsx60']);
+});

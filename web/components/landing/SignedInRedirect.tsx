@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { POST_AUTH_HOME } from '@/lib/url';
+import { useHydrated } from '@/lib/useHydrated';
 
 /**
  * Supabase's session cookie: `sb-<project>-auth-token`, or `…-auth-token.0` when it is
@@ -38,14 +39,22 @@ export const EARLY_REDIRECT_JS =
  * early script above, and again from React as a fallback.
  *
  * It only asks whether a session cookie EXISTS, never whether it is valid: an expired
- * one goes to /stocks, where the gatekeeper refreshes it or sends the reader to sign
+ * one goes to the Screener (POST_AUTH_HOME), where the gatekeeper refreshes it or sends the reader to sign
  * in — the same place an expired session went before. Reads no data, sends nothing.
  */
 export function SignedInRedirect() {
   const router = useRouter();
+  const hydrated = useHydrated();
   useEffect(() => {
     if (SESSION_COOKIE.test(document.cookie)) router.replace(POST_AUTH_HOME);
   }, [router]);
+  // The script only belongs in the SERVER's HTML, where the browser runs it while
+  // reading the page. Reaching `/` by a click inside the site mounts this in the
+  // browser instead, where React never runs a <script> and says so in the console
+  // ("Encountered a script tag…", owner 12 Dec). There the effect above redirects, so
+  // the tag is dropped once hydrated (useHydrated is false on the server and during
+  // hydration, so the server HTML and the first browser render still match).
+  if (hydrated) return null;
   // suppressHydrationWarning: the browser has already run it; React must leave it be.
   return <script dangerouslySetInnerHTML={{ __html: EARLY_REDIRECT_JS }} suppressHydrationWarning />;
 }

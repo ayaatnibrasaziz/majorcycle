@@ -156,7 +156,9 @@ const PATHS = [
   '/stocks/us/AAPL',
   '/run',
   '/results',
-  '/request',
+  // Request a Ticker, inside the Stocks search since the simplify plan's Stage 6 (the
+  // /request page is now a redirect): a search that finds nothing we cover.
+  '/stocks?q=Austral%20Gold',
   '/account',
 ] as const;
 
@@ -183,7 +185,13 @@ async function seedResults(page: Page): Promise<void> {
  * to 60 everywhere — would have let the ENTITLED sweep start measuring a page that had
  * barely begun to paint. The floors are the pages' real sizes, not round guesses.
  */
-const MIN_ELEMENTS = { full: 120, upsell: 60 } as const;
+/* `screener`: since the simplify plan's Stage 2 (2026-12) the Screener shows four list
+   cards, three horizon cards and one button, with the rest folded into Customise —
+   about 110 elements at rest, under `full`. Its own floor, plus the run area itself as
+   a second positive signal in `ready`, rather than lowering the floor for every page. */
+const MIN_ELEMENTS = { full: 120, upsell: 60, screener: 90 } as const;
+const floorFor = (path: string, paidOnly = false) =>
+  paidOnly ? MIN_ELEMENTS.upsell : path === '/run' ? MIN_ELEMENTS.screener : MIN_ELEMENTS.full;
 
 /**
  * Load a route and wait for it to stop being half-built.
@@ -218,6 +226,7 @@ async function ready(
       timeout: 120_000,
     })
     .toBeGreaterThan(floor);
+  if (path === '/run') await expect(page.locator('[data-run-dock] button.btn-run')).toBeVisible();
   await page.waitForTimeout(600);
 }
 
@@ -294,7 +303,10 @@ function report(label: string, failures: string[]): void {
 test.describe('no signed-in page scrolls sideways — FREE account', () => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'set E2E_EMAIL + E2E_PASSWORD to run');
 
-  for (const path of PATHS) {
+  // Not /results: for this account (no screen run) it redirects to /run (simplify
+  // plan, Stage 3), so a row for it would measure /run a second time. The results are
+  // swept on the PAID account below, where they render.
+  for (const path of PATHS.filter((p) => p !== '/results')) {
    for (const band of BANDS) {
     const widths = widthsIn(band.from, band.to);
     test(`${path} fits every width of ${band.name}`, async ({ page, browserName }) => {
@@ -302,25 +314,25 @@ test.describe('no signed-in page scrolls sideways — FREE account', () => {
       // (measured, Layer H4: 0.86s vs 0.50s) — a sweep of 240 widths, not a reader.
       test.setTimeout(browserName === 'chromium' ? 300_000 : 600_000);
       await signIn(page);
-      if (path === '/results') await seedResults(page);
       // ⚠️ /run is NOT the upsell for this account since 2026-12-04: it has never
       // subscribed and has used none of its three free screens (lib/freeRuns.ts), so it
       // gets the real screener. Measured as the full page, with its own control below.
       const freeScreener = path === '/run';
       const paidOnly = PAID_ONLY.has(path) && !freeScreener;
-      await ready(page, path, paidOnly ? MIN_ELEMENTS.upsell : MIN_ELEMENTS.full);
+      await ready(page, path, floorFor(path, paidOnly));
       if (freeScreener) {
         await expect(page.locator('[data-free-runs]'), '/run should be the free screener').toBeVisible();
       }
 
       /* The control for THIS describe: a free session must really be free, or it is
          silently measuring the same thing as the entitled one and the pair proves
-         nothing. The padlocks on the SCREEN group render only for an account without
-         a subscription, and they are in the DOM at every width. */
+         nothing. The rail's Licence status carries a free-screen count only for an
+         account without a subscription, and it is in the DOM at every width (hidden,
+         not removed, below 768px). */
       expect(
-        await page.locator('[aria-label="Requires a subscription"]').count(),
-        'no padlocks in the nav — this session is entitled, so it is not the free case',
-      ).toBeGreaterThan(0);
+        await page.locator('[aria-label="Subscription status"]').textContent(),
+        'no free-screen count in the licence badge — this session is entitled, so it is not the free case',
+      ).toMatch(/screens? left/i);
 
       /* And on the two paid routes, the SECOND half of that control: 97 elements is
          what the upsell card renders AND what a half-broken page renders. `role="note"`
@@ -457,18 +469,18 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
       await expect(page.getByLabel(/I understand and acknowledge/i)).toHaveCount(0);
 
       if (path === '/results') await seedResults(page);
-      await ready(page, path);
+      await ready(page, path, floorFor(path));
 
       /* THE POSITIVE CONTROL, and it is the whole reason this describe exists. An
          unentitled session renders the upsell on the paid routes, and an upsell card
          fits a phone beautifully — so without this the entitled sweep would pass by
-         measuring exactly the pages the FREE sweep already measured (11v). The
-         padlocks are the same signal the free case asserts the presence of, read the
+         measuring exactly the pages the FREE sweep already measured (11v). The free
+         count is the same signal the free case asserts the presence of, read the
          other way, so the two cannot both be true of one session. */
       expect(
-        await page.locator('[aria-label="Requires a subscription"]').count(),
-        'the nav still shows padlocks — this session is NOT entitled, so this sweep proves nothing about the paid product',
-      ).toBe(0);
+        await page.locator('[aria-label="Subscription status"]').textContent(),
+        'the licence badge shows a free-screen count — this session is NOT entitled, so this sweep proves nothing about the paid product',
+      ).not.toMatch(/screens? left/i);
 
       if (path === '/results') {
         /* Polls, because 0 rows is what the lock screen, the empty state AND a table
@@ -855,6 +867,7 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
      */
     const seen = { avgAbove: 0, avgBelow: 0 };
     const collisions: string[] = [];
+    let building = 0;
 
     for (const ticker of ['us/AAPL', 'ca/ENB', 'us/T', 'us/ADBE', 'us/PEP']) {
       await ready(page, `/stocks/${ticker}`);
@@ -895,7 +908,14 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
         };
       });
 
-      if (!found) continue; // no P/E history for this stock today — not a failure
+      if (!found) {
+        // No P/E history for this stock today. It must SAY so, not draw an empty chart.
+        const says = await page.evaluate(() =>
+          (document.body.textContent ?? '').includes('P/E history is building'),
+        );
+        if (says) building += 1;
+        continue;
+      }
       const avgValue = Number(found.avg.replace(/[^0-9.]/g, ''));
       const curValue = Number(found.cur.replace(/[^0-9.]/g, ''));
       if (avgValue > curValue) seen.avgAbove += 1;
@@ -906,8 +926,24 @@ test.describe('no signed-in page scrolls sideways — ENTITLED account', () => {
       }
     }
 
-    // THE CONTROLS. Without these, a day on which no stock has a P/E history, or on
-    // which every stock leans the same way, passes having tested nothing.
+    /*
+     * ⚠️ SINCE 2026-12-12 THE PROVIDER SENDS NO P/E HISTORY AT ALL: measured 2026-12-18,
+     * 0 of 877 stocks hold one, so the chart draws nowhere and its two labels cannot
+     * meet. Owner, 2026-12-18: nothing to fix on our side. The test then proves the one
+     * thing it still can, that every stock says the history is missing rather than
+     * drawing an empty chart. The day ANY of these stocks has a history again, this
+     * branch stops applying and the full checks below run, controls and all.
+     */
+    if (seen.avgAbove + seen.avgBelow === 0 && building === 5) {
+      test.info().annotations.push({
+        type: 'no-pe-history',
+        description: 'no stock had a P/E history; checked the "building" notice instead',
+      });
+      return;
+    }
+
+    // THE CONTROLS. Without these, a day on which every stock leans the same way, or on
+    // which charts render on some stocks but not others, passes having tested nothing.
     expect(
       seen.avgAbove + seen.avgBelow,
       'no valuation chart rendered on any of the tickers — this test measured nothing',
@@ -1086,7 +1122,7 @@ test.describe('the shell changes at exactly one width', () => {
    * ASSERTED rather than trusted: all three must flip at this exact width, and one
    * pixel below it none of them may have.
    */
-  test('the rail, the header and the page all switch at the same pixel', async ({ page }) => {
+  test('the rail, the tab bar, the header and the page all switch at the same pixel', async ({ page }) => {
     test.setTimeout(120_000);
     await signIn(page);
     await ready(page, '/stocks');
@@ -1096,8 +1132,11 @@ test.describe('the shell changes at exactly one width', () => {
         const rail = document.querySelector('[data-shell-rail]');
         const header = document.querySelector('header[role="banner"]');
         const main = document.querySelector('main#main-content');
+        const bar = document.querySelector('[data-tab-bar]');
         return {
           railShown: rail ? getComputedStyle(rail).display !== 'none' : false,
+          // The phone tab bar is the rail's other half: exactly one of the two, always.
+          tabBarShown: bar ? getComputedStyle(bar).display !== 'none' : false,
           headerLeft: header ? getComputedStyle(header).left : '',
           mainLeft: main ? getComputedStyle(main).marginLeft : '',
         };
@@ -1110,11 +1149,13 @@ test.describe('the shell changes at exactly one width', () => {
 
     expect(at, `at ${SHELL_DESKTOP_MIN_PX}px the desktop shell must be whole`).toEqual({
       railShown: true,
+      tabBarShown: false,
       headerLeft: '220px',
       mainLeft: '220px',
     });
     expect(below, `at ${SHELL_DESKTOP_MIN_PX - 1}px the page must have the full width`).toEqual({
       railShown: false,
+      tabBarShown: true,
       headerLeft: '0px',
       mainLeft: '0px',
     });

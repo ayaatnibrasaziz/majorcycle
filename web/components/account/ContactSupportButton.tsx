@@ -23,8 +23,8 @@ export function ContactSupportButton({
     <>
       <Button
         type="button"
-        variant="secondary"
-        className="flex-shrink-0"
+        variant="primary"
+        className="w-full"
         onClick={() => setOpen(true)}
       >
         Contact support

@@ -97,7 +97,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
   const totalDebt = fundamentals.totalDebt;
   const netCash   = totalCash !== null && totalDebt !== null ? totalCash - totalDebt : null;
   const isNetCash = netCash !== null ? netCash >= 0 : null;
-  const { currentRatio, debtToEquity, interestCoverage } = fundamentals;
+  const { debtToEquity, interestCoverage } = fundamentals;
   // Assets, cash and debt all come off the balance sheet, so they are in the
   // company's REPORTING currency — which for BHP.AX is USD while its shares
   // trade in AUD. Using the price currency here labelled US dollars as A$.
@@ -106,8 +106,8 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
   const currencyNote = reportingCurrencyNote(fundamentals);
 
   // Banks & REITs structurally don't report Debt/Equity, Current Ratio or
-  // Interest Coverage (no classified current assets/liabilities), so those pills
-  // show "—". Caption it so a beginner reads the dashes as "not applicable" rather
+  // Interest Coverage (no classified current assets/liabilities), so the Interest
+  // Coverage pill shows "—" (the other two are Key Metrics rows now). Caption it so a beginner reads the dashes as "not applicable" rather
   // than missing/broken data — mirrors the Scorecard's withheld-pillar note.
   const ratiosWithheld = debtToEquity === null && interestCoverage === null;
 
@@ -294,41 +294,8 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
             </div>
           </div>
 
-          <div
-            className="summary-strip-item"
-            title="Current Ratio — Current Assets ÷ Current Liabilities. Above 2 = very safe · 1–2 = adequate · Below 1 = may struggle to cover short-term obligations."
-          >
-            <div className="summary-strip-label">Current Ratio</div>
-            <div
-              className="summary-strip-val"
-              style={{ color: ratioColor(currentRatio, [2, 1]) }}
-            >
-              {currentRatio !== null ? currentRatio.toFixed(2) : '—'}
-            </div>
-          </div>
-
-          <div
-            className="summary-strip-item"
-            title="Debt / Equity — Total Debt ÷ Shareholders Equity. Below 0.5 = low leverage · 0.5–1.5 = moderate · Above 1.5 = high leverage, higher risk."
-          >
-            <div className="summary-strip-label">Debt / Equity</div>
-            <div
-              className="summary-strip-val"
-              style={{
-                color:
-                  debtToEquity === null
-                    ? 'var(--text-primary)'
-                    : debtToEquity < 0.5
-                      ? INK.up
-                      : debtToEquity < 1.5
-                        ? INK.neutral
-                        : INK.down,
-              }}
-            >
-              {debtToEquity !== null ? debtToEquity.toFixed(2) : '—'}
-            </div>
-          </div>
-
+          {/* Current Ratio and Debt / Equity were pills here too; they are Key Metrics
+              rows, with their sector medians beside them (simplify plan, Stage 5). */}
           <div
             className="summary-strip-item"
             title="Interest Coverage — EBIT ÷ Interest Expense. Above 5x = very comfortable · 2–5x = adequate · Below 2x = financial stress risk."
@@ -344,8 +311,8 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
         </div>
         {ratiosWithheld && (
           <div style={{ marginTop: 8, fontSize: 10.5, color: 'var(--text-muted)' }}>
-            Some ratios show &ldquo;—&rdquo; because banks &amp; REITs don&apos;t
-            report them in the usual way (no classified current assets/liabilities).
+            Interest coverage shows &ldquo;—&rdquo; because banks &amp; REITs don&apos;t
+            report it in the usual way (no classified current assets/liabilities).
           </div>
         )}
         {currencyNote && (

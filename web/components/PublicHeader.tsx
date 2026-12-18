@@ -90,7 +90,7 @@ export function PublicHeader() {
           <>
             <nav aria-label="Main" className="hidden min-[900px]:flex items-center gap-[2px]">
               {NAV_LINKS.map((l) => {
-                const current = pathname === l.href;
+                const current = isCurrent(pathname, l.href);
                 return (
                   <Link
                     key={l.href}
@@ -109,54 +109,62 @@ export function PublicHeader() {
             </nav>
 
             <div className="ml-auto flex items-center gap-[10px]">
-              {/* Hide the offer the reader is already looking at — a "Sign in"
-                  button on the sign-in page is noise, and on 375px it is noise
-                  competing for the only room the real action has.
-                  ⚠️ The narrow-screen collapse below is conditional for a reason:
-                  on /signup the primary is the hidden one, so collapsing "Sign in"
-                  as well would leave a 375px header with NO action at all — under
-                  600px BOTH live in the menu instead, which is the same rule one
-                  step further down.
+              {/* Simplify plan, Stage 7 (owner-approved 10 Dec): ONE main button per
+                  screen, and it is the page's own — so neither header action is
+                  filled. From 768px: "Sign in" as a plain link and "Create free
+                  account" outlined. Below 768px: one outlined button — "Sign in", or
+                  "Sign up free" on the sign-in page — beside the menu; below 360px it
+                  moves into the menu too. Each hides on the page it would open.
 
-                  ⚠️ **600, and it was 520 for about an hour.** 520 was inherited from
-                  the old "Sign in" collapse and was correct before this header grew a
-                  menu control. Measured after it did: at 520px the row needs 506px of
-                  content in 480px of room, so the page **scrolled sideways by 6px from
-                  520 to 525** — a five-pixel band, menu open or closed, invisible to a
-                  guard that samples 375 / 360 / 320. Slack first reaches the 12px floor
-                  at ~558; 600 leaves 54px. The lockup's own subtitle keeps `min-[520px]`
-                  deliberately: it answers a different question (does a 43px subtitle
-                  fit?) and has room to spare once these two are out of the row.
-
-                  ⚠️ THREE literals, and Tailwind cannot read a constant — its scanner
-                  needs the class in the source. So the invariant is asserted instead of
-                  written down: `public-responsive.spec.ts` sweeps every width from 320
-                  to 900 and fails if the header ever runs out of room, whatever the
-                  breakpoint happens to be. */}
+                  ⚠️ Tailwind cannot read a constant, so the three breakpoints are
+                  literals; `public-responsive.spec.ts` sweeps every width from 320 to
+                  900 and fails if the header ever runs out of room. */}
               {pathname !== '/login' && (
-                <Button
-                  asChild
-                  variant="outline"
-                  className={`${HEADER_BTN} hidden min-[600px]:inline-flex`}
+                <Link
+                  href="/login"
+                  className="hidden min-[768px]:inline-flex items-center min-h-[40px] px-[6px] text-[length:var(--rd-small)] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)] transition-colors"
                 >
-                  <Link href="/login">Sign in</Link>
-                </Button>
+                  Sign in
+                </Link>
               )}
               {pathname !== '/signup' && (
                 <Button
                   asChild
-                  variant="primary"
-                  className={`${HEADER_BTN} hidden min-[600px]:inline-flex`}
+                  variant="outline"
+                  className={`${HEADER_BTN} hidden min-[768px]:inline-flex`}
                 >
                   <Link href="/signup">Create free account</Link>
                 </Button>
               )}
+              <PhoneAction pathname={pathname} className="hidden min-[360px]:inline-flex min-[768px]:hidden" />
               <MenuButton pathname={pathname} />
             </div>
           </>
         )}
       </div>
     </header>
+  );
+}
+
+/** A header link is current on its own page and, for a section, on every page in it. */
+function isCurrent(pathname: string, href: string): boolean {
+  if (!href.startsWith('/') || href.includes('#')) return false;
+  return pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
+}
+
+/** The ONE account action a phone header offers: "Sign in", or "Sign up free" on that page. */
+function phoneAction(pathname: string): { href: string; label: string } {
+  return pathname === '/login'
+    ? { href: '/signup', label: 'Sign up free' }
+    : { href: '/login', label: 'Sign in' };
+}
+
+function PhoneAction({ pathname, className = '' }: { pathname: string; className?: string }) {
+  const a = phoneAction(pathname);
+  return (
+    <Button asChild variant="outline" className={`${HEADER_BTN} ${className}`}>
+      <Link href={a.href}>{a.label}</Link>
+    </Button>
   );
 }
 
@@ -168,16 +176,11 @@ export function PublicHeader() {
  * the only way to reach Pricing, Learn, Articles or Contact was the footer, at the
  * bottom of documents up to 9,300px tall. Measured on every public page.
  *
- * ⚠️ WHY THE TWO BUTTONS MOVE IN HERE UNDER 520px, rather than the menu being
- * added beside them. The header row is `20 + lockup 118 + CTA 178 + 20 = 336`,
- * which is why every public page overflowed by 18px at 320px (5A-154) and why at
- * 375px the row measured 375.0 — zero slack. There is no arrangement that keeps
- * the full lockup, a menu control AND a 178px call-to-action on a 375px screen;
- * something has to yield. The lockup is the brand and the CTA is the conversion,
- * so the thing that yields is *permanence*: under 520px both actions are the first
- * two items of the menu, one tap away, with the primary drawn as the primary. That
- * reuses the 520px breakpoint the "Sign in" collapse already used rather than
- * inventing a second one.
+ * ⚠️ WHY AN ACTION MOVES IN HERE BELOW 360px. The header row was
+ * `20 + lockup 118 + CTA 178 + 20 = 336`, which is why every public page overflowed by
+ * 18px at 320px (5A-154). Since Stage 7 the phone header carries one outlined button
+ * rather than the 178px call-to-action, which fits from 360px; below that it is the
+ * first thing in the menu, one tap away. The lockup is the brand, so it never yields.
  *
  * ⚠️ NO-JAVASCRIPT: this panel needs JS, and `/login` + `/signup` are required to
  * work without it. Navigation is not lost — the footer nav is server-rendered on
@@ -257,7 +260,7 @@ function MenuButton({ pathname }: { pathname: string }) {
         >
           <nav aria-label="Menu" className="flex flex-col">
             {[...NAV_LINKS, { href: '/contact', label: 'Contact' }].map((l) => {
-              const current = pathname === l.href;
+              const current = isCurrent(pathname, l.href);
               return (
                 <Link
                   key={l.href}
@@ -277,33 +280,37 @@ function MenuButton({ pathname }: { pathname: string }) {
             })}
           </nav>
 
-          {/* ⚠️ The two actions sit BELOW the links, and that is an owner decision
-              (2026-09-06) rather than a layout accident. The first build put them
-              at the top, which made the panel open with two full-width buttons and
-              pushed the thing a reader opened a menu FOR — the links — under them.
-              A menu leads with navigation; the account offer is the footer of it.
-              Only rendered under 520px, where the header itself cannot show them. */}
-          <div className="min-[600px]:hidden flex flex-col gap-[8px] pt-[10px] mt-[6px] border-t border-[var(--border)]">
-            {pathname !== '/signup' && (
-              <Button
-                asChild
-                variant="primary"
-                className="h-auto py-[10px] px-[18px] text-[length:var(--rd-small)] w-full"
-              >
-                <Link href="/signup">Create free account</Link>
-              </Button>
-            )}
-            {pathname !== '/login' && (
-              <Button
-                asChild
-                variant="outline"
-                className="h-auto py-[10px] px-[18px] text-[length:var(--rd-small)] w-full"
-              >
-                <Link href="/login">Sign in</Link>
-              </Button>
-            )}
-          </div>
+          {/* ⚠️ The account offer sits BELOW the links — an owner decision
+              (2026-09-06): a menu leads with navigation. Since Stage 7 it is ONE line,
+              never repeating what the header already shows: below 768px the header has
+              the phone action, so the menu offers the other one ("New to MajorCycle?
+              Create a free account"); on the sign-in page the header's "Sign up free"
+              already is that, and on the sign-up page there is nothing else to offer.
+              Below 360px the header has no room for its button, so it moves here. */}
+          <MenuAccount pathname={pathname} />
         </div>
+      )}
+    </div>
+  );
+}
+
+/** The foot of the phone menu: the header's action below 360px, then the other one. */
+function MenuAccount({ pathname }: { pathname: string }) {
+  const other = pathname !== '/login' && pathname !== '/signup';
+  return (
+    <div
+      className={`min-[768px]:hidden flex flex-col gap-[8px] pt-[10px] mt-[6px] border-t border-[var(--border)] ${
+        other ? '' : 'min-[360px]:hidden'
+      }`}
+    >
+      <PhoneAction pathname={pathname} className="w-full min-[360px]:hidden" />
+      {other && (
+        <p className="m-0 px-[10px] text-[length:var(--rd-small)] leading-snug text-[var(--text-secondary)]">
+          New to MajorCycle?{' '}
+          <Link href="/signup" className="inline-flex items-center min-h-[40px] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)]">
+            Create a free account
+          </Link>
+        </p>
       )}
     </div>
   );

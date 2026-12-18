@@ -156,30 +156,21 @@ export function ShortInterest({ fundamentals }: Props) {
                 </div>
               )}
             </div>
-            <div className="ownership-stats">
-              {statRows.map((row) => (
-                <div key={row.label} className="ownership-stat-row">
-                  <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    {row.label}
-                    <InfoTip title={row.tipTitle}>{row.tipBody}</InfoTip>
-                  </span>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: row.color ?? 'var(--text-primary)' }}>
-                    {row.value}
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
-              What does short interest mean?
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              Short interest measures what percentage of a company&apos;s available shares are currently
-              being sold short — i.e. investors betting the price will fall. High short interest can
-              signal bearish conviction from sophisticated traders, but can also create a short squeeze
-              if the stock rises.
-            </div>
+          {/* "What does short interest mean?" was a paragraph here; it is the ⓘ on
+              the title now (simplify plan, Stage 5). */}
+          <div className="ownership-stats si-stats">
+            {statRows.map((row) => (
+              <div key={row.label} className="ownership-stat-row">
+                <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {row.label}
+                  <InfoTip title={row.tipTitle}>{row.tipBody}</InfoTip>
+                </span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: row.color ?? 'var(--text-primary)' }}>
+                  {row.value}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </div>

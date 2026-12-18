@@ -86,12 +86,13 @@ export function ArticleDoc({
   section: DocLink;
   /** Sibling articles. May be empty — a section starts with one piece. */
   related: readonly DocLink[];
-  /** The closing invitation. Supplied by the section, because Learn's wording
-   *  ("browse the rest of the library") is wrong for a dated article list. */
+  /** The closing line under the Related links. Supplied by the section, because
+   *  Learn's wording ("browse the rest of the library") is wrong for a dated
+   *  article list. */
   footerNote: React.ReactNode;
   /**
    * The closing offer, rendered AFTER the body and OUTSIDE
-   * `[data-article-body]`. Optional: Learn pages pass nothing.
+   * `[data-article-body]`. Every Learn piece and article passes one (Stage 7).
    *
    * ⚠️ **Outside the body container is the whole point, for the same reason the
    * JSON-LD block sits outside it.** Two guards read that container's TEXT — the
@@ -191,8 +192,10 @@ export function ArticleDoc({
 
           <footer className="mt-6">
             {related.length > 0 && (
-              <>
+              <nav aria-label="Related">
                 <p className="micro text-[var(--text-secondary)]">Related</p>
+                {/* One plain line per link, no gap between them — the live site's
+                    look, kept on purpose (owner, 12 Dec). */}
                 <ul className="mt-2.5 list-none pl-0">
                   {related.map((r) => (
                     <li key={r.href} className="mt-0">
@@ -200,7 +203,7 @@ export function ArticleDoc({
                     </li>
                   ))}
                 </ul>
-              </>
+              </nav>
             )}
 
             {/* A quiet invitation, never a wall (the brief's words). Someone who

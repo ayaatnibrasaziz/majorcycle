@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, Mail, Sparkles, ExternalLink, UserCheck } from 'lucide-react';
+import { AlertCircle, Mail, ExternalLink, UserCheck } from 'lucide-react';
 import { FeatureTick } from '@/components/FeatureTick';
 import { AuthCard } from '@/components/AuthCard';
 import { AuthDivider } from '@/components/AuthDivider';
@@ -15,10 +15,11 @@ import { Label } from '@/components/ui/label';
 import { formErrorReason, track } from '@/lib/analytics';
 import { createBrowserClient, takeSignUpReplyUser } from '@/lib/supabase/client';
 import { friendlyAuthError, signUpFoundExistingAccount } from '@/lib/authErrors';
-import { getSiteURL, safeNextPath } from '@/lib/url';
+import { POST_AUTH_HOME, getSiteURL, safeNextPath } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
 import { useCaptcha } from '@/components/Turnstile';
 import { RESEND_COOLDOWN_S, elsewhereFolders, inboxFor, inboxProvider } from '@/lib/emailInbox';
+import { FREE_SCREENER_RUNS } from '@/lib/freeRuns';
 
 // Signing up has never actually started a trial — `supabase.auth.signUp` just
 // creates the account, and the 7-day trial begins at checkout, where the card is
@@ -31,10 +32,13 @@ import { RESEND_COOLDOWN_S, elsewhereFolders, inboxFor, inboxProvider } from '@/
 // reads as "the trial needs no card", which is the opposite of decision #19 (card
 // upfront, charged on day 7). The trial gets its own separated note below, where the
 // card requirement is stated in the same sentence and can't be detached from it.
+//
+// "Yours to keep free — no card, no expiry" left the list in Stage 7 (the subtitle
+// says it); the free screens joined it, because they are true and the reason to sign up.
 const freeFeatures = [
   'Browse every US, Australian and Canadian stock we cover',
   'Full price history, cycle chart and company financials',
-  'Yours to keep free — no card, no expiry',
+  `${['No', 'One', 'Two', 'Three', 'Four', 'Five'][FREE_SCREENER_RUNS] ?? FREE_SCREENER_RUNS} free screens to try the screener`,
 ];
 
 export function SignupForm() {
@@ -168,7 +172,7 @@ export function SignupForm() {
   }
 
   if (existing) {
-    const loginHref = next === '/stocks' ? '/login' : `/login?next=${encodeURIComponent(next)}`;
+    const loginHref = next === POST_AUTH_HOME ? '/login' : `/login?next=${encodeURIComponent(next)}`;
     return (
       <AuthCard title="You already have an account">
         <div
@@ -301,13 +305,7 @@ export function SignupForm() {
             </p>
           )}
         </div>
-
-        <p className="mt-5 pt-6 border-t border-[var(--border)] text-center text-[13px] text-[var(--text-secondary)]">
-          Already confirmed?{' '}
-          <Link href="/login" className="text-[var(--brand-mid)] font-semibold hover:text-[var(--brand-deep)] transition-colors">
-            Sign in
-          </Link>
-        </p>
+        {/* No "Already confirmed? Sign in" since Stage 7: Sign in is in the header. */}
       </AuthCard>
     );
   }
@@ -315,60 +313,15 @@ export function SignupForm() {
   return (
     <AuthCard
       title={startingTrial ? 'First, create your account' : 'Create your free account'}
+      // The trial line names the card in the same sentence (decision #19): the
+      // approved drawing said only "No card needed yet", which read beside "7-day
+      // free trial" says the trial needs no card.
       subtitle={
         startingTrial
-          ? 'Step 1 of 2 — your 7-day free trial starts right after this. No card needed yet.'
-          : 'Free to sign up and free to keep. No card needed.'
+          ? 'Step 1 of 2 — no card needed here. Your 7-day free trial comes next: that step does ask for a card, and nothing is charged until day 7.'
+          : 'Free to keep. No card needed.'
       }
     >
-      {startingTrial && (
-        <div className="mb-5 flex gap-2.5 rounded-[var(--radius-sm)] border border-[var(--brand-light-border)] bg-[var(--brand-light)] px-3.5 py-3">
-          <Sparkles
-            className="mt-[2px] h-[15px] w-[15px] flex-shrink-0 text-[var(--brand-mid)]"
-            strokeWidth={2}
-            aria-hidden
-          />
-          <p className="text-[12.5px] leading-relaxed text-[var(--brand-deep)]">
-            {/* Deliberately not "once you confirm your email": Google sign-up has no
-                confirmation step — it signs you straight in and lands you back here.
-                One line has to be true for both providers. */}
-            Your trial is waiting. We just need an account to attach it to — as soon as
-            it&apos;s ready we&apos;ll take you straight back to start it.
-          </p>
-        </div>
-      )}
-
-      {/* Free-tier value props — matches reference briefing-card aesthetic */}
-      <div className="mb-6 bg-gradient-to-br from-white to-[var(--brand-light)] border border-[var(--brand-light-border)] rounded-[var(--radius)] px-4 py-3.5">
-        <ul className="flex flex-col gap-2">
-          {freeFeatures.map((line) => (
-            <li key={line} className="flex items-start gap-2.5 text-[12.5px] text-[var(--text-secondary)] leading-snug">
-              <FeatureTick />
-              {line}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Kept OUT of the free-tier list on purpose. The trial is a separate, later
-          choice with a different requirement, and the card must be named in the same
-          sentence — a reader who takes only half of this must still take a true half.
-          Which is also why it is --text-secondary rather than --text-muted (2.97:1)
-          from Layer G on: the sentence that stops someone misreading "free account"
-          as "free trial, card required" cannot be the faintest text on the page. */}
-      <p className="-mt-3 mb-6 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
-        Our ratings, scorecard and screener are paid. When you want them, you can start
-        a 7-day free trial from your account — that step does ask for a card, and
-        nothing is charged until day 7.{' '}
-        <Link
-          href="/pricing"
-          className="font-semibold text-[var(--brand-mid)] underline underline-offset-2"
-        >
-          See what&apos;s included
-        </Link>
-        .
-      </p>
-
       <form onSubmit={handleSignup} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
@@ -427,12 +380,37 @@ export function SignupForm() {
 
       <AgreeToTerms action="creating an account" />
 
-      <p className="mt-7 pt-6 border-t border-[var(--border)] text-center text-[13px] text-[var(--text-secondary)]">
-        Already have an account?{' '}
-        <Link href="/login" className="text-[var(--brand-mid)] font-semibold hover:text-[var(--brand-deep)] transition-colors">
-          Sign in
-        </Link>
-      </p>
+      {/* Simplify plan, Stage 7 (owner-approved 10 Dec): the form comes first — it is
+          what the reader came to do — and what the free account includes sits under
+          it. A reader starting the trial sees neither: they are buying, and the
+          subtitle already names step 1 of 2. No "Already have an account?" line: the
+          header's Sign in does that job. */}
+      {!startingTrial && (
+        <div className="mt-6 rounded-[var(--radius)] border border-[var(--brand-light-border)] bg-gradient-to-br from-white to-[var(--brand-light)] px-4 py-3.5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.5px] text-[var(--brand-deep)]">
+            Free with your account
+          </p>
+          <ul className="mt-2.5 flex flex-col gap-2">
+            {freeFeatures.map((line) => (
+              <li key={line} className="flex items-start gap-2.5 text-[12.5px] text-[var(--text-secondary)] leading-snug">
+                <FeatureTick />
+                {line}
+              </li>
+            ))}
+          </ul>
+          {/* Kept apart from the list on purpose: the trial is a separate, later choice
+              with a different requirement, and the card is named in the same sentence —
+              a reader who takes only half of this must still take a true half. */}
+          <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+            Ratings, the scorecard and the full screener are paid. A 7-day free trial asks
+            for a card and charges nothing until day 7.{' '}
+            <Link href="/pricing" className="whitespace-nowrap font-semibold text-[var(--brand-mid)] underline underline-offset-2">
+              See what&apos;s included
+            </Link>
+            .
+          </p>
+        </div>
+      )}
     </AuthCard>
   );
 }

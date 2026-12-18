@@ -1,0 +1,614 @@
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+
+import { SHELL_DESKTOP_MIN_PX } from '@/lib/shell';
+import { placeCard, type Box, type Placement } from '@/lib/tour/place';
+
+import { EMPTY_PAGE, isNarrow, targetOf, type PageState, type Target } from './steps';
+
+/**
+ * The tour's eyes and hands: on every frame it reads the page, keeps the ring on the lit
+ * control, scrolls it into view and places the card beside it. One loop, written straight
+ * to the elements' styles, so nothing flickers through a React render.
+ */
+export type Trouble = 'run' | 'example' | 'slow' | 'nochart' | null;
+
+/** How long a page may take before the card says so, and a stock may be without a chart. */
+const SLOW_MS = 12_000;
+const NO_CHART_MS = 3_000;
+const SCROLL_MS = 480;
+const GLIDE_MS = 520;
+const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
+const num = (v: string | undefined) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+const boxOf = (el: Element): Box => {
+  const r = el.getBoundingClientRect();
+  return { l: r.left, t: r.top, w: r.width, h: r.height };
+};
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/** A wide table scrolls sideways in its own box: show the column to press, or its beginning. */
+function bringColumn(lit: HTMLElement, aim: Target | null) {
+  const strip = lit.querySelector<HTMLElement>('.results-table-wrap');
+  if (!strip || strip.clientWidth === 0) return;
+  const column = aim?.press ? strip.querySelector(aim.press) : null;
+  const over = column ? column.getBoundingClientRect().right - strip.getBoundingClientRect().right : 0;
+  strip.scrollLeft = column ? strip.scrollLeft + Math.max(0, over) : 0;
+}
+/**
+ * Every style the loop writes goes through here, and only a CHANGED value reaches the page.
+ * ⚠️ Writing the same value every frame still invalidates the page's layout, so the next
+ * frame's reads had to lay out the whole page again: on the 500-row results list that was
+ * 46 ms a frame on a mid-range phone, and the tour stuttered on the pages it exists to show.
+ */
+const written = new WeakMap<HTMLElement, Map<string, string>>();
+function put(el: HTMLElement, prop: string, value: string) {
+  let seen = written.get(el);
+  if (!seen) written.set(el, (seen = new Map()));
+  if (seen.get(prop) === value) return;
+  seen.set(prop, value);
+  if (prop.startsWith('data-')) el.setAttribute(prop, value);
+  else el.style.setProperty(prop, value);
+}
+const px = (v: number) => `${Math.round(v * 2) / 2}px`;
+/**
+ * Moved with `translate`, sized with width and height: following a scrolling page then only
+ * moves a layer, and nothing (least of all the ring's screen-wide shadow) is painted again.
+ */
+function paint(el: HTMLElement, b: Box) {
+  put(el, 'translate', `${px(b.l)} ${px(b.t)}`);
+  put(el, 'width', px(b.w));
+  put(el, 'height', px(b.h));
+}
+
+export function useStage({
+  root,
+  ring,
+  press,
+  card,
+  target,
+  nudge,
+  off,
+  spot,
+  step,
+  running,
+  trouble,
+  cardKey,
+  onTrouble,
+  onLost,
+}: {
+  root: RefObject<HTMLDivElement | null>;
+  ring: RefObject<HTMLDivElement | null>;
+  press: RefObject<HTMLDivElement | null>;
+  card: RefObject<HTMLDivElement | null>;
+  /** Written here, read by `useOnlyTheLitControl`: what answers a press right now. */
+  target: RefObject<Target | null>;
+  /** Bumped by a press outside the lit control: bring it back into view. */
+  nudge: RefObject<number>;
+  /** A full window is up: nothing on the page is lit. */
+  off: boolean;
+  spot: boolean;
+  step: number;
+  running: boolean;
+  trouble: Trouble;
+  /** Changes whenever the card's words do; `placed` echoes it once the card is in place. */
+  cardKey: string;
+  onTrouble: (t: Trouble) => void;
+  /** The Account row never appeared: give the page back. */
+  onLost: () => void;
+}) {
+  const ringBox = useRef<Box | null>(null);
+  // Where the card was last drawn. Kept across the restarts below, like the ring's box: the
+  // page's state changing mid-step restarts this effect, and a fresh start would snap it.
+  const cardY = useRef<number | null>(null);
+  const [page, setPage] = useState<PageState>(EMPTY_PAGE);
+  const [placed, setPlaced] = useState('');
+
+  const key = useRef(cardKey);
+  useLayoutEffect(() => {
+    key.current = cardKey;
+  }, [cardKey]);
+
+  // Step 14 opens on the falls, and on the recoveries when it is reached back from step 15.
+  const cameFrom = useRef(step);
+  const wish = useRef<'drawdown' | 'profit' | null>(null);
+  useEffect(() => {
+    wish.current = step === 14 ? (cameFrom.current === 15 ? 'profit' : 'drawdown') : null;
+    cameFrom.current = step;
+  }, [step]);
+
+  useEffect(() => {
+    if (off) return;
+    const html = document.documentElement;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const started = performance.now();
+    let frame = 0;
+    let shown = '';
+    let state = '';
+    let layout = { step: '', all: '' };
+    let userMoved = false;
+    let tries = 0;
+    let place: Placement | null = null;
+    let scroll: { from: number; to: number; at: number } | null = null;
+    let glide: { from: Box | null; at: number; to: string } = { from: null, at: 0, to: '' };
+    /*
+     * Where the ring and the card were aimed last frame, and the page's scroll then. When the
+     * thing they mark grows, shrinks or moves on its own (a list filling in, a card's words
+     * changing), they glide to the new place instead of snapping there. Movement that is only
+     * the page scrolling is followed exactly, or they would trail behind what they mark.
+     */
+    let lastGoal: Box | null = null;
+    let lastY: number | null = cardY.current;
+    let lastShownY: number | null = cardY.current;
+    let lastSy = 0;
+    let cardGlide: { from: number; at: number } | null = null;
+    const REFLOW_PX = 16;
+    const CARD_GLIDE_MS = 320;
+    /** The card's height on screen this frame: `want`, reached by a glide when it jumped. */
+    const glideCard = (want: number, scrolled = 0): number => {
+      const now = performance.now();
+      if (lastY != null && !still && Math.min(Math.abs(want - lastY), Math.abs(want - (lastY - scrolled))) > REFLOW_PX) {
+        cardGlide = { from: lastShownY ?? lastY, at: now };
+      }
+      let shownY = want;
+      if (cardGlide) {
+        const t = Math.min(1, (now - cardGlide.at) / CARD_GLIDE_MS);
+        shownY = cardGlide.from + (want - cardGlide.from) * ease(t);
+        if (t >= 1) cardGlide = null;
+      }
+      lastY = want;
+      lastShownY = cardY.current = shownY;
+      return shownY;
+    };
+    let pressedAt = 0;
+    let noChartSince = 0;
+    let seenAt = started;
+    let nudged = nudge.current;
+
+    /*
+     * ⚠️ The page is read every frame, so every lookup is remembered for a few frames. A
+     * selector with an attribute in it walks the whole page, and the results list is 16,000
+     * elements: fifteen such walks a frame were 25 ms on a mid-range phone, before anything
+     * was drawn. A remembered element is used only while it is still in the page and still
+     * matches, and the page is asked again at least every 100 ms.
+     */
+    let frameNo = 0;
+    const memo = new Map<string, { els: HTMLElement[]; at: number }>();
+    const all = (sel: string): HTMLElement[] => {
+      const hit = memo.get(sel);
+      if (hit && frameNo - hit.at < 6 && hit.els.every((e) => e.isConnected && e.matches(sel))) return hit.els;
+      const els = [...document.querySelectorAll<HTMLElement>(sel)];
+      memo.set(sel, { els, at: frameNo });
+      return els;
+    };
+    const $ = (sel: string): HTMLElement | null => all(sel)[0] ?? null;
+    /** The first match the reader can actually see: a table and its cards are both in the page. */
+    const visible = (sel: string): HTMLElement | null => {
+      for (const el of all(sel)) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden') return el;
+      }
+      return null;
+    };
+
+    /** Press one of the page's own buttons for the reader (a tab, Max), 3 a second at most. */
+    const tap = (sel: string) => {
+      const t = performance.now();
+      if (t - pressedAt < 350) return;
+      pressedAt = t;
+      $(sel)?.click();
+    };
+
+    const readPage = (now: number): PageState => {
+      const dd = $('[data-drawdown-card]');
+      let chart: PageState['chart'] = 'wait';
+      if (step >= 10 && !spot) {
+        const loading = $('[data-drawdown-wait="loading"]');
+        if (dd) chart = 'ok';
+        else if ($('[data-drawdown-wait="failed"]')) chart = 'none';
+        else if (loading || !$('#tab-cycle')) {
+          noChartSince = 0;
+          // Not a stock page at all: it was refused, or is not covered.
+          if (!loading && now - started > SLOW_MS) chart = 'none';
+        } else {
+          noChartSince ||= now;
+          if (now - noChartSince > NO_CHART_MS) chart = 'none';
+        }
+      }
+      const sheet = $('[data-filter-sheet][data-state="open"]');
+      const sort = sheet?.querySelector<HTMLSelectElement>('.rf-select')?.value;
+      return {
+        ready: false,
+        narrow: isNarrow(),
+        running: running && step === 5 && !spot,
+        sheet: !sheet ? 'closed' : sort === 'cyclePos' ? 'show' : 'pick',
+        noneGood: step === 7 && !spot && !!$('[data-results-list]') && !$('[data-pill="constructive"]'),
+        chart,
+        mode: (dd?.dataset.drawdownCard as PageState['mode']) ?? null,
+        current: num(dd?.dataset.current),
+        typical: num(dd?.dataset.typical),
+        low: num(dd?.dataset.low),
+        rise: num(dd?.dataset.rise),
+        first: dd?.dataset.first ?? null,
+        last: dd?.dataset.last ?? null,
+      };
+    };
+
+    /** Put the stock page where this step needs it: the Cycle tab, all history, the mode. */
+    const setStage = (seen: PageState) => {
+      if (spot || step < 10 || step > 15) return;
+      if ($('#tab-cycle[aria-selected="false"]')) return tap('#tab-cycle');
+      if (step >= 11 && $('[data-range="max"][aria-pressed="false"]')) return tap('[data-range="max"]');
+      if (!seen.mode) return;
+      const want = step === 14 ? wish.current : 'drawdown';
+      if (want && seen.mode !== want) tap(`[data-drawdown-card] [data-mode="${want}"]`);
+      else if (step === 14) wish.current = null;
+    };
+
+    const tick = () => {
+      frame = requestAnimationFrame(tick);
+      frameNo += 1;
+      const rootEl = root.current;
+      const ringEl = ring.current;
+      const pressEl = press.current;
+      const cardEl = card.current;
+      if (!rootEl || !ringEl || !pressEl || !cardEl) return;
+      const now = performance.now();
+
+      const seen = readPage(now);
+      setStage(seen);
+      const aim: Target | null = spot
+        ? { lit: '[data-tour-row]' }
+        : trouble === 'example' || trouble === 'nochart'
+          ? null
+          : targetOf(step, seen);
+      target.current = aim;
+      const tabOpen = spot || step < 10 || step > 15 || !!$('#tab-cycle[aria-selected="true"]');
+      const lit = aim && tabOpen ? visible(aim.lit) : null;
+      seen.ready = !!lit;
+      if (lit) seenAt = now;
+
+      const text = JSON.stringify(seen);
+      if (text !== state) {
+        state = text;
+        setPage(seen);
+      }
+      const lost = !lit && now - seenAt > SLOW_MS;
+      // It arrived after all: carry on as if it had never been slow.
+      if ((trouble === 'slow' && lit) || (trouble === 'nochart' && seen.chart === 'ok')) onTrouble(null);
+      if (spot) {
+        if (lost) onLost();
+      } else if (!trouble) {
+        if (seen.chart === 'none') onTrouble('nochart');
+        else if (lost) onTrouble('slow');
+      }
+
+      // ── The room there is ──
+      const vw = html.clientWidth;
+      const vh = window.innerHeight;
+      const phone = vw < SHELL_DESKTOP_MIN_PX;
+      const inSheet = !!lit?.closest('[role="dialog"]');
+      const header = visible('header');
+      const bar = visible('[data-tab-bar]');
+      // The stock page's tabs stick under the header once the page has scrolled.
+      const tabs = step >= 10 && !spot ? visible('.stock-tabs') : null;
+      const under = header ? Math.max(0, boxOf(header).t + boxOf(header).h) : 58;
+      const top = inSheet ? 0 : under + (tabs ? boxOf(tabs).h : 0);
+      const bottom = inSheet || !bar ? 0 : Math.max(0, vh - boxOf(bar).t);
+      const dockEl = visible('[data-run-dock]');
+      const dockPinned = !!dockEl && getComputedStyle(dockEl).position === 'fixed';
+      const pinned = inSheet || (dockPinned && !!lit && dockEl!.contains(lit));
+      const cardW = phone ? vw - 20 : aim?.wide ? Math.min(440, vw - 24) : 340;
+      put(cardEl, 'width', `${phone || !place ? cardW : Math.min(cardW, place.w)}px`);
+      const cardH = cardEl.offsetHeight;
+      const ready = key.current;
+
+      if (!lit) {
+        // Nothing to light yet, or any more: the card waits at the foot, or in the middle.
+        put(rootEl, 'data-lit', 'off');
+        put(pressEl, 'opacity', '0');
+        const footY = Math.max(top + 6, phone ? vh - bottom - 10 - cardH : (vh - cardH) / 2);
+        put(cardEl, 'translate', `${Math.round((vw - cardEl.offsetWidth) / 2)}px ${Math.round(glideCard(footY))}px`);
+        layout = { step: '', all: '' };
+        place = null;
+        glide = { from: null, at: 0, to: '' };
+        lastGoal = null;
+        lastSy = window.scrollY;
+        if (shown !== ready && (trouble || now - started > 900)) {
+          shown = ready;
+          setPlaced(ready);
+        }
+        return;
+      }
+
+      // ── Where the card goes, and how far to scroll first ──
+      const pending = scroll ? scroll.to - window.scrollY : 0;
+      const settled = (b: Box): Box => ({ ...b, t: b.t - pending });
+      const litBox = boxOf(lit);
+      const must = boxOf((aim?.must ? visible(aim.must) : null) ?? lit);
+      must.h = Math.min(must.h, 260); // a tall list needs only its beginning in sight
+      const forStep = `${ready}|${vw}|${Math.round(vh / 120)}|${seen.sheet}|${seen.mode}`;
+      const all = `${forStep}|${cardH}|${Math.round((litBox.t + window.scrollY) / 4)}|${Math.round(Math.min(litBox.h, 1200) / 4)}`;
+      const fresh = forStep !== layout.step || nudged !== nudge.current;
+      if (fresh) {
+        userMoved = false;
+        tries = 0;
+        bringColumn(lit, aim);
+      }
+      place = placeCard({
+        vw,
+        vh,
+        top,
+        bottom,
+        dock: dockPinned && !pinned ? boxOf(dockEl!).h : 0,
+        lit: settled(litBox),
+        must: settled(must),
+        pinned,
+        phone,
+        cardW,
+        cardH,
+        wide: !!aim?.wide,
+      });
+      // Something moved, or the last scroll ended short of the place (a resize that arrives in
+      // two halves, a page still growing): scroll again, a few times at most, and never once
+      // the reader has scrolled for themselves.
+      const changed = fresh || all !== layout.all;
+      const short = !scroll && tries < 4 && Math.abs(place.scroll) > 8;
+      if ((changed || short) && !userMoved && Math.abs(place.scroll) > 2) {
+        const max = html.scrollHeight - vh;
+        const to = Math.max(0, Math.min(max, window.scrollY + pending + place.scroll));
+        scroll = { from: window.scrollY, to, at: now };
+        tries += 1;
+      }
+      nudged = nudge.current;
+      layout = { step: forStep, all };
+      if (scroll) {
+        const t = still ? 1 : Math.min(1, (now - scroll.at) / SCROLL_MS);
+        window.scrollTo({ top: scroll.from + (scroll.to - scroll.from) * ease(t), behavior: 'instant' });
+        if (t >= 1) scroll = null;
+      }
+
+      // ── The ring glides from the last control to this one, then follows the page ──
+      const pad = inSheet || aim?.wide ? 4 : 6;
+      const lo = pinned ? 4 : top + 4;
+      const hi = pinned ? vh - 4 : vh - bottom - 4;
+      const clip = (b: Box, by: number): Box => {
+        const l = Math.max(4, b.l - by);
+        const t = Math.max(lo, Math.min(hi, b.t - by));
+        return {
+          l,
+          t,
+          w: Math.max(0, Math.min(vw - 4, b.l + b.w + by) - l),
+          h: Math.max(0, Math.min(hi, b.t + b.h + by) - t),
+        };
+      };
+      const goal = clip(boxOf(lit), pad);
+      const sy = window.scrollY;
+      const scrolled = sy - lastSy;
+      if (glide.to !== aim!.lit) glide = { from: ringBox.current, at: now, to: aim!.lit };
+      else if (lastGoal && !still && ringBox.current) {
+        // The smaller of the two readings, so a fixed control (which does not move with the
+        // page) and an ordinary one (which does) are both judged fairly.
+        const edge = (a: Box, b: Box, dy: number) =>
+          Math.abs(a.l - b.l) + Math.abs(a.t - (b.t - dy)) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h);
+        if (Math.min(edge(goal, lastGoal, 0), edge(goal, lastGoal, scrolled)) > REFLOW_PX) {
+          glide = { from: ringBox.current, at: now, to: aim!.lit };
+        }
+      }
+      lastGoal = goal;
+      const g = still || !glide.from ? 1 : Math.min(1, (now - glide.at) / GLIDE_MS);
+      const mix = (a: number, b: number) => a + (b - a) * ease(g);
+      const from = glide.from;
+      ringBox.current =
+        from && g < 1
+          ? { l: mix(from.l, goal.l), t: mix(from.t, goal.t), w: mix(from.w, goal.w), h: mix(from.h, goal.h) }
+          : goal;
+      paint(ringEl, ringBox.current);
+      const round = parseFloat(getComputedStyle(lit).borderTopLeftRadius) || 6;
+      put(ringEl, 'border-radius', `${round + pad}px`);
+      const inner = aim?.press ? visible(aim.press) : null;
+      if (inner && g >= 1) {
+        paint(pressEl, clip(boxOf(inner), 2));
+        put(pressEl, 'opacity', '1');
+      } else put(pressEl, 'opacity', '0');
+
+      if (place) {
+        const b = settled(boxOf(lit));
+        const y =
+          place.mode === 'right'
+            ? b.t
+            : place.mode === 'below'
+              ? b.t + b.h + 14
+              : place.mode === 'above'
+                ? b.t - 14 - cardH
+                : place.y;
+        const most = vh - bottom - 8 - cardH;
+        const want = Math.min(most, Math.max(top + 6, y));
+        put(cardEl, 'translate', `${Math.round(place.x)}px ${Math.round(glideCard(want, scrolled))}px`);
+      } else {
+        lastY = lastShownY = cardY.current = null;
+      }
+      lastSy = sy;
+      put(rootEl, 'data-lit', 'on');
+      if (shown !== ready) {
+        shown = ready;
+        setPlaced(ready);
+      }
+    };
+
+    const moved = () => {
+      userMoved = true;
+      scroll = null;
+    };
+    // The same, by the keys that scroll and by the page's own scrollbar.
+    const movedBy = (e: Event) => {
+      const keys = e instanceof KeyboardEvent && SCROLL_KEYS.includes(e.key);
+      if (e.isTrusted && (keys || e.target === html)) moved();
+    };
+    window.addEventListener('wheel', moved, { passive: true });
+    window.addEventListener('touchmove', moved, { passive: true });
+    window.addEventListener('keydown', movedBy, true);
+    window.addEventListener('mousedown', movedBy, true);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('wheel', moved);
+      window.removeEventListener('touchmove', moved);
+      window.removeEventListener('keydown', movedBy, true);
+      window.removeEventListener('mousedown', movedBy, true);
+    };
+  }, [off, spot, step, running, trouble, onTrouble, onLost, root, ring, press, card, target, nudge]);
+
+  return { page, placed };
+}
+
+/** What a press on something INSIDE the lit control should press instead: the control. */
+function rowOf(el: Element, allow?: string): HTMLElement | null {
+  if (!allow) return null;
+  if (!allow.includes('[data-row]')) return el.closest<HTMLElement>(allow);
+  return (
+    el.closest<HTMLElement>('[data-row]') ??
+    el.closest('.result-card')?.querySelector<HTMLElement>('.result-card-open') ??
+    null
+  );
+}
+
+/**
+ * Only the lit control answers. Every other press is stopped before the page sees it, and
+ * brings the lit control back into view; Tab walks between the lit control and the card.
+ * Scrolling always works, and a press made by code (the page's own, or the stage's) passes.
+ */
+export function useOnlyTheLitControl({
+  root,
+  ring,
+  target,
+  nudge,
+  panel,
+  onPress,
+}: {
+  root: RefObject<HTMLDivElement | null>;
+  ring: RefObject<HTMLDivElement | null>;
+  target: RefObject<Target | null>;
+  nudge: RefObject<number>;
+  panel: boolean;
+  onPress: (el: Element) => void;
+}) {
+  const press = useRef(onPress);
+  useLayoutEffect(() => {
+    press.current = onPress;
+  });
+
+  useEffect(() => {
+    const ours = (el: Element) => !!root.current?.contains(el);
+    const supportOpen = () => !!$('[data-support-dialog]');
+    const allowed = (el: Element) => {
+      const sel = panel ? null : target.current?.allow;
+      const hit = sel ? el.closest(sel) : null;
+      if (!hit) return false;
+      // A row opens the stock; the small buttons inside it (the rating filter, ⓘ) do not.
+      const button = el.closest('button, [role="button"]');
+      return !button || button === hit || !hit.contains(button);
+    };
+    // The page answers the press first, the tour after it: the other way round, "keep
+    // Constructive" is already on when its own button toggles it, and goes off again.
+    const after = (el: Element) => void window.setTimeout(() => press.current(el), 0);
+    const guard = (e: MouseEvent) => {
+      if (!e.isTrusted || supportOpen()) return;
+      const el = e.target instanceof Element ? e.target : document.documentElement;
+      if (ours(el)) return;
+      const plain = !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && e.type !== 'auxclick';
+      // "Any stock can be tapped": a small button inside a row (its rating, an ⓘ) opens the
+      // row too, and the ⓘ in the column heading sorts the column.
+      const row = plain && e.type === 'click' && !panel ? rowOf(el, target.current?.allow) : null;
+      if (plain && allowed(el)) {
+        if (e.type === 'click') after(el);
+        return;
+      }
+      // Dragging the page's own scrollbar is scrolling, not a press.
+      if (el === document.documentElement && e.type !== 'click') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (row) {
+        row.click();
+        after(row);
+        return;
+      }
+      if (e.type === 'click' && !panel) {
+        nudge.current += 1;
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          ring.current?.animate(
+            [{ transform: 'scale(1)' }, { transform: 'scale(1.015)' }, { transform: 'scale(1)' }],
+            320,
+          );
+        }
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.isTrusted || supportOpen()) return;
+      const active = document.activeElement;
+      if (e.key === 'Tab') {
+        const sel = panel ? null : target.current?.allow;
+        const theirs = sel
+          ? [...document.querySelectorAll<HTMLElement>(sel)]
+              .map((el) =>
+                el.matches('a, button, select, [tabindex="0"]') ? el : el.querySelector<HTMLElement>('a[href]'),
+              )
+              .filter((el) => !!el && el.getClientRects().length > 0 && !el.matches(':disabled'))
+          : [];
+        const mine = [
+          ...(root.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []),
+        ].filter((el) => el.getClientRects().length > 0);
+        const all = [...theirs, ...mine];
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (all.length === 0) return;
+        const i = all.indexOf(active as HTMLElement);
+        const step = e.shiftKey ? -1 : 1;
+        const at = i < 0 ? (e.shiftKey ? all.length - 1 : 0) : (i + step + all.length) % all.length;
+        all[at]!.focus();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)) return;
+      if (active && ours(active)) return;
+      if (active && allowed(active)) {
+        // The table's headings sort on Enter with no click to hear.
+        if ((e.key === 'Enter' || e.key === ' ') && active.matches('th')) after(active);
+        return;
+      }
+      if (e.key === 'Escape' && $('[data-filter-sheet]')) return;
+      if (!panel && SCROLL_KEYS.includes(e.key)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    // Scrolling under a full window would move a page nobody can see.
+    const hold = (e: Event) => {
+      if (panel && !supportOpen() && !(e.target instanceof Element && e.target.closest('.tour-panel'))) {
+        e.preventDefault();
+      }
+    };
+    const kinds = ['pointerdown', 'mousedown', 'click', 'dblclick', 'auxclick'] as const;
+    for (const k of kinds) window.addEventListener(k, guard, true);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('wheel', hold, { passive: false });
+    window.addEventListener('touchmove', hold, { passive: false });
+    return () => {
+      for (const k of kinds) window.removeEventListener(k, guard, true);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('wheel', hold);
+      window.removeEventListener('touchmove', hold);
+    };
+  }, [root, ring, target, nudge, panel]);
+
+  // The phone's Sort & filter pop-up closes when it is pressed or focused outside. The card
+  // is outside it, so those two events stop at the card.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const stop = (e: Event) => e.stopPropagation();
+    el.addEventListener('pointerdown', stop);
+    el.addEventListener('focusin', stop);
+    return () => {
+      el.removeEventListener('pointerdown', stop);
+      el.removeEventListener('focusin', stop);
+    };
+  }, [root]);
+}

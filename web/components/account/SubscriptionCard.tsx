@@ -227,7 +227,7 @@ export function SubscriptionCard({
     ) : null;
 
   // ── The three parts ────────────────────────────────────────────────────────
-  const name = billingBlocked || !canStartTrial ? planLabel(plan) || 'Your plan' : 'Free plan';
+  const name = billingBlocked || !canStartTrial ? planLabel(plan) || 'Subscription' : 'Free plan';
   const subLine = status === 'trialing' && !billingBlocked ? 'Free trial' : null;
 
   const rows: Array<[string, ReactNode]> = [];
@@ -283,20 +283,22 @@ export function SubscriptionCard({
     sentence = 'Browsing, charts and company financials are yours on the free plan.';
   }
 
-  return (
-    <section className="card">
-      <div className="card-header">
-        <h2 className="card-title">Subscription</h2>
-      </div>
-      <div className="card-body">
-        <p className="mb-4 text-[12px] leading-relaxed text-[var(--text-muted)]">
-          Your MajorCycle plan and billing.
-        </p>
+  // "Free plan" beside a FREE pill says one thing twice (simplify plan, Stage 4), so the
+  // never-subscribed card shows the name alone. A cancelled plan keeps its pill: there
+  // the name and the pill say two different things.
+  const showPill = !(name === 'Free plan' && pill.label.toLowerCase() === 'free');
 
-        {notice && (
+  return (
+    <section className="card" data-plan-card>
+      <div className="card-header">
+        <h2 className="card-title">Your plan</h2>
+      </div>
+
+      {notice && (
+        <div className="sub-plan-notice">
           <div
             role={noticeTone === 'warning' ? 'alert' : 'status'}
-            className={`mb-4 flex items-start gap-2 text-[12px] border rounded-[var(--radius-sm)] px-3 py-2.5 ${NOTICE_CLS[noticeTone]}`}
+            className={`flex items-start gap-2 text-[12px] border rounded-[var(--radius-sm)] px-3 py-2.5 ${NOTICE_CLS[noticeTone]}`}
           >
             {noticeTone === 'warning' ? (
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" aria-hidden />
@@ -305,53 +307,54 @@ export function SubscriptionCard({
             )}
             <span className="leading-relaxed">{notice}</span>
           </div>
-        )}
-
-        <div className="sub-plan">
-          <div className="sub-plan-top">
-            <div className="min-w-0 flex-1">
-              <div className="sub-plan-name">{name}</div>
-              {subLine && <div className="sub-plan-sub">{subLine}</div>}
-            </div>
-            <span
-              className={`inline-flex flex-shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.4px] ${TONE_CLS[pill.tone]}`}
-            >
-              {pill.label}
-            </span>
-          </div>
-
-          {rows.length > 0 && (
-            <dl className="sub-plan-rows">
-              {rows.map(([label, value]) => (
-                <div key={label} className="sub-plan-row">
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <div className="sub-plan-foot">
-            <p>{sentence}</p>
-            {billingBlocked ? (
-              /* Support is the only action that can lift a dispute hold — the portal
-                 can't, and checkout refuses this account. Opens in place. */
-              <ContactSupportButton defaultName={displayName} defaultEmail={email} />
-            ) : canStartTrial ? (
-              <StartTrialButton currency={currency} trialUsed={trialUsed} initialPlan={initialPlan} freeRunsLeft={freeRunsLeft} />
-            ) : (
-              /* Manage billing / Update card → Stripe Customer Portal. A plain form POST
-                 to /api/portal, which creates a portal session and 303-redirects to it
-                 (no client JS, no Stripe key in the browser). */
-              <BillingPortalForm purpose={pastDue ? 'update_card' : 'manage'}>
-                <Button type="submit" variant={pastDue ? 'primary' : 'secondary'} className="w-full">
-                  <CreditCard className="w-4 h-4" strokeWidth={1.8} aria-hidden />
-                  {pastDue ? 'Update card' : 'Manage billing'}
-                </Button>
-              </BillingPortalForm>
-            )}
-          </div>
         </div>
+      )}
+
+      <div className="sub-plan-top">
+        <div className="min-w-0 flex-1">
+          <div className="sub-plan-name" data-plan-name>{name}</div>
+          {subLine && <div className="sub-plan-sub">{subLine}</div>}
+        </div>
+        {showPill && (
+          <span
+            data-plan-pill
+            className={`inline-flex flex-shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.4px] ${TONE_CLS[pill.tone]}`}
+          >
+            {pill.label}
+          </span>
+        )}
+      </div>
+
+      {rows.length > 0 && (
+        <dl className="sub-plan-rows">
+          {rows.map(([label, value]) => (
+            <div key={label} className="sub-plan-row">
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className="sub-plan-foot">
+        {sentence && <p>{sentence}</p>}
+        {billingBlocked ? (
+          /* Support is the only action that can lift a dispute hold — the portal
+             can't, and checkout refuses this account. Opens in place. */
+          <ContactSupportButton defaultName={displayName} defaultEmail={email} />
+        ) : canStartTrial ? (
+          <StartTrialButton currency={currency} trialUsed={trialUsed} initialPlan={initialPlan} freeRunsLeft={freeRunsLeft} />
+        ) : (
+          /* Manage billing / Update card → Stripe Customer Portal. A plain form POST
+             to /api/portal, which creates a portal session and 303-redirects to it
+             (no client JS, no Stripe key in the browser). */
+          <BillingPortalForm purpose={pastDue ? 'update_card' : 'manage'}>
+            <Button type="submit" variant={pastDue ? 'primary' : 'secondary'} className="w-full">
+              <CreditCard className="w-4 h-4" strokeWidth={1.8} aria-hidden />
+              {pastDue ? 'Update card' : 'Manage billing'}
+            </Button>
+          </BillingPortalForm>
+        )}
       </div>
     </section>
   );

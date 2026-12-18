@@ -14,6 +14,7 @@ import {
 import { HAVE_SERVICE_ROLE, createThrowawayUser, type ThrowawayUser } from './lib/throwawayUser';
 import { captureEvents } from './lib/captureEvents';
 import { signInAs } from './lib/session';
+import { pickMagnificentSeven, runButton } from './lib/screener';
 
 /**
  * Three free screener runs for a free account (owner, 2026-12-04; lib/freeRuns.ts).
@@ -90,27 +91,27 @@ test.describe('a free account, end to end', () => {
     await held?.remove();
   });
 
-  test('the card offers the screener, the screen runs, and one free screen is used', async ({
+  test('the Screener offers the free screens, the screen runs, and one free screen is used', async ({
     page,
   }) => {
     test.setTimeout(420_000);
     const events = await captureEvents(page);
     await signInAs(page, reader.email, reader.password);
+    // Sign-in lands on the Screener (the "New here?" card on Stocks was removed in the
+    // simplify plan's Stage 6; the free screens are offered on the Screener itself).
+    await page.goto('/stocks');
+    await expect(page.locator('main')).toBeVisible();
 
-    const card = page.getByTestId('start-here');
-    await expect(card.getByRole('link', { name: /try it free/i })).toHaveAttribute('href', '/run');
-
-    // The sidebar LINKS to the screener (a padlocked row is a button that opens the
-    // upgrade window, which would make the free screens unreachable).
-    const nav = page.getByRole('navigation', { name: 'Product' }).first();
-    await expect(nav.getByRole('link', { name: /Run Analysis/ })).toBeVisible();
-    await expect(nav.getByRole('button', { name: /Results/ }), 'nothing to show yet').toBeVisible();
+    // The menu LINKS to the Screener for every reader (simplify plan, Stage 1).
+    const nav = page.getByRole('navigation', { name: 'Main' }).first();
+    await expect(nav.getByRole('link', { name: 'Screener' })).toHaveAttribute('href', '/run');
 
     await page.goto('/run');
     await expect(page.locator('[data-free-runs]')).toHaveAttribute('data-free-runs', '3');
-    await expect(page.getByText(`3 of ${FREE_SCREENER_RUNS} free screens left.`)).toBeVisible();
-    await page.locator('button.basket-chip', { hasText: 'Magnificent Seven' }).click();
-    await page.locator('button.btn-run').click();
+    // Under the button: what a tap will use, before it is used.
+    await expect(page.locator('[data-free-note]')).toContainText(`Uses 1 of your ${FREE_SCREENER_RUNS} free screens`);
+    await pickMagnificentSeven(page);
+    await runButton(page).click();
     await expect(page.locator('[data-free-runs]')).toHaveAttribute('data-free-runs', '2');
     await expect(
       page.getByRole('button', { name: /view (full|partial) results/i }),
@@ -138,7 +139,11 @@ test.describe('a free account, end to end', () => {
 
     // The results page is open to a reader who has used a free screen.
     await page.goto('/results');
-    await expect(page.getByText(/Results is part of the paid analysis/i)).toHaveCount(0);
+    // ⚠️ Since the simplify plan's Stage 3 a refused /results REDIRECTS to /run rather
+    // than showing a lock, so "no lock text" would pass on a refusal too. Assert the
+    // page stayed, and that it is the results page.
+    await expect(page).toHaveURL(/\/results$/);
+    await expect(page.locator('[data-results-list], .results-empty').first()).toBeVisible({ timeout: 30_000 });
   });
 
   test('the gate takes only a ticket the database issued to THIS reader, recently', async ({
@@ -205,7 +210,9 @@ test.describe('a free account, end to end', () => {
     // the screener (a lock mid-run would hide "View results"), with nothing left to run.
     await page.goto('/run');
     await expect(page.locator('[data-free-runs="0"]')).toBeVisible();
-    await expect(page.locator('button.btn-run')).toBeDisabled();
+    // Nothing left to run: the button is the way to subscribe, and says so above it.
+    await expect(page.locator('[data-no-free-screens]')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Run Analysis/ })).toHaveCount(0);
 
     // Once every screen is past its window, the lock returns.
     const { error: ageError } = await reader.admin
@@ -219,22 +226,29 @@ test.describe('a free account, end to end', () => {
     await expect
       .poll(async () => (await events()).filter(([n]) => n === 'view_paywall').map(([, p]) => p))
       .toContainEqual({ feature: 'Run Analysis', location: 'page', reason: 'no_subscription', free_used: 3 });
-    const nav = page.getByRole('navigation', { name: 'Product' }).first();
-    await expect(nav.getByRole('button', { name: /Run Analysis/ }), 'Run is padlocked again').toBeVisible();
-    await expect(nav.getByRole('link', { name: /Results/ }), 'their results stay reachable').toBeVisible();
-    await expect(page.locator('button.btn-run')).toHaveCount(0);
+    // The Screener tab still opens the page, which says why and what to do.
+    const nav = page.getByRole('navigation', { name: 'Main' }).first();
+    await expect(nav.getByRole('link', { name: 'Screener' })).toHaveAttribute('href', '/run');
+    // The setup stays (simplify plan, Stage 2: nothing premium is on it), and the one
+    // button opens the subscribe window instead of running.
+    await expect(page.getByRole('button', { name: /^Run Analysis/ })).toHaveCount(0);
+    await runButton(page).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    // So does "Re-run" on their last screen: it answered with NOTHING until 2026-12-11,
+    // because the run it starts refuses quietly with no screens left.
+    const rerun = page.locator('[data-last-analysis]').getByRole('button', { name: 'Re-run' });
+    await expect(rerun).toBeVisible({ timeout: 30_000 });
+    await rerun.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
     // Their results stay theirs.
     await page.goto('/results');
-    await expect(page.getByText(/Results is part of the paid analysis/i)).toHaveCount(0);
-    // And the card falls back to the worked example.
-    await page.goto('/stocks');
-    const showMe = page.getByTestId('start-here').getByRole('button', { name: /^Show me/ });
-    await expect(showMe).toBeVisible({ timeout: 30_000 });
-    await showMe.click();
-    await expect(page.getByRole('dialog').getByTestId('upgrade-example')).toHaveAttribute(
-      'data-example',
-      'overall',
-    );
+    // ⚠️ Since the simplify plan's Stage 3 a refused /results REDIRECTS to /run rather
+    // than showing a lock, so "no lock text" would pass on a refusal too. Assert the
+    // page stayed, and that it is the results page.
+    await expect(page).toHaveURL(/\/results$/);
+    await expect(page.locator('[data-results-list], .results-empty').first()).toBeVisible({ timeout: 30_000 });
   });
 
   test('a free screen that produced NOTHING is not counted against the reader', async ({ page }) => {
@@ -252,21 +266,22 @@ test.describe('a free account, end to end', () => {
     // Every request of the first screen fails.
     await page.route(`**${ANALYZE}`, (route) => route.fulfill({ status: 500, body: '{}' }));
     await page.goto('/run');
-    await page.locator('button.basket-chip', { hasText: 'Magnificent Seven' }).click();
-    await page.locator('button.btn-run').click();
+    await pickMagnificentSeven(page);
+    await runButton(page).click();
     await expect(page.getByText(/this run does not use another/i)).toBeVisible({ timeout: 300_000 });
     expect(await count(), 'the failed screen took one ticket').toBe(1);
     await expect(page.locator('[data-free-runs]')).toHaveAttribute('data-free-runs', '2');
 
     // The next one works, on the SAME ticket: still one row, and the spare is gone.
     await page.unroute(`**${ANALYZE}`);
-    await page.locator('button.btn-run').click();
+    // A screen that scored nothing says so ABOVE the button, which stays to run again.
+    await expect(page.getByText('No stocks could be analysed')).toBeVisible();
+    await runButton(page).click();
     await expect(
       page.getByRole('button', { name: /view (full|partial) results/i }),
     ).toBeVisible({ timeout: 300_000 });
     expect(await count(), 'the retry must not take a second ticket').toBe(1);
     await expect(page.locator('[data-free-runs]')).toHaveAttribute('data-free-runs', '2');
-    await expect(page.getByText(/Uses 1 of your 2 free screens/)).toBeVisible();
 
     // Analytics saw the empty screen, the ticket kept, and the retry REUSING it.
     const sent = await events();
@@ -284,10 +299,9 @@ test.describe('a free account, end to end', () => {
     await page.goto('/stocks');
     await expect(page.locator('main')).toBeVisible();
     await expect(page.getByText(/your account is on hold/i).first()).toBeVisible();
-    await expect(page.getByTestId('start-here')).toHaveCount(0);
     await page.goto('/run');
     await expect(page.locator('[data-free-runs]')).toHaveCount(0);
-    await expect(page.locator('button.btn-run')).toHaveCount(0);
+    await expect(page.locator('[data-run-dock]')).toHaveCount(0);
   });
 
   test('an anonymous caller cannot start one at all', async () => {

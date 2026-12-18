@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Deterministic scroll-spy shared by the Stock Detail subnav and the report's
- * section-nav. The active section is the LAST one whose heading has scrolled up
+ * Deterministic scroll-spy, used by the legal pages' contents rail (the Stock Detail
+ * sub-nav and the report's section-nav used it too, until both became tabs on
+ * 12 Dec 2026). The active section is the LAST one whose heading has scrolled up
  * to (or above) the offset line — i.e. the section currently sitting just beneath
  * the sticky nav.
  *
@@ -30,8 +31,8 @@ export function useScrollSpy(
      * Hold an explicitly CLICKED section when the page is scrolled to its end,
      * instead of letting the bottom-of-page rule below overwrite it.
      *
-     * ⚠️ Opt-in, and off for the Stock Detail subnav and the report, so their
-     * behaviour is byte-identical to before. It exists because a SHORT document
+     * ⚠️ Opt-in: it was off for the old Stock Detail sub-nav and report nav, so their
+     * behaviour stayed byte-identical. It exists because a SHORT document
      * puts several anchors inside the bottomed-out zone, where no amount of
      * scrolling can bring them to the offset line — and the bottom-of-page rule
      * then reports the last section no matter which one the reader asked for.

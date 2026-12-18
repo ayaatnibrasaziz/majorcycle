@@ -30,6 +30,8 @@
  * /reactivate rather than to /pricing.
  */
 
+import { parseTourProgress, type TourProgress } from './tour/progress';
+
 /** The only profile fields entitlement depends on. */
 export interface EntitlementProfile {
   subscription_status?: string | null;
@@ -164,6 +166,8 @@ export interface ViewerEntitlement {
    * acknowledgement it was wrongly asking for. One boolean separates them.
    */
   profileUnreadable: boolean;
+  /** Where this reader is in the onboarding tour; null = never prompted (lib/tour/progress.ts). */
+  tourProgress: TourProgress | null;
 }
 
 export const SIGNED_OUT_VIEWER: ViewerEntitlement = {
@@ -179,6 +183,7 @@ export const SIGNED_OUT_VIEWER: ViewerEntitlement = {
   email: null,
   displayName: null,
   profileUnreadable: false,
+  tourProgress: null,
 };
 
 /** The columns `getViewerEntitlement` selects. */
@@ -191,6 +196,7 @@ export interface ViewerProfileRow {
   acknowledged_disclaimer_at?: string | null;
   deletion_scheduled_at?: string | null;
   cancel_at_period_end?: boolean | null;
+  tour_progress?: unknown;
 }
 
 /**
@@ -235,6 +241,7 @@ export function viewerFromProfileRead(
     email: profile.email ?? null,
     displayName: profile.display_name ?? null,
     profileUnreadable: false,
+    tourProgress: parseTourProgress(profile.tour_progress),
   };
 }
 

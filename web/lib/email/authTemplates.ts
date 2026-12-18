@@ -22,6 +22,7 @@
 
 import { renderBrandEmail } from '@/lib/email/brandEmail';
 import { FONT, button, muted, p } from '@/lib/email/format';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 /** Supabase's own placeholders, never ours: they must reach the dashboard verbatim. */
 const SITE_URL = '{{ .SiteURL }}';
@@ -68,8 +69,8 @@ export const AUTH_TEMPLATES = {
     heading: 'Confirm your email',
     bodyHtml: [
       p(`Welcome to MajorCycle. Confirm your email address to activate your account and start exploring where stocks sit in their Major Cycle.`),
-      button('Confirm email', confirmUrl('email', '/stocks')),
-      fallbackLink(confirmUrl('email', '/stocks')),
+      button('Confirm email', confirmUrl('email', POST_AUTH_HOME)),
+      fallbackLink(confirmUrl('email', POST_AUTH_HOME)),
       muted(`This secure link can only be used once and expires after a short time. If you didn’t create a MajorCycle account, you can safely ignore this email.`),
     ].join('\n'),
   },
@@ -88,8 +89,8 @@ export const AUTH_TEMPLATES = {
     heading: 'Sign in to MajorCycle',
     bodyHtml: [
       p(`Use the button below to securely sign in to your MajorCycle account. No password needed.`),
-      button('Sign in', confirmUrl('email', '/stocks')),
-      fallbackLink(confirmUrl('email', '/stocks')),
+      button('Sign in', confirmUrl('email', POST_AUTH_HOME)),
+      fallbackLink(confirmUrl('email', POST_AUTH_HOME)),
       muted(`This secure link can only be used once and expires after a short time. If you didn’t request it, you can safely ignore this email.`),
     ].join('\n'),
   },
@@ -98,8 +99,8 @@ export const AUTH_TEMPLATES = {
     heading: 'Confirm your new email',
     bodyHtml: [
       p(`You requested to change the email address on your MajorCycle account. Confirm this address to complete the change.`),
-      button('Confirm new email', confirmUrl('email_change', '/stocks')),
-      fallbackLink(confirmUrl('email_change', '/stocks')),
+      button('Confirm new email', confirmUrl('email_change', POST_AUTH_HOME)),
+      fallbackLink(confirmUrl('email_change', POST_AUTH_HOME)),
       muted(`This secure link can only be used once and expires after a short time. If you didn’t request this change, please secure your account.`),
     ].join('\n'),
   },

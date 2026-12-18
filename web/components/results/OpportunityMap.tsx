@@ -47,6 +47,9 @@ interface ClusterState {
   points: Point[];
   x: number; // viewport anchor (the click point)
   y: number;
+  /** Where the picker is drawn (see `openPoint`), and that element's box at the time. */
+  host: HTMLElement;
+  bounds: { left: number; top: number; width: number; height: number };
 }
 
 const SPLIT = 65; // tier-2 (Constructive) threshold — the quadrant divider.
@@ -106,17 +109,22 @@ function cellKey(health: number, valuation: number): string {
   return `${Math.round(health)}|${Math.round(valuation)}`;
 }
 
-// Clamp the popover to stay fully inside the viewport (mirrors SmartMoneyActivity).
-function clampClusterPos(x: number, y: number): { left: number; top: number } {
-  if (typeof window === 'undefined') return { left: x, top: y };
-  const PW = 260;
-  const PH = Math.min(window.innerHeight * 0.5, 340);
+// Clamp the popover inside its bounds (mirrors SmartMoneyActivity). The bounds are the
+// viewport — or, inside the map's pop-up, that pop-up's own box, because the picker is
+// drawn INSIDE it (see `host` below).
+function clampClusterPos(
+  x: number,
+  y: number,
+  bounds: { left: number; top: number; width: number; height: number },
+): { left: number; top: number } {
+  const PW = Math.min(260, bounds.width - 16);
+  const PH = Math.min(bounds.height * 0.5, 340);
   let left = x + 14;
-  if (left + PW > window.innerWidth - 8) left = x - PW - 14;
-  if (left < 8) left = 8;
+  if (left + PW > bounds.left + bounds.width - 8) left = x - PW - 14;
+  if (left < bounds.left + 8) left = bounds.left + 8;
   let top = y + 14;
-  if (top + PH > window.innerHeight - 8) top = Math.max(8, window.innerHeight - PH - 8);
-  return { left, top };
+  if (top + PH > bounds.top + bounds.height - 8) top = Math.max(bounds.top + 8, bounds.top + bounds.height - PH - 8);
+  return { left: left - bounds.left, top: top - bounds.top };
 }
 
 export function OpportunityMap({
@@ -125,6 +133,7 @@ export function OpportunityMap({
   hiddenTiers,
   onToggleTier,
   horizonQuery,
+  onPickerChange,
 }: {
   /** The rows the table's filters leave, before the tier list is applied. */
   rows: ResultRow[];
@@ -139,12 +148,16 @@ export function OpportunityMap({
   onToggleTier: (label: OverallLabel) => void;
   /** `?…` horizon suffix (from the run) so a bubble opens the same Major Cycle window. */
   horizonQuery: string;
+  /** Tells the pop-up holding the map whether the stack picker is open, so Escape
+   *  closes the picker first rather than the whole map. */
+  onPickerChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
   const hidden = new Set<string>(hiddenTiers);
   const [cluster, setCluster] = useState<ClusterState | null>(null);
 
   const wrapRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   /**
    * Do the four zone names still fit INSIDE their own quadrants?
@@ -255,7 +268,20 @@ export function OpportunityMap({
     if (group.length > 1) {
       // Overlapping bubbles → open the picker at the click point.
       const sorted = [...group].sort((a, b) => b.overall - a.overall);
-      setCluster({ points: sorted, x: mouse.current.x, y: mouse.current.y });
+      /*
+       * ⚠️ Where the picker is drawn. The map lives in a pop-up since the simplify plan
+       * (Stage 3), and a modal pop-up makes everything OUTSIDE itself inert — so a
+       * picker portalled to <body> could be seen and not pressed, and pressing it
+       * counted as a click outside, closing the map. It is drawn inside the pop-up, and
+       * placed against the pop-up's own box: a centred pop-up is moved with
+       * `translate`, which makes it the reference box for anything positioned in it.
+       */
+      const dialog = rootRef.current?.closest<HTMLElement>('[role="dialog"]') ?? null;
+      const host = dialog ?? document.body;
+      const bounds = dialog
+        ? dialog.getBoundingClientRect()
+        : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      setCluster({ points: sorted, x: mouse.current.x, y: mouse.current.y, host, bounds });
     } else {
       router.push(tickerToPath(p.ticker) + horizonQuery);
     }
@@ -284,41 +310,25 @@ export function OpportunityMap({
     };
   }, [cluster]);
 
-  const clusterPos = cluster ? clampClusterPos(cluster.x, cluster.y) : null;
-  const isClient = typeof document !== 'undefined';
+  useEffect(() => {
+    onPickerChange?.(cluster != null);
+  }, [cluster, onPickerChange]);
+
+  const clusterPos = cluster ? clampClusterPos(cluster.x, cluster.y, cluster.bounds) : null;
+  const host = cluster?.host ?? null;
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <div className="card-header">
-        <div className="card-title">
-          Opportunity Map — Financial Health vs Valuation
-          <InfoTip title="Opportunity Map">
-            Each bubble is one analysed stock. The horizontal axis is Financial Health (further
-            right = a stronger company); the vertical axis is the Valuation score (higher up = more
-            attractively valued for the company’s quality). Bubble size reflects the Overall Rating, and colour
-            is the rating tier. The top-right Opportunity Zone — healthy companies trading at a
-            discount — is where the most cyclically attractive names cluster. The map follows the
-            filters on the results table below, and a legend tier switched off here is switched off
-            in the table too. Click any bubble to open its full detail. Information only — not
-            financial advice.
-          </InfoTip>
-        </div>
-        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-          {filteredOut > 0 && (
-            <span>
-              Showing {rows.length} of {totalCount}: filters below apply ·{' '}
-            </span>
-          )}
-          {/* "tap" on a touch screen, "click" with a mouse (visual audit, 2026-10-07). */}
-          Bubble size = Overall Rating · <PressWord /> a tier to toggle · <PressWord /> a bubble (or a
-          stack) to open
-        </div>
-      </div>
-      <div className="card-body">
+    <div ref={rootRef} className="opp-map" data-opp-map>
+      {filteredOut > 0 && (
+        <p className="opp-map-note">
+          Showing {rows.length} of {totalCount} — your filters apply here too.
+        </p>
+      )}
+      <div>
         {plottable.length === 0 ? (
           <div className="py-10 text-center text-[12px] text-[var(--text-muted)]">
             {rows.length === 0
-              ? 'No stocks match the filters below.'
+              ? 'No stocks match your filters.'
               : 'No stocks with a Financial Health score to plot.'}
           </div>
         ) : (
@@ -331,10 +341,10 @@ export function OpportunityMap({
             }}
           >
             {/* Text alternative for the scatter (SR-only — `role="img"` on the wrap
-                would hide the interactive legend inside it). The results table below
-                carries the full per-stock values. */}
+                would hide the interactive legend inside it). The results list carries
+                the full per-stock values. */}
             <p className="sr-only">
-              {`Opportunity map: ${plottable.length} stock${plottable.length === 1 ? '' : 's'} plotted by Financial Health (horizontal axis) versus Valuation score (vertical axis); larger bubbles are higher Overall ratings. ${oppZoneCount} ${oppZoneCount === 1 ? 'sits' : 'sit'} in the top-right Opportunity Zone — healthy companies trading at a discount. Full per-stock values are in the results table below.`}
+              {`Opportunity map: ${plottable.length} stock${plottable.length === 1 ? '' : 's'} plotted by Financial Health (horizontal axis) versus Valuation score (vertical axis); larger bubbles are higher Overall ratings. ${oppZoneCount} ${oppZoneCount === 1 ? 'sits' : 'sit'} in the top-right Opportunity Zone — healthy companies trading at a discount. Full per-stock values are in the results list.`}
             </p>
             {/* ⚠️ THE LEGEND IS ORDINARY DOM, ABOVE THE PLOT — it used to be a
                 Recharts `<Legend verticalAlign="top">`, and at 320px the chips
@@ -523,14 +533,23 @@ export function OpportunityMap({
         )}
       </div>
 
+      <p className="opp-map-hint">
+        Bubble size = Overall Rating · <PressWord /> a tier to toggle · <PressWord /> a bubble (or a
+        stack) to open
+      </p>
+
       {/* Cluster picker — pinned list of the stocks stacked on one grid cell. */}
-      {isClient && cluster && clusterPos && createPortal(
+      {host && cluster && clusterPos && createPortal(
         <div
           ref={popRef}
           className="opp-cluster"
           role="dialog"
           aria-label="Overlapping stocks at this point"
-          style={{ left: clusterPos.left, top: clusterPos.top }}
+          style={{
+            left: clusterPos.left,
+            top: clusterPos.top,
+            position: host === document.body ? 'fixed' : 'absolute',
+          }}
         >
           <div className="opp-cluster-head">
             <div>
@@ -555,7 +574,7 @@ export function OpportunityMap({
             ))}
           </div>
         </div>,
-        document.body,
+        host,
       )}
     </div>
   );
@@ -580,5 +599,20 @@ function PressWord() {
       <span className="word-mouse">click</span>
       <span className="word-touch">tap</span>
     </>
+  );
+}
+
+/** The map's ⓘ, beside its title in the pop-up that holds it. */
+export function OpportunityMapTip() {
+  return (
+    <InfoTip title="Opportunity Map">
+      Each bubble is one analysed stock. The horizontal axis is Financial Health (further right =
+      a stronger company); the vertical axis is the Valuation score (higher up = more attractively
+      valued for the company’s quality). Bubble size reflects the Overall Rating, and colour is the
+      rating tier. The top-right Opportunity Zone — healthy companies trading at a discount — is
+      where the most cyclically attractive names cluster. The map follows your filters, and a
+      legend tier switched off here is switched off in the list too. Click any bubble to open its
+      full detail. Information only — not financial advice.
+    </InfoTip>
   );
 }

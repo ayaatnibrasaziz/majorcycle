@@ -1,5 +1,6 @@
 'use client';
 
+import { FoldList } from '@/components/stocks/Fold';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 
 import { holdersWorthShowing } from '@/lib/ownership';
@@ -162,6 +163,7 @@ export function OwnershipStructure({ topHolders, fundamentals }: Props) {
                 aria-label="Top institutional holders"
                 tabIndex={0}
               >
+                <FoldList count={Math.min(holders.length, 10)}>
                 <table className="ownership-table">
                   <thead>
                     <tr>
@@ -170,7 +172,7 @@ export function OwnershipStructure({ topHolders, fundamentals }: Props) {
                       <th className="num">Shares</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody data-fold-list>
                     {holders.slice(0, 10).map((h, i) => (
                       <tr key={i}>
                         <td className="text-cell">{h.holder}</td>
@@ -182,6 +184,7 @@ export function OwnershipStructure({ topHolders, fundamentals }: Props) {
                     ))}
                   </tbody>
                 </table>
+                </FoldList>
               </div>
             ) : holders.length > 0 ? (
               <div className="smart-empty">Holder-level detail isn&rsquo;t available for this listing.</div>

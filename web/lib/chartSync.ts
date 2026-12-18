@@ -86,3 +86,48 @@ export function emitTimeRangeSync(range: SyncTimeRange, source: symbol): void {
     }
   }
 }
+
+/**
+ * "A Stock page tab has just opened" (simplify plan, Stage 5).
+ *
+ * ⚠️ A date chart in a CLOSED tab loses its range if the window changes size while it
+ * is closed: found by the Stage 5 audit, AE.V's 1Y price chart opened on 2021–2022
+ * after the window was resized with the Cycle tab shut, while the same resize with the
+ * tab open kept 1Y. So every date chart re-applies the range its reader chose when its
+ * tab opens, rather than trusting whatever it held while hidden. The downloaded report
+ * has no tabs and never sends this.
+ */
+const TAB_SHOWN = 'mc:stock-tab-shown';
+
+export function emitStockTabShown(): void {
+  window.dispatchEvent(new Event(TAB_SHOWN));
+}
+
+export function onStockTabShown(cb: () => void): () => void {
+  window.addEventListener(TAB_SHOWN, cb);
+  return () => window.removeEventListener(TAB_SHOWN, cb);
+}
+
+/**
+ * What the onboarding tour is pointing at on the Drawdown chart (components/tour/): the
+ * Avg line, the Low line, or the distance from today's fall to the deepest one. `null`
+ * draws the chart exactly as always. The last value is replayed to a chart that mounts
+ * later (the full history streams in after the page).
+ */
+export type DrawdownFocus = 'typical' | 'low' | 'gap' | null;
+const focusListeners = new Set<(focus: DrawdownFocus) => void>();
+let lastFocus: DrawdownFocus = null;
+
+export function emitDrawdownFocus(focus: DrawdownFocus): void {
+  if (focus === lastFocus) return;
+  lastFocus = focus;
+  for (const l of focusListeners) l(focus);
+}
+
+export function subscribeDrawdownFocus(cb: (focus: DrawdownFocus) => void): () => void {
+  focusListeners.add(cb);
+  if (lastFocus) cb(lastFocus);
+  return () => {
+    focusListeners.delete(cb);
+  };
+}

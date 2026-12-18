@@ -3,6 +3,8 @@
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 interface ErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -18,32 +20,35 @@ export default function GlobalError({ error, reset }: ErrorProps) {
     Sentry.captureException(error);
   }, [error]);
 
+  // The same card as Page not found (simplify plan, Stage 7 — owner-approved
+  // 10 Dec): the two error pages match. Standalone chrome for the same reason —
+  // this root boundary also catches errors inside the signed-in app, where a public
+  // header would be nonsense.
   return (
     <div className="min-h-screen bg-[var(--bg-page)] flex items-center justify-center p-6">
-      <div className="text-center max-w-sm">
-        <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-[rgba(178,34,34,.10)] border border-[rgba(178,34,34,.20)] flex items-center justify-center">
+      <div className="w-full max-w-[var(--measure-narrow)] bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--shadow-lift)] px-7 py-10 sm:px-9 text-center">
+        <div className="w-12 h-12 mx-auto mb-5 rounded-full bg-[var(--status-danger-tint)] border border-[var(--status-danger-tint-strong)] flex items-center justify-center">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--status-danger)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
             <line x1="12" y1="9" x2="12" y2="13" />
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
         </div>
-        <h1 className="text-[16px] font-bold text-[var(--text-primary)] mb-2">
+        <h1 className="text-[22px] font-bold text-[var(--text-primary)] tracking-[-0.4px] leading-[1.2]">
           Something went wrong
         </h1>
-        <p className="text-[12px] text-[var(--text-muted)] mb-5 leading-relaxed">
+        {/* --text-secondary, not --text-muted (2.9:1 here): this is the only
+            sentence saying what happened. */}
+        <p className="mt-2 mb-7 text-[13px] text-[var(--text-secondary)] leading-relaxed">
           An unexpected error occurred. Please try again — if it persists,{' '}
-          <a href="/contact" className="text-[var(--brand-mid)] hover:underline">
+          <a href="/contact" className="font-semibold text-[var(--brand-mid)] underline underline-offset-2 hover:text-[var(--brand-deep)]">
             contact support
           </a>
           .
         </p>
-        <button
-          onClick={reset}
-          className="inline-flex items-center gap-1.5 bg-gradient-to-br from-[var(--brand-mid)] to-[var(--brand-deep)] text-white text-[12px] font-semibold px-4 py-2 rounded-[var(--radius-sm)] shadow-[0_2px_8px_rgba(30,92,179,.25)] hover:-translate-y-px hover:shadow-[0_4px_14px_rgba(30,92,179,.35)] transition-all cursor-pointer"
-        >
+        <Button type="button" variant="primary" size="lg" className="w-full" onClick={reset}>
           Try again
-        </button>
+        </Button>
       </div>
     </div>
   );

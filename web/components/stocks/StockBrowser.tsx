@@ -3,9 +3,13 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react';
-import { Search } from 'lucide-react';
+import { ListFilter, Search } from 'lucide-react';
 
 import { InfoTip } from '@/components/ui/InfoTip';
+import { Dialog, DialogSheetContent, DialogTitle } from '@/components/ui/dialog';
+import { RequestInSearch } from '@/components/stocks/RequestInSearch';
+import { STOCKS_FILTERS_INLINE_MIN_PX } from '@/lib/shell';
+import { useMinWidth } from '@/lib/useMinWidth';
 import { track } from '@/lib/analytics';
 import type { UniverseStock } from '@/lib/universe.server';
 import { marketLabel, tickerToPath, tickerToUrlParts } from '@/lib/ticker';
@@ -317,112 +321,149 @@ export function StockBrowser({ stocks }: { stocks: UniverseStock[] }) {
   const shown = filtered.slice(0, limit);
   const hiddenCount = filtered.length - shown.length;
 
+  // Sort & filter: inline from 1024px, a sheet (phone) or centred pop-up (tablet) below.
+  // Which shows is CSS; whether the pop-up may be open follows the width, so crossing
+  // 1024px with it open closes it rather than leaving a pop-up over the inline controls.
+  const wide = useMinWidth(STOCKS_FILTERS_INLINE_MIN_PX);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const filterCount =
+    (sector !== 'all' ? 1 : 0) + (industry !== 'all' ? 1 : 0) + (sort !== 'cap' ? 1 : 0) + (horizon !== 'medium' ? 1 : 0);
+  const resetFilters = () => {
+    selectSector('all');
+    setSort('cap');
+    persistHorizon('medium');
+  };
+
+  const sortSelect = (id: string, className: string) => (
+    <select id={id} value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={className}>
+      {SORTS.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+  const sectorSelect = (id: string, className: string) => (
+    <select id={id} value={sector} onChange={(e) => selectSector(e.target.value)} className={className}>
+      <option value="all">All sectors</option>
+      {sectors.map((x) => (
+        <option key={x} value={x}>
+          {x}
+        </option>
+      ))}
+    </select>
+  );
+  const industrySelect = (id: string, className: string) => (
+    <select id={id} value={industry} onChange={(e) => setIndustry(e.target.value)} className={className}>
+      <option value="all">All industries</option>
+      {industries.map((x) => (
+        <option key={x} value={x}>
+          {x}
+        </option>
+      ))}
+    </select>
+  );
+  const horizonTip = (
+    <InfoTip title="Cycle horizon">
+      Sets the Major Cycle window used when you open a stock. Short ≈ 3 months, Medium ≈ 1
+      year, Long ≈ 3 years, or Custom to set your own pullback / profit / lookback.
+    </InfoTip>
+  );
+  // Label beside its box in both places, as on the Screener (simplify plan, Stage 6).
+  const customFields = () => (
+    <>
+      <CustomField
+        label="Pullback Threshold %"
+        tip="How deep a dip must be to count as a real pullback event in the cycle. More negative = only larger dips count."
+        value={custom.pullback}
+        step={0.5}
+        error={pullbackErr}
+        onChange={(n) => updateCustom({ pullback: n })}
+      />
+      <CustomField
+        label="Profit Threshold %"
+        tip="How large a rally must be to count as a real recovery event. Higher = only bigger rallies count."
+        value={custom.profit}
+        step={0.5}
+        error={profitErr}
+        onChange={(n) => updateCustom({ profit: n })}
+      />
+      <CustomField
+        label="Rolling Lookback (bars)"
+        tip="How far back the cycle engine scans for highs and lows. 1 bar = 1 trading day (~252 = 1 year)."
+        value={custom.lookback}
+        step={1}
+        error={lookbackErr}
+        // Not rounded: a rounded value would rewrite "252.5" under the cursor;
+        // "Whole number only." says what is wrong instead (as on Run Analysis).
+        onChange={(n) => updateCustom({ lookback: n })}
+      />
+    </>
+  );
+  /* ⚠️ An invalid Custom value used to be ignored in silence: the stock simply opened on
+     Medium, so the reader thought their window was in use. Say so (owner, 2026-10-03).
+     The Run page blocks its button; Browse cannot block a list of stocks, so it states
+     what will happen instead. */
+  const customInvalidNote = (
+    <p role="status" className="stocks-custom-note">
+      Fix the value marked above. Until then, stocks open with the Medium horizon.
+    </p>
+  );
+
+  const showRequest = query.trim() !== '' && filtered.length === 0;
+
   return (
-    <div>
-      {/* Cycle horizon — chosen before opening a stock; carried into the
-          detail page via ?preset=. Distinct from the list filters below. */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap mb-3 px-3 py-2.5 bg-[var(--brand-light)] border border-[var(--brand-light-border)] rounded-[var(--radius-sm)]">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.8px] text-[var(--brand-mid)]">
-            Cycle horizon
-          </span>
-          <InfoTip title="Cycle horizon">
-            Sets the Major Cycle window used when you open a stock. Short ≈ 3
-            months, Medium ≈ 1 year, Long ≈ 3 years, or Custom to set your own
-            pullback / profit / lookback.
-          </InfoTip>
-        </div>
-        <div
-          className="flex items-center gap-1.5"
-          role="group"
-          aria-label="Major Cycle horizon"
-        >
-          {HORIZONS.map((h) => (
-            <button
-              key={h.value}
-              type="button"
-              onClick={() => persistHorizon(h.value)}
-              aria-pressed={horizon === h.value}
-              title={`${h.label} — ${h.hint}`}
-              className={cn(
-                'px-[10px] py-[5px] rounded-[var(--radius-sm)] border text-[11px] font-medium transition-all duration-150',
-                horizon === h.value
-                  ? 'bg-[var(--brand-mid)] border-[var(--brand-mid)] text-white'
-                  : 'bg-[var(--bg-surface)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--brand-mid)] hover:text-[var(--brand-mid)]'
-              )}
-            >
-              {h.label}
-            </button>
-          ))}
-        </div>
-        <span className="text-[11px] text-[var(--text-muted)] sm:ml-1">
-          Opens each stock with this Major Cycle window.
-        </span>
-
-        {horizon === 'custom' && (
-          <div className="mt-1 flex w-full flex-wrap items-start gap-3">
-            <CustomField
-              label="Pullback %"
-              tip="How deep a dip must be to count as a real pullback event in the cycle. More negative = only larger dips count."
-              value={custom.pullback}
-              step={0.5}
-              error={pullbackErr}
-              onChange={(n) => updateCustom({ pullback: n })}
-            />
-            <CustomField
-              label="Profit %"
-              tip="How large a rally must be to count as a real recovery event. Higher = only bigger rallies count."
-              value={custom.profit}
-              step={0.5}
-              error={profitErr}
-              onChange={(n) => updateCustom({ profit: n })}
-            />
-            <CustomField
-              label="Lookback (bars)"
-              tip="How far back the cycle engine scans for highs and lows. 1 bar = 1 trading day (~252 = 1 year)."
-              value={custom.lookback}
-              step={1}
-              error={lookbackErr}
-              // Not rounded: a rounded value would rewrite "252.5" under the cursor;
-              // "Whole number only." says what is wrong instead (as on Run Analysis).
-              onChange={(n) => updateCustom({ lookback: n })}
-            />
-            {/* ⚠️ An invalid Custom value used to be ignored in silence: the stock simply
-                opened on Medium, so the reader thought their window was in use. Say so
-                (owner, 2026-10-03: "when a wrong custom parameter is inputted it is
-                acting properly"). The Run page blocks its button; Browse cannot block
-                a list of stocks, so it states what will happen instead. */}
-            {!customOk && (
-              <p role="status" className="w-full text-[11px] font-semibold text-[var(--status-danger)]">
-                Fix the value marked above. Until then, stocks open with the Medium horizon.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Toolbar: search + market pills + sector */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-wrap mb-4">
-        <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] px-3 py-[7px] flex-1 min-w-0 sm:min-w-[200px] sm:max-w-[340px] focus-within:border-[var(--brand-bright)] transition-colors">
-          <Search
-            className="w-[14px] h-[14px] flex-shrink-0 text-[var(--text-muted)]"
-            strokeWidth={2}
-            aria-hidden="true"
-          />
+    <div className="stocks" data-stocks>
+      {/* Search first (simplify plan, Stage 6). From 1024px Sort, Sector and Industry
+          sit beside it; below that they are in the Sort & filter pop-up. */}
+      <div className="stocks-bar">
+        <div className="stocks-search">
+          <Search className="h-[15px] w-[15px] flex-shrink-0 text-[var(--text-muted)]" strokeWidth={2} aria-hidden="true" />
           <input
-            type="text"
+            type="search"
             value={query}
             ref={adoptEarlyInput(query, search)}
             onChange={(e) => search(e.target.value)}
-            placeholder="Search ticker or company…"
+            placeholder="Search ticker or company"
             aria-label="Search by ticker or company name"
             id="browse-search"
-            className="border-none outline-none bg-transparent text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] w-full"
+            autoComplete="off"
           />
         </div>
+        <button
+          type="button"
+          className="tool-btn tool-btn--icon stocks-narrow"
+          aria-label={filterCount > 0 ? `Sort and filter, ${filterCount} applied` : 'Sort and filter'}
+          aria-haspopup="dialog"
+          data-stocks-filter-trigger
+          onClick={() => setSheetOpen(true)}
+        >
+          <ListFilter className="h-[18px] w-[18px]" aria-hidden="true" />
+          {filterCount > 0 && (
+            <span className="tool-badge" aria-hidden="true">
+              {filterCount}
+            </span>
+          )}
+        </button>
+        <div className="stocks-selects stocks-wide">
+          <div className="stocks-field">
+            <label htmlFor="sort-order" className="stocks-field-label">Sort by</label>
+            {sortSelect('sort-order', 'browse-select stocks-select')}
+          </div>
+          <div className="stocks-field">
+            <label htmlFor="sector-filter" className="stocks-field-label">Sector</label>
+            {sectorSelect('sector-filter', 'browse-select stocks-select')}
+          </div>
+          <div className="stocks-field">
+            <label htmlFor="industry-filter" className="stocks-field-label">Industry</label>
+            {industrySelect('industry-filter', 'browse-select stocks-select')}
+          </div>
+        </div>
+      </div>
 
+      <div className="stocks-bar2">
         <div
-          className="flex items-center gap-1.5"
+          className="rf-seg stocks-markets"
           role="group"
           aria-label="Filter by market"
         >
@@ -430,229 +471,251 @@ export function StockBrowser({ stocks }: { stocks: UniverseStock[] }) {
             <button
               key={m.value}
               type="button"
+              className="rf-seg-btn"
               onClick={() => setMarket(m.value)}
               aria-pressed={market === m.value}
-              className={cn(
-                'px-[10px] py-[5px] rounded-[var(--radius-sm)] border text-[11px] font-[family-name:var(--font-mono)] font-medium transition-all duration-150',
-                market === m.value
-                  ? 'bg-[var(--brand-mid)] border-[var(--brand-mid)] text-white'
-                  : 'bg-transparent border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--brand-mid)] hover:text-[var(--brand-mid)]'
-              )}
             >
               {m.label}
             </button>
           ))}
         </div>
-
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="sector-filter"
-            className="text-[10px] font-semibold uppercase tracking-[0.8px] text-[var(--text-muted)]"
-          >
-            Sector
-          </label>
-          <select
-            id="sector-filter"
-            value={sector}
-            onChange={(e) => selectSector(e.target.value)}
-            className="browse-select"
-          >
-            <option value="all">All sectors</option>
-            {sectors.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
+        {/* Cycle horizon — chosen before opening a stock; carried into the detail page
+            via ?preset=. Inline from 1024px, in the pop-up below it. */}
+        <div className="stocks-horizon stocks-wide">
+          <span className="stocks-horizon-label">Cycle horizon</span>
+          {horizonTip}
+          <div className="stocks-hz" role="group" aria-label="Major Cycle horizon">
+            {HORIZONS.map((h) => (
+              <button
+                key={h.value}
+                type="button"
+                className="stocks-hz-btn"
+                onClick={() => persistHorizon(h.value)}
+                aria-pressed={horizon === h.value}
+                title={`${h.label} — ${h.hint}`}
+              >
+                {h.label}
+              </button>
             ))}
-          </select>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="industry-filter"
-            className="text-[10px] font-semibold uppercase tracking-[0.8px] text-[var(--text-muted)]"
-          >
-            Industry
-          </label>
-          <select
-            id="industry-filter"
-            value={industry}
-            onChange={(e) => setIndustry(e.target.value)}
-            className="browse-select max-w-[180px]"
-          >
-            <option value="all">All industries</option>
-            {industries.map((i) => (
-              <option key={i} value={i}>
-                {i}
-              </option>
-            ))}
-          </select>
+          </div>
         </div>
       </div>
 
-      {/* Result count — a live region so screen readers announce the new count
-          as the user types/filters (mirrors the Results-tab toolbar). The sort
-          control sits beside it rather than in the filter row, where it wrapped
-          onto a line of its own at 1280px — and it stays OUTSIDE the live region,
-          so changing the order is not announced as a new count. */}
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <div
-          className="text-[11px] text-[var(--text-muted)] font-[family-name:var(--font-mono)]"
-          role="status"
-          aria-live="polite"
-        >
-          {filtered.length} {filtered.length === 1 ? 'stock' : 'stocks'}
-          {hiddenCount > 0 && <span> · showing {shown.length}</span>}
+      {horizon === 'custom' && (
+        <div className="stocks-custom stocks-wide" data-stocks-custom>
+          {customFields()}
+          {!customOk && customInvalidNote}
         </div>
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="sort-order"
-            className="text-[10px] font-semibold uppercase tracking-[0.8px] text-[var(--text-muted)]"
-          >
-            Sort
-          </label>
-          <select
-            id="sort-order"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="browse-select"
-          >
-            {SORTS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      )}
+      {/* Below 1024px the Custom fields are in the pop-up, so an invalid value is
+          announced here too, with the way back to it. */}
+      {horizon === 'custom' && !customOk && (
+        <p role="status" className="stocks-custom-note stocks-narrow">
+          A Custom horizon value needs fixing; until then, stocks open with the Medium horizon.{' '}
+          <button type="button" className="stocks-link" onClick={() => setSheetOpen(true)}>
+            Fix it
+          </button>
+        </p>
+      )}
 
-      {filtered.length === 0 ? (
-        <EmptyState query={query} />
+      {showRequest ? (
+        <RequestInSearch query={query} />
       ) : (
         <>
-          {/* Column legend — aligns with the row layout below (same px-3.5 + gap-3
-              + per-column widths) so beginners can read the Sector / Market Cap
-              values. Hidden from a11y tree; the row links carry the real labels. */}
+          {/* Result count — a live region so screen readers announce the new count as
+              the reader types or filters. */}
           <div
-            className="flex items-center gap-3 px-3.5 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]"
-            aria-hidden="true"
+            className="stocks-count"
+            role="status"
+            aria-live="polite"
           >
-            <div className="min-w-0 flex-1">Stock</div>
-            <div className="hidden sm:block flex-shrink-0 w-[160px]">Sector</div>
-            <div className="flex-shrink-0 w-[72px] text-right">Market Cap</div>
+            {filtered.length} {filtered.length === 1 ? 'stock' : 'stocks'}
+            {hiddenCount > 0 && <span> · showing {shown.length}</span>}
           </div>
-          <ul className="card divide-y divide-[var(--border)]" aria-label="Stocks">
-          {shown.map((s) => {
-            const { symbol } = tickerToUrlParts(s.ticker);
-            return (
-              <li key={s.ticker}>
-                <Link
-                  href={hrefFor(s.ticker)}
-                  // Prefetch OFF (F3 Step 10, audit finding B5). next/link otherwise
-                  // prefetches on hover/viewport, which RUNS the stock detail server
-                  // component — so merely scrolling this list would record free-tier
-                  // views the reader never asked for. The page is streamed and fast
-                  // enough that losing the prefetch costs little.
-                  prefetch={false}
-                  // A stock opened from a SEARCH (Analytics, Google's recommended `search`):
-                  // the TICKER chosen and the result count — never the words typed.
-                  onClick={() => {
-                    if (query.trim()) {
-                      track('search', { search_term: s.ticker, location: 'browse', results: shown.length });
-                    }
-                  }}
-                  className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-[var(--bg-hover)] transition-colors duration-150 group"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-[family-name:var(--font-mono)] font-semibold text-[13px] text-[var(--text-primary)] group-hover:text-[var(--brand-mid)]">
-                        {symbol}
-                      </span>
-                      <span className="text-[9px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)] bg-[var(--bg-stripe)] border border-[var(--border)] rounded-[4px] px-1.5 py-px flex-shrink-0">
-                        {marketLabel(s.market)}
-                      </span>
-                    </div>
-                    <div className="text-[12px] text-[var(--text-secondary)] truncate mt-0.5">
-                      {s.name ?? '—'}
-                    </div>
-                  </div>
-                  <div className="hidden sm:block text-[11px] text-[var(--text-muted)] flex-shrink-0 w-[160px] truncate">
-                    {s.sector ?? '—'}
-                  </div>
-                  <div className="font-[family-name:var(--font-mono)] text-[12px] text-[var(--text-secondary)] flex-shrink-0 w-[72px] text-right">
-                    {formatMarketCap(s.marketCap, s.currency)}
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-          </ul>
-          {hiddenCount > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
-              <button
-                type="button"
-                className="browse-more"
-                onClick={() => setLimit((n) => n + PAGE_SIZE)}
-              >
-                Show {Math.min(PAGE_SIZE, hiddenCount)} more
-              </button>
-              <button
-                type="button"
-                className="browse-more"
-                onClick={() => setLimit(filtered.length)}
-              >
-                Show all {filtered.length}
-              </button>
+
+          {filtered.length === 0 ? (
+            <div className="card stocks-empty">
+              <h2 className="text-[14px] font-bold text-[var(--text-primary)] mb-1">No stocks match these filters</h2>
+              <p className="text-[12px] text-[var(--text-muted)]">Try widening the market or sector filter.</p>
             </div>
+          ) : (
+            <>
+              {/* Column legend — aligns with the rows below. Hidden from the a11y tree;
+                  the row links carry the real labels. */}
+              <div
+                className="flex items-center gap-3 px-3.5 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)]"
+                aria-hidden="true"
+              >
+                <div className="min-w-0 flex-1">Stock</div>
+                <div className="hidden sm:block flex-shrink-0 w-[160px]">Sector</div>
+                <div className="flex-shrink-0 w-[72px] text-right">Market Cap</div>
+              </div>
+              <ul className="card divide-y divide-[var(--border)]" aria-label="Stocks">
+                {shown.map((s) => {
+                  const { symbol } = tickerToUrlParts(s.ticker);
+                  return (
+                    <li key={s.ticker}>
+                      <Link
+                        href={hrefFor(s.ticker)}
+                        // Prefetch OFF (F3 Step 10, audit finding B5). next/link otherwise
+                        // prefetches on hover/viewport, which RUNS the stock detail server
+                        // component — so merely scrolling this list would record free-tier
+                        // views the reader never asked for.
+                        prefetch={false}
+                        // A stock opened from a SEARCH (Analytics, Google's recommended `search`):
+                        // the TICKER chosen and the result count — never the words typed.
+                        onClick={() => {
+                          if (query.trim()) {
+                            track('search', { search_term: s.ticker, location: 'browse', results: shown.length });
+                          }
+                        }}
+                        className="flex items-center gap-3 px-3.5 py-3 hover:bg-[var(--bg-hover)] transition-colors duration-150 group"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-[family-name:var(--font-mono)] font-semibold text-[13px] text-[var(--text-primary)] group-hover:text-[var(--brand-mid)]">
+                              {symbol}
+                            </span>
+                            <span className="text-[9px] font-semibold uppercase tracking-[0.5px] text-[var(--text-muted)] bg-[var(--bg-stripe)] border border-[var(--border)] rounded-[4px] px-1.5 py-px flex-shrink-0">
+                              {marketLabel(s.market)}
+                            </span>
+                          </div>
+                          <div className="text-[12px] text-[var(--text-secondary)] truncate mt-0.5">
+                            {s.name ?? '—'}
+                          </div>
+                        </div>
+                        <div className="hidden sm:block text-[11px] text-[var(--text-muted)] flex-shrink-0 w-[160px] truncate">
+                          {s.sector ?? '—'}
+                        </div>
+                        <div className="font-[family-name:var(--font-mono)] text-[12px] text-[var(--text-secondary)] flex-shrink-0 w-[72px] text-right">
+                          {formatMarketCap(s.marketCap, s.currency)}
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {hiddenCount > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
+                  <button
+                    type="button"
+                    className="browse-more"
+                    onClick={() => setLimit((n) => n + PAGE_SIZE)}
+                  >
+                    Show {Math.min(PAGE_SIZE, hiddenCount)} more
+                  </button>
+                  <button
+                    type="button"
+                    className="browse-more"
+                    onClick={() => setLimit(filtered.length)}
+                  >
+                    Show all {filtered.length}
+                  </button>
+                </div>
+              )}
+              {/* A search that found some stocks may still not have found THE one: the
+                  same request search is one press away (it used to be its own page). */}
+              {query.trim() !== '' && <NotTheOne query={query} />}
+            </>
           )}
         </>
+      )}
+
+      {!wide && (
+        <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
+          <DialogSheetContent
+            aria-describedby={undefined}
+            data-stocks-filter-sheet
+            className="min-[768px]:w-[min(460px,calc(100vw-2rem))]"
+          >
+            <div className="flex-shrink-0 border-b border-[var(--border)] px-[18px] py-[15px] pr-14">
+              <DialogTitle asChild>
+                <h2 className="card-title">Sort &amp; filter</h2>
+              </DialogTitle>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-[18px] py-4">
+              <div className="rf">
+                <div className="rf-group">
+                  <label htmlFor="sheet-sort" className="rf-label">Sort by</label>
+                  {sortSelect('sheet-sort', 'browse-select rf-select')}
+                </div>
+                <div className="rf-group">
+                  <label htmlFor="sheet-sector" className="rf-label">Sector</label>
+                  {sectorSelect('sheet-sector', 'browse-select rf-select')}
+                </div>
+                <div className="rf-group">
+                  <label htmlFor="sheet-industry" className="rf-label">Industry</label>
+                  {industrySelect('sheet-industry', 'browse-select rf-select')}
+                </div>
+                <section className="rf-group" aria-labelledby="sheet-horizon">
+                  <div className="rf-label-row">
+                    <h3 id="sheet-horizon" className="rf-label">Cycle horizon</h3>
+                    {horizonTip}
+                  </div>
+                  <div className="rf-seg" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+                    {HORIZONS.map((h) => (
+                      <button
+                        key={h.value}
+                        type="button"
+                        className="rf-seg-btn"
+                        aria-pressed={horizon === h.value}
+                        onClick={() => persistHorizon(h.value)}
+                      >
+                        {h.label}
+                      </button>
+                    ))}
+                  </div>
+                  {horizon === 'custom' && (
+                    <div className="stocks-custom-rows" data-stocks-custom-sheet>
+                      {customFields()}
+                    </div>
+                  )}
+                  {horizon === 'custom' && !customOk && customInvalidNote}
+                  <p className="stocks-hz-note">Opens each stock with this Major Cycle window.</p>
+                </section>
+              </div>
+            </div>
+            <div className="rf-foot">
+              <button type="button" className="tool-btn rf-reset" onClick={resetFilters} disabled={filterCount === 0}>
+                Reset
+              </button>
+              <button type="button" className="btn-run rf-show" onClick={() => setSheetOpen(false)}>
+                Show {filtered.length} {filtered.length === 1 ? 'stock' : 'stocks'}
+              </button>
+            </div>
+          </DialogSheetContent>
+        </Dialog>
       )}
     </div>
   );
 }
 
-function EmptyState({ query }: { query: string }) {
-  return (
-    <div className="card flex items-center justify-center py-14">
-      <div className="text-center max-w-sm px-4">
-        <div className="w-11 h-11 mx-auto mb-3.5 rounded-full bg-[var(--bg-stripe)] border border-[var(--border)] flex items-center justify-center">
-          <Search
-            className="w-5 h-5 text-[var(--text-muted)]"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-        </div>
-        <h2 className="text-[14px] font-bold text-[var(--text-primary)] mb-1.5">
-          {query.trim() ? 'No matching stock' : 'No stocks match these filters'}
-        </h2>
-        <p className="text-[12px] text-[var(--text-muted)] leading-relaxed mb-4">
-          {query.trim() ? (
-            <>
-              We don&apos;t cover a stock matching{' '}
-              <span className="font-[family-name:var(--font-mono)] text-[var(--text-secondary)]">
-                &ldquo;{query.trim()}&rdquo;
-              </span>{' '}
-              yet. If it&apos;s a valid US, Australian or Canadian stock, request it
-              and we&apos;ll fetch it in our next daily update (within ~24&nbsp;hours).
-            </>
-          ) : (
-            'Try widening the market or sector filter.'
-          )}
-        </p>
-        {query.trim() && (
-          <Link
-            href="/request"
-            className="inline-flex items-center gap-1.5 bg-gradient-to-br from-[var(--brand-mid)] to-[var(--brand-deep)] text-white text-[12px] font-semibold px-4 py-2 rounded-[var(--radius-sm)] shadow-[0_2px_8px_rgba(30,92,179,.25)] hover:-translate-y-px hover:shadow-[0_4px_14px_rgba(30,92,179,.35)] transition-all"
-          >
-            Request a Ticker
-          </Link>
-        )}
-      </div>
+/** Under a search that found some stocks: the full request search, on demand. */
+function NotTheOne({ query }: { query: string }) {
+  const [open, setOpen] = useState(false);
+  // A new search closes it again: the question is asked of the new words.
+  const [forQuery, setForQuery] = useState(query);
+  if (forQuery !== query) {
+    setForQuery(query);
+    setOpen(false);
+  }
+  return open ? (
+    <div className="mt-4">
+      <RequestInSearch query={query} />
     </div>
+  ) : (
+    <p className="stocks-not-the-one">
+      Not the stock you were after?{' '}
+      <button type="button" className="stocks-link" onClick={() => setOpen(true)} data-request-open>
+        Search every listed stock and request it
+      </button>
+    </p>
   );
 }
 
-/** Compact numeric input for a Custom-horizon parameter. Shows a field-local
- *  error (red border + inline note) that clears the moment the value is valid. */
+/** Numeric input for a Custom-horizon parameter — label beside its box, as on the
+ *  Screener — with a field-local error (red border + note) that clears the moment the
+ *  value is valid. */
 function CustomField({
   label,
   tip,
@@ -671,35 +734,33 @@ function CustomField({
   // Link the inline error to the input so a screen reader announces the reason
   // (not just `aria-invalid`) — mirrors the C-R3 deep-a11y bar.
   const errorId = useId();
+  const inputId = useId();
   // The box keeps what was typed and refuses a leading zero — the same rules as the
   // Run Analysis horizon (lib/numberDraft.ts), so the two pages cannot disagree.
   const draft = useNumberDraft(value, onChange);
   const shown = draft.typingError ?? error;
   return (
-    <label className="flex flex-col gap-0.5">
-      <span className="flex items-center gap-0.5 text-[9.5px] font-semibold uppercase tracking-[0.5px] text-[var(--brand-mid)]">
-        {label}
+    <div className="stocks-cf">
+      <span className="stocks-cf-label">
+        <label htmlFor={inputId}>{label}</label>
         <InfoTip title={label} size={11}>{tip}</InfoTip>
       </span>
       <input
+        id={inputId}
         type="number"
+        inputMode="decimal"
         value={draft.inputValue}
         step={step}
         aria-invalid={shown !== null}
         aria-describedby={shown ? errorId : undefined}
         onChange={draft.onInput}
-        className={cn(
-          'w-[92px] rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2 py-[5px] font-[family-name:var(--font-mono)] text-[12px] text-[var(--text-primary)] outline-none',
-          shown
-            ? 'border-[var(--status-danger)] focus:border-[var(--status-danger)]'
-            : 'border-[var(--border)] focus:border-[var(--brand-bright)]'
-        )}
+        className={cn('stocks-cf-input', shown && 'is-invalid')}
       />
       {shown && (
-        <span id={errorId} className="text-[9.5px] font-semibold text-[var(--status-danger)]">
+        <span id={errorId} className="stocks-cf-error">
           {shown}
         </span>
       )}
-    </label>
+    </div>
   );
 }

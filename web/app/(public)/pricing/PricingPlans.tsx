@@ -1,5 +1,6 @@
 'use client';
 
+import { POST_AUTH_HOME } from '@/lib/url';
 import { useState } from 'react';
 
 import { useHydrated } from '@/lib/useHydrated';
@@ -65,6 +66,9 @@ function money(amount: number, currency: BillingCurrency): string {
  * Amounts are display-only; Stripe charges the real (matching) price. The chosen plan
  * rides through signup so the flow resumes at /account instead of restarting.
  */
+/** The free-screens count in words, from the constant (11c-v). */
+const FREE_RUNS_WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
+
 export function PricingPlans({ currency }: { currency: BillingCurrency }) {
   const [plan, setPlan] = useState<PlanKey>('monthly');
   // The switch does nothing until React owns it, so it waits to be pressable rather
@@ -83,7 +87,7 @@ export function PricingPlans({ currency }: { currency: BillingCurrency }) {
     // two links below moved with it.
     <AuthCard
       title="Start your 7-day free trial"
-      subtitle="Full access to MajorCycle for 7 days. Your card is required upfront and isn’t charged until the trial ends — cancel any time before then and you pay nothing."
+      subtitle="Your card is needed now but isn’t charged until day 7. Cancel before then and you pay nothing."
     >
       <div>
         {/* Monthly / annual toggle — segmented control */}
@@ -166,27 +170,17 @@ export function PricingPlans({ currency }: { currency: BillingCurrency }) {
 
           {/* The free tier, stated plainly. Without this the page reads as "a card is
               required to use MajorCycle", which is untrue and the opposite of the
-              owner-agreed positioning: the data is free, our judgement is paid. */}
+              owner-agreed positioning: the data is free, our judgement is paid. One
+              line since Stage 7; Sign in lives in the header, so it is not repeated. */}
           <p className="mt-4 text-center text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
-            Or{' '}
+            Not ready?{' '}
             <Link
-              href={`/signup?next=${encodeURIComponent('/stocks')}`}
+              href={`/signup?next=${encodeURIComponent(POST_AUTH_HOME)}`}
               className="font-semibold text-[var(--brand-mid)] underline underline-offset-2 hover:text-[var(--brand-deep)]"
             >
-              create a free account
+              Create a free account
             </Link>{' '}
-            — no card needed — for charts, drawdown cycles and company financials across US,
-            Australian and Canadian equities, plus {FREE_SCREENER_RUNS} free screens.
-          </p>
-
-          <p className="mt-3 text-center text-[12px] text-[var(--text-secondary)]">
-            Already have an account?{' '}
-            <Link
-              href="/login"
-              className="font-semibold text-[var(--brand-mid)] underline underline-offset-2 hover:text-[var(--brand-deep)]"
-            >
-              Sign in
-            </Link>
+            — no card, {FREE_RUNS_WORDS[FREE_SCREENER_RUNS] ?? FREE_SCREENER_RUNS} free screens.
           </p>
         </div>
 

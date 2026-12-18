@@ -1,5 +1,6 @@
 'use server';
 
+import { POST_AUTH_HOME } from '@/lib/url';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -357,7 +358,7 @@ export async function reactivateAccount(): Promise<void> {
     });
   }
 
-  redirect('/stocks');
+  redirect(POST_AUTH_HOME);
 }
 
 /**

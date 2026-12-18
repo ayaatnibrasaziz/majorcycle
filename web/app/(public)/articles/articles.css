@@ -366,3 +366,13 @@ a.art-row:hover .art-t { color: var(--brand-mid); }
 .art-table .art-tr-em th, .art-table .art-tr-em td {
   font-weight: 700; color: var(--text-primary);
 }
+
+/* "Showing 10 of 47" and Show 10 more (simplify plan, Stage 7). */
+.art-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.art-row[hidden] { display: none; }

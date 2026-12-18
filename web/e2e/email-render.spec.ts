@@ -15,6 +15,7 @@ import { sendWelcomeEmail } from '@/lib/email/welcomeEmail';
 import { sendContact } from '@/app/(public)/contact/actions';
 import { formatCharge } from '@/lib/pricing';
 import { TRIAL_PERIOD_DAYS } from '@/lib/stripe';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 /**
  * Every transactional email, rendered.
@@ -206,7 +207,7 @@ test.describe('every transactional email renders, and says the same thing twice'
     // Named as well as mechanical: HTML and text agreeing on /results would
     // satisfy the parity check perfectly and still be the original defect.
     const { trialStarted } = await renderAll();
-    expect(paths(trialStarted.html)).toContain('/stocks');
+    expect(paths(trialStarted.html)).toContain(POST_AUTH_HOME);
     expect(trialStarted.html, 'back on /results — empty until a screen has been run')
       .not.toContain('/results');
     expect(trialStarted.text, 'back on /results — empty until a screen has been run')

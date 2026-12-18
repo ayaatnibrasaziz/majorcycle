@@ -184,6 +184,8 @@ test('every parameter sent to Google is one its reports can show', () => {
 test('a plan state reaches Google as the sidebar label, slugged', () => {
   expect(planStateSlug('Trial active')).toBe('trial_active');
   expect(planStateSlug('No plan')).toBe('no_plan');
+  // The free plan's label is now "Free"; its slug must not change with it.
+  expect(planStateSlug('Free')).toBe('no_plan');
   expect(planStateSlug('Access paused')).toBe('access_paused');
   expect(planStateSlug('On hold')).toBe('on_hold');
 });

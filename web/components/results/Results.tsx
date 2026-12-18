@@ -1,36 +1,51 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { FolderSearch, Loader2, SearchX } from 'lucide-react';
+import { FolderSearch, Loader2, SearchX, Sparkles } from 'lucide-react';
 
 import { useAnalysis } from '@/lib/analysis';
 import { track } from '@/lib/analytics';
 import { horizonQueryFromRequest } from '@/lib/horizon';
 import { downloadCsv, toCsv } from '@/lib/ratings';
 import { downloadXlsx } from '@/lib/xlsx';
-import type { Market, OverallLabel, SkippedStatus } from '@/lib/types';
+import type { Market, OverallLabel, RunResult, SkippedStatus } from '@/lib/types';
+import { exampleDate } from '@/lib/tour/client';
+import { useTourView } from '@/lib/tour/store';
 
 import { InterruptedRunNotice } from '@/components/run/InterruptedRunNotice';
+import { Dialog, DialogSheetContent, DialogTitle } from '@/components/ui/dialog';
 
+import { AppliedFilters } from './AppliedFilters';
 import { BriefingCard } from './BriefingCard';
-import { ProvenanceBar } from './ProvenanceBar';
-import { OpportunityMap } from './OpportunityMap';
+import { OpportunityMap, OpportunityMapTip } from './OpportunityMap';
 import { ResultsToolbar } from './ResultsToolbar';
-import { AdvancedFilters } from './AdvancedFilters';
 import { ResultsTable } from './ResultsTable';
 import { SkippedTickers } from './SkippedTickers';
 import { CSV_COLUMNS, FIELD_BY_KEY, buildRows, type ViewMode } from './columns';
 import {
   INITIAL_FILTER,
+  NEGATIVE_LABELS,
+  POSITIVE_LABELS,
   applyFilters,
+  isFilterActive,
   onlyTier,
+  runMarkets,
+  showOnlyTiers,
+  showsExactly,
   sortRows,
   toggleTier,
-  type AdvRule,
   type FilterState,
-  type QuickFilter,
 } from './filters';
+
+/** What an example-only reader has before the example arrives. */
+const NOTHING_YET = {
+  results: [] as RunResult[],
+  unavailable: [] as string[],
+  params: null,
+  runMeta: null,
+  progress: { running: false } as const,
+};
 
 export type ResultsLookup = Record<string, { name: string | null; sector: string | null; market: Market }>;
 
@@ -41,8 +56,21 @@ export type ResultsLookup = Record<string, { name: string | null; sector: string
 // written to the DB (CLAUDE.md #15). `lookup` (company name / sector / market)
 // comes from the cached light universe index, passed by the server page.
 
-export function Results({ lookup }: { lookup: ResultsLookup }) {
-  const { results, unavailable, params, runMeta, progress } = useAnalysis();
+export function Results({
+  lookup,
+  exampleOnly = false,
+}: {
+  lookup: ResultsLookup;
+  /**
+   * A reader without access, here only because the onboarding tour is showing its example
+   * (`?tour=1`). Their own stored results are NEVER drawn: the server refused those.
+   */
+  exampleOnly?: boolean;
+}) {
+  const analysis = useAnalysis();
+  const { example } = analysis;
+  const { results, unavailable, params, runMeta, progress } =
+    exampleOnly && !example ? NOTHING_YET : analysis;
 
   const rows = useMemo(() => buildRows(results, lookup), [results, lookup]);
 
@@ -78,20 +106,48 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unavailableKey]);
 
-  const [filter, setFilter] = useState<FilterState>(INITIAL_FILTER);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  // Scroll target for the briefing's count pills — applying a quick filter from up
-  // in the briefing should bring the (often below-the-fold) results table into view.
+  const [filter, setFilterState] = useState<FilterState>(INITIAL_FILTER);
+  const setFilter = useCallback((fn: (f: FilterState) => FilterState) => setFilterState(fn), []);
+  // Scroll target for the briefing's pills — applying a filter from up in the briefing
+  // should bring the list into view.
   const tableRef = useRef<HTMLDivElement>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('analyst');
+  // Every size starts on Simple (simplify plan, Stage 3): the four scores a reader
+  // came for, before the ratios.
+  const [viewMode, setViewMode] = useState<ViewMode>('simple');
   const [sortKey, setSortKey] = useState('overall');
   const [sortAsc, setSortAsc] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
 
+  // The onboarding tour's two tips (steps 7 and 8), as a state rather than a click: once
+  // the reader has pressed a tip it stays applied through Back, a reload and the way back
+  // from a stock, and going back before it undoes it.
+  const tourStep = useTourView()?.step ?? null;
+  const tipsOn = tourStep === null || tourStep < 6 ? null : tourStep >= 9 ? 2 : tourStep >= 8 ? 1 : 0;
+  // Tip 1 is never applied to a list with nobody on it: an empty table teaches nothing.
+  const anyGood = rows.some((r) => POSITIVE_LABELS.includes(r.overallLabel));
+  const tips = tipsOn === null || rows.length === 0 ? null : `${tipsOn}|${anyGood}`;
+  const [tipsShown, setTipsShown] = useState<string | null>(null);
+  if (tips !== null && tips !== tipsShown) {
+    setTipsShown(tips);
+    setFilterState(tipsOn! >= 1 && anyGood ? showOnlyTiers(INITIAL_FILTER, POSITIVE_LABELS) : INITIAL_FILTER);
+    setSortKey(tipsOn! >= 2 ? 'cyclePos' : 'overall');
+    setSortAsc(false);
+  }
+  const pickerOpen = useRef(false);
+  const onPickerChange = useCallback((open: boolean) => {
+    pickerOpen.current = open;
+  }, []);
+
+  const markets = useMemo(() => runMarkets(rows), [rows]);
   const filtered = useMemo(() => applyFilters(rows, filter), [rows, filter]);
   // The map follows every filter EXCEPT the tier list, which it draws as its legend:
   // a tier switched off must still have a chip to switch it back on.
   const mapRows = useMemo(() => applyFilters(rows, { ...filter, hiddenTiers: [] }), [rows, filter]);
   const sorted = useMemo(() => sortRows(filtered, sortKey, sortAsc), [filtered, sortKey, sortAsc]);
+
+  // A Market choice is offered only when the run spans more than one market. A run's
+  // rows only ever grow, so a market that was offered never stops being offered and a
+  // Market filter cannot be stranded without its control.
 
   // Which controls a reader actually uses on the results (Analytics, 2026-11-27): one
   // `filter_results` per control per visit — the first time it changes — so typing in
@@ -113,8 +169,7 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
     }
   }, [filter, viewMode, sortKey]);
 
-  const patch = (p: Partial<FilterState>) => setFilter((f) => ({ ...f, ...p }));
-  const clearFilters = () => setFilter(INITIAL_FILTER);
+  const clearFilters = () => setFilter(() => INITIAL_FILTER);
 
   const onSort = (key: string) => {
     if (key === sortKey) {
@@ -126,17 +181,20 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
     }
   };
 
-  const onTierFilter = (label: OverallLabel) =>
-    setFilter((f) => ({ ...onlyTier(f, label), quick: 'all' }));
+  const toList = () => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // A tier badge on a row or card: just that tier, and its chip says so.
+  const onTierFilter = (label: OverallLabel) => {
+    setFilter((f) => onlyTier(f, label));
+    toList();
+  };
 
   const onToggleTier = (label: OverallLabel) => setFilter((f) => toggleTier(f, label));
 
-  const onQuickFilter = (q: QuickFilter) => {
-    setFilter((f) => ({ ...f, quick: f.quick === q ? 'all' : q, hiddenTiers: [] }));
-    tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const onPill = (labels: OverallLabel[]) => {
+    setFilter((f) => showOnlyTiers(f, labels));
+    toList();
   };
-
-  const onAdvancedRules = (advRules: AdvRule[]) => patch({ rules: advRules });
 
   // Every download used to be called `majorcycle_results`, so a second screen saved
   // over (or beside, as "(1)") the first. The run's date and horizon tell them apart.
@@ -151,6 +209,21 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
   };
 
   // ── Empty: no usable results ───────────────────────────────────────────────
+  if (exampleOnly && !example) {
+    return (
+      <div className="results-empty" role="status">
+        <FolderSearch className="results-empty-icon" aria-hidden="true" />
+        <div className="results-empty-title">Opening the example screen</div>
+        <div className="results-empty-text">
+          This opens inside the tour. To start it, go to{' '}
+          <Link href="/account" className="results-empty-link">
+            Account
+          </Link>{' '}
+          and choose Take the tour.
+        </div>
+      </div>
+    );
+  }
   if (rows.length === 0) {
     const ran = runMeta != null || results.length > 0;
     return (
@@ -165,19 +238,19 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
             // first batch came back, the page said "Your run finished — none scored"
             // about a run that was still going (beta review C-6).
             <>
-              <Loader2 className="results-empty-icon animate-spin motion-reduce:animate-none" />
+              <Loader2 className="results-empty-icon animate-spin motion-reduce:animate-none" aria-hidden="true" />
               <div className="results-empty-title">Your analysis is still running</div>
               <div className="results-empty-text">
                 Results appear here as each batch comes back. You can follow it on the{' '}
                 <Link href="/run" className="results-empty-link">
-                  Run Analysis
+                  Screener
                 </Link>{' '}
                 tab.
               </div>
             </>
           ) : ran ? (
             <>
-              <SearchX className="results-empty-icon" />
+              <SearchX className="results-empty-icon" aria-hidden="true" />
               <div className="results-empty-title">No stocks could be scored</div>
               <div className="results-empty-text">
                 Your run finished, but none of the selected tickers produced a Major Cycle reading.
@@ -190,12 +263,12 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
             </>
           ) : (
             <>
-              <FolderSearch className="results-empty-icon" />
+              <FolderSearch className="results-empty-icon" aria-hidden="true" />
               <div className="results-empty-title">No analysis run yet</div>
               <div className="results-empty-text">
                 Pick some stocks in the{' '}
                 <Link href="/run" className="results-empty-link">
-                  Run Analysis
+                  Screener
                 </Link>{' '}
                 tab and your ranked results will appear here.
               </div>
@@ -207,81 +280,141 @@ export function Results({ lookup }: { lookup: ResultsLookup }) {
   }
 
   // ── Populated ──────────────────────────────────────────────────────────────
+  // ⚠️ No <h1> here: the page's one h1 is the header's "Results". This component used
+  // to add a second, visually hidden — two h1s on one page.
+  const filteredView = isFilterActive(filter);
   return (
     <div className="results-layout">
-      <h1 className="sr-only">Analysis Results</h1>
-      <InterruptedRunNotice showRunLink olderResultsBelow />
+      {example ? (
+        <div className="tour-example-note" data-tour-example-note>
+          <Sparkles className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+          <p>
+            <strong>Example screen</strong>
+            {` · a real ${example.label} Long-Term screen from ${exampleDate(example.asOf)}. It used none of your screens.`}
+          </p>
+        </div>
+      ) : (
+        <InterruptedRunNotice showRunLink olderResultsBelow />
+      )}
       {progress.running && (
         <div className="results-running" role="status">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           Still running: {rows.length} of {runMeta?.tickerCount ?? rows.length} stocks scored so far. The
-          table and map fill in as more come back.
+          list and map fill in as more come back.
         </div>
       )}
-      <BriefingCard rows={rows} onQuickFilter={onQuickFilter} horizonQuery={horizonQuery} />
-      <ProvenanceBar params={params} runMeta={runMeta} tickerCount={rows.length} />
+      <BriefingCard
+        rows={rows}
+        params={params}
+        runMeta={runMeta}
+        constructiveOn={showsExactly(filter, POSITIVE_LABELS)}
+        weakOn={showsExactly(filter, NEGATIVE_LABELS)}
+        onConstructive={() => onPill(POSITIVE_LABELS)}
+        onWeak={() => onPill(NEGATIVE_LABELS)}
+        horizonQuery={horizonQuery}
+      />
       {unavailable.length > 0 && (
         <SkippedTickers unavailable={unavailable} lookup={lookup} statusMap={skippedStatus} horizonQuery={horizonQuery} />
       )}
-      <OpportunityMap
-        rows={mapRows}
-        totalCount={rows.length}
-        hiddenTiers={filter.hiddenTiers}
-        onToggleTier={onToggleTier}
-        horizonQuery={horizonQuery}
-      />
 
-      <div ref={tableRef} style={{ scrollMarginTop: 16 }}>
-      <ResultsToolbar
-        filter={filter}
-        patch={patch}
-        setFilter={setFilter}
-        viewMode={viewMode}
-        onViewMode={setViewMode}
-        advancedOpen={advancedOpen}
-        onToggleAdvanced={() => setAdvancedOpen((o) => !o)}
-        resultCount={sorted.length}
-        onExport={onExport}
-        onExportXlsx={onExportXlsx}
-        sortKey={sortKey}
-        sortAsc={sortAsc}
-        onSortKey={(key) => {
-          // The same default as a desktop header click on a new column.
-          setSortKey(key);
-          setSortAsc(FIELD_BY_KEY[key]?.type === 'text');
-        }}
-        onSortDir={() => setSortAsc((a) => !a)}
-      />
-
-      {advancedOpen && (
-        <AdvancedFilters rows={rows} rules={filter.rules} onChange={onAdvancedRules} />
-      )}
-
-      {sorted.length > 0 ? (
-        <ResultsTable
-          rows={sorted}
+      <div ref={tableRef} className="results-list" data-results-list>
+        <ResultsToolbar
+          rows={rows}
+          markets={markets}
+          filter={filter}
+          setFilter={setFilter}
           viewMode={viewMode}
+          onViewMode={setViewMode}
           sortKey={sortKey}
           sortAsc={sortAsc}
-          onSort={onSort}
-          onTierFilter={onTierFilter}
-          horizonQuery={horizonQuery}
+          onSortKey={(key) => {
+            // The same default as a desktop header click on a new column.
+            setSortKey(key);
+            setSortAsc(FIELD_BY_KEY[key]?.type === 'text');
+          }}
+          onSortDir={() => setSortAsc((a) => !a)}
+          resultCount={sorted.length}
+          onOpenMap={() => setMapOpen(true)}
+          onExport={onExport}
+          onExportXlsx={onExportXlsx}
         />
-      ) : (
-        <div className="results-empty">
-          <SearchX className="results-empty-icon" />
-          <div className="results-empty-title">No stocks match your filters</div>
-          <div className="results-empty-text">
-            Your analysis ran successfully, but nothing matches the current search or filters. Try
-            widening them or{' '}
-            <button type="button" className="results-empty-link" onClick={clearFilters}>
-              clear all filters
-            </button>
-            .
-          </div>
+
+        <AppliedFilters filter={filter} setFilter={setFilter} />
+
+        {/* Always in the page so a screen reader hears the count change — including
+            when the filters are cleared and it stops being shown. */}
+        <div
+          className={filteredView ? 'result-count' : 'sr-only'}
+          role="status"
+          aria-live="polite"
+          data-result-count
+        >
+          {filteredView
+            ? `${sorted.length} of ${rows.length} result${rows.length === 1 ? '' : 's'}`
+            : `${rows.length} result${rows.length === 1 ? '' : 's'}`}
         </div>
-      )}
+
+        {sorted.length > 0 ? (
+          <ResultsTable
+            rows={sorted}
+            viewMode={viewMode}
+            sortKey={sortKey}
+            sortAsc={sortAsc}
+            onSort={onSort}
+            onTierFilter={onTierFilter}
+            horizonQuery={horizonQuery}
+          />
+        ) : (
+          <div className="results-empty">
+            <SearchX className="results-empty-icon" aria-hidden="true" />
+            <div className="results-empty-title">No stocks match your filters</div>
+            <div className="results-empty-text">
+              Your analysis ran successfully, but nothing matches the current search or filters. Try
+              widening them or{' '}
+              <button type="button" className="results-empty-link" onClick={clearFilters}>
+                clear all filters
+              </button>
+              .
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* The Opportunity map, from More (simplify plan, Stage 3): a sheet on a phone, a
+          large pop-up from 768px. It shares the list's tier switches, so hiding a tier
+          on its legend hides it in the list behind. */}
+      <Dialog open={mapOpen} onOpenChange={setMapOpen}>
+        <DialogSheetContent
+          aria-describedby={undefined}
+          data-map-dialog
+          className="min-[768px]:w-[min(920px,calc(100vw-2rem))] min-[768px]:max-h-[90vh]"
+          onOpenAutoFocus={(e) => {
+            // Focus the pop-up itself, not its first control: that is the title's ⓘ,
+            // and focusing it opens its bubble over the map before anything is read.
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          onEscapeKeyDown={(e) => {
+            // Escape closes the stack picker first, then the map.
+            if (pickerOpen.current) e.preventDefault();
+          }}
+        >
+          <div className="flex flex-shrink-0 items-center gap-2 border-b border-[var(--border)] px-[18px] py-[15px] pr-14">
+            <DialogTitle className="card-title">Opportunity Map — Financial Health vs Valuation</DialogTitle>
+            <OpportunityMapTip />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-[18px] py-4">
+            <OpportunityMap
+              rows={mapRows}
+              totalCount={rows.length}
+              hiddenTiers={filter.hiddenTiers}
+              onToggleTier={onToggleTier}
+              horizonQuery={horizonQuery}
+              onPickerChange={onPickerChange}
+            />
+          </div>
+        </DialogSheetContent>
+      </Dialog>
     </div>
   );
 }

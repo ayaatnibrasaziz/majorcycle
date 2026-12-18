@@ -21,6 +21,17 @@ import type { FundamentalsSnapshot } from '@/lib/types';
 import type { MedianTables } from '@/lib/medians.server';
 import { buildKeyMetricsTable, type MetricCategory, type Verdict } from '@/lib/keyMetrics';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { KeyMetricsGroup } from '@/components/stocks/KeyMetricsGroup';
+
+// Each category's colour (owner-approved, Layer H6a), now on its group heading.
+const CAT_CLASS: Record<MetricCategory, string> = {
+  Valuation: 'mt-cat-valuation',
+  Profitability: 'mt-cat-profitability',
+  Growth: 'mt-cat-growth',
+  'Balance Sheet': 'mt-cat-balance',
+  Shareholder: 'mt-cat-shareholder',
+  Risk: 'mt-cat-risk',
+};
 
 interface Props {
   fundamentals: FundamentalsSnapshot;
@@ -39,14 +50,6 @@ interface Props {
 // green/red means "better/worse than peers", not an arbitrary fixed threshold --
 // and a Risk row (`higherBetter: null`) carries no colour claim at all.
 
-const CAT_PILL: Record<MetricCategory, string> = {
-  Valuation: 'mt-cat-valuation',
-  Profitability: 'mt-cat-profitability',
-  Growth: 'mt-cat-growth',
-  'Balance Sheet': 'mt-cat-balance',
-  Shareholder: 'mt-cat-shareholder',
-  Risk: 'mt-cat-risk',
-};
 
 const VERDICT_CLASS: Record<Verdict, string> = {
   better: 'km-cmp--better',
@@ -64,6 +67,15 @@ export function MetricsTable({ fundamentals, industry, sector, market, medians }
     market,
     medians,
   });
+
+  // The rows in their categories, in the order the categories first appear.
+  const groups: { cat: MetricCategory; rows: typeof rows }[] = [];
+  for (const r of rows) {
+    const g = groups.find((x) => x.cat === r.def.cat);
+    if (g) g.rows.push(r);
+    else groups.push({ cat: r.def.cat, rows: [r] });
+  }
+  const columns = hasIndustry ? 5 : 4;
 
   if (rows.length === 0) {
     return (
@@ -101,7 +113,6 @@ export function MetricsTable({ fundamentals, industry, sector, market, medians }
             <thead>
               <tr>
                 <th className="km-th-metric">Metric</th>
-                <th className="km-th-cat">Category</th>
                 <th className="km-num">Value</th>
                 {/* An industry too small for a median would be a whole column of "—". */}
                 {hasIndustry && <th className="km-num">vs {industryLabel}</th>}
@@ -109,38 +120,41 @@ export function MetricsTable({ fundamentals, industry, sector, market, medians }
                 <th className="km-num">vs {marketLabel}</th>
               </tr>
             </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.def.key}>
-                  <td className="km-metric-cell">
-                    <span className="km-metric-label">
-                      {r.def.label}
-                      <InfoTip title={r.def.label}>{r.def.tip}</InfoTip>
-                    </span>
-                    {/* Phones only: the Category column is hidden there so the value sits
-                        beside its name instead of off the right edge (beta review B-22). */}
-                    <span className={`mt-cat-pill km-cat-inline ${CAT_PILL[r.def.cat]}`} aria-hidden="true">
-                      {r.def.cat}
-                    </span>
-                  </td>
-                  <td className="km-cat-cell">
-                    <span className={`mt-cat-pill ${CAT_PILL[r.def.cat]}`}>{r.def.cat}</span>
-                  </td>
-                  <td className="km-num km-value" title={r.valueTitle}>{r.disp}</td>
-                  {hasIndustry && (
-                    <td className={`km-num km-cmp ${VERDICT_CLASS[r.industryCmp.verdict]}`} title={r.industryCmp.tip}>
-                      {r.industryCmp.text}
+            {/* One <tbody> per category, under its own heading (simplify plan, Stage 5).
+                A category with no rows for this stock has no heading either. */}
+            {groups.map((g) => (
+              <KeyMetricsGroup
+                key={g.cat}
+                label={g.cat}
+                catClass={CAT_CLASS[g.cat]}
+                count={g.rows.length}
+                columns={columns}
+                startOpen={g.cat === 'Valuation'}
+              >
+                {g.rows.map((r) => (
+                  <tr key={r.def.key}>
+                    <td className="km-metric-cell">
+                      <span className="km-metric-label">
+                        {r.def.label}
+                        <InfoTip title={r.def.label}>{r.def.tip}</InfoTip>
+                      </span>
                     </td>
-                  )}
-                  <td className={`km-num km-cmp ${VERDICT_CLASS[r.sectorCmp.verdict]}`} title={r.sectorCmp.tip}>
-                    {r.sectorCmp.text}
-                  </td>
-                  <td className={`km-num km-cmp ${VERDICT_CLASS[r.marketCmp.verdict]}`} title={r.marketCmp.tip}>
-                    {r.marketCmp.text}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+                    <td className="km-num km-value" title={r.valueTitle}>{r.disp}</td>
+                    {hasIndustry && (
+                      <td className={`km-num km-cmp ${VERDICT_CLASS[r.industryCmp.verdict]}`} title={r.industryCmp.tip}>
+                        {r.industryCmp.text}
+                      </td>
+                    )}
+                    <td className={`km-num km-cmp ${VERDICT_CLASS[r.sectorCmp.verdict]}`} title={r.sectorCmp.tip}>
+                      {r.sectorCmp.text}
+                    </td>
+                    <td className={`km-num km-cmp ${VERDICT_CLASS[r.marketCmp.verdict]}`} title={r.marketCmp.tip}>
+                      {r.marketCmp.text}
+                    </td>
+                  </tr>
+                ))}
+              </KeyMetricsGroup>
+            ))}
           </table>
         </div>
       </div>

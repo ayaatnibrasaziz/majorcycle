@@ -86,114 +86,104 @@ export function PasswordForm({ email }: PasswordFormProps) {
   }
 
   return (
-    <section className="card">
-      <div className="card-header">
-        <h2 className="card-title">Password</h2>
-      </div>
-      <div className="card-body">
-        <p className="mb-5 text-[12px] leading-relaxed text-[var(--text-muted)]">
-          Change your password. We&apos;ll ask for your current one first, then
-          email you to confirm the change.
-        </p>
+    <div data-account-panel>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 max-w-md">
+        {/* Hidden username field for password-manager association (a11y + UX). */}
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value={email}
+          readOnly
+          hidden
+          aria-hidden
+        />
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 max-w-md">
-          {/* Hidden username field for password-manager association (a11y + UX). */}
-          <input
-            type="text"
-            name="username"
-            autoComplete="username"
-            value={email}
-            readOnly
-            hidden
-            aria-hidden
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="currentPassword">Current password</Label>
+          <Input
+            id="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={current}
+            ref={adoptEarlyInput(current, setCurrent)}
+            onChange={(e) => {
+              setCurrent(e.target.value);
+              setDone(false);
+            }}
+            placeholder="Your current password"
           />
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="currentPassword">Current password</Label>
-            <Input
-              id="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={current}
-              ref={adoptEarlyInput(current, setCurrent)}
-              onChange={(e) => {
-                setCurrent(e.target.value);
-                setDone(false);
-              }}
-              placeholder="Your current password"
-            />
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="newPassword">New password</Label>
+          <Input
+            id="newPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={next}
+            ref={adoptEarlyInput(next, setNext)}
+            onChange={(e) => {
+              setNext(e.target.value);
+              setDone(false);
+            }}
+            placeholder="Minimum 8 characters"
+          />
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="newPassword">New password</Label>
-            <Input
-              id="newPassword"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={next}
-              ref={adoptEarlyInput(next, setNext)}
-              onChange={(e) => {
-                setNext(e.target.value);
-                setDone(false);
-              }}
-              placeholder="Minimum 8 characters"
-            />
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="confirmPassword">Confirm new password</Label>
+          <Input
+            id="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={confirm}
+            ref={adoptEarlyInput(confirm, setConfirm)}
+            onChange={(e) => {
+              setConfirm(e.target.value);
+              setDone(false);
+            }}
+            placeholder="Re-enter your new password"
+          />
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="confirmPassword">Confirm new password</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={confirm}
-              ref={adoptEarlyInput(confirm, setConfirm)}
-              onChange={(e) => {
-                setConfirm(e.target.value);
-                setDone(false);
-              }}
-              placeholder="Re-enter your new password"
-            />
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 text-[12px] text-[var(--status-danger-ink)] bg-[var(--status-danger-tint)] border border-[var(--status-danger-tint-strong)] rounded-[var(--radius-sm)] px-3 py-2.5"
-            >
-              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
-              <span className="leading-relaxed">{error}</span>
-            </div>
-          )}
-
-          {done && (
-            <div
-              role="status"
-              className="flex items-start gap-2 text-[12px] text-[var(--status-success)] bg-[var(--status-success-tint)] border border-[var(--status-success-tint-strong)] rounded-[var(--radius-sm)] px-3 py-2.5"
-            >
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-px" strokeWidth={2} />
-              <span className="leading-relaxed">
-                Your password has been changed. We&apos;ve emailed you to confirm.
-              </span>
-            </div>
-          )}
-
-          {captcha.widget}
-
-          <Button
-            type="submit"
-            disabled={loading || !hydrated || !captcha.ready}
-            className="mt-1 self-start"
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 text-[12px] text-[var(--status-danger-ink)] bg-[var(--status-danger-tint)] border border-[var(--status-danger-tint-strong)] rounded-[var(--radius-sm)] px-3 py-2.5"
           >
-            {loading ? 'Updating…' : 'Update password'}
-          </Button>
-        </form>
-      </div>
-    </section>
+            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
+            <span className="leading-relaxed">{error}</span>
+          </div>
+        )}
+
+        {done && (
+          <div
+            role="status"
+            className="flex items-start gap-2 text-[12px] text-[var(--status-success)] bg-[var(--status-success-tint)] border border-[var(--status-success-tint-strong)] rounded-[var(--radius-sm)] px-3 py-2.5"
+          >
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-px" strokeWidth={2} />
+            <span className="leading-relaxed">
+              Your password has been changed. We&apos;ve emailed you to confirm.
+            </span>
+          </div>
+        )}
+
+        {captcha.widget}
+
+        <Button
+          type="submit"
+          disabled={loading || !hydrated || !captcha.ready}
+          className="acct-form-btn mt-1 self-start"
+        >
+          {loading ? 'Updating…' : 'Update password'}
+        </Button>
+      </form>
+    </div>
   );
 }

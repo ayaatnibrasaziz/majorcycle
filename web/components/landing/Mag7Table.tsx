@@ -32,7 +32,7 @@ import { mag7Rows, signed1, type Mag7Row, type Mag7Snapshot } from '@/lib/mag7';
  */
 
 /** The product's Overall cell, minus the parts that need a live run. */
-function OverallCell({ row }: { row: Mag7Row }) {
+export function OverallCell({ row }: { row: Mag7Row }) {
   // ⚠️ NOT re-derived here. `ratingComposition` is the one definition of the
   // 40/35/25 split; recomputing it from the rounded total would be a second
   // implementation free to disagree with the first (CLAUDE.md 11c iii). It needs
@@ -64,6 +64,39 @@ function OverallCell({ row }: { row: Mag7Row }) {
         <div className="micro-seg" style={{ width: `${(payoff / total) * 100}%`, background: ramp[2] }} />
       </div>
     </div>
+  );
+}
+
+/**
+ * ⚠️ Health takes `healthColor`, NOT `scoreColor`. Financial Health has only THREE
+ * tiers (Healthy / Adequate / At Risk at 80 and 60) against the rating ladder's five,
+ * so scoreColor would paint one label several different shades — Tesla at 49.8 would
+ * come out tier-4 orange here and tier-5 red in the product. Each chip also carries
+ * its word, exactly as the screener's cell does. Shared by the table and the cards.
+ */
+export function HealthCell({ row }: { row: Mag7Row }) {
+  return (
+    <span className="score-cell">
+      <span className="score-num" style={{ background: healthColor(row.healthScore) }}>
+        {Math.round(row.healthScore)}
+      </span>
+      <span className="score-tag" style={{ color: healthColor(row.healthScore) }}>
+        {healthRatingLabel(row.healthScore)}
+      </span>
+    </span>
+  );
+}
+
+export function ValuationCell({ row }: { row: Mag7Row }) {
+  return (
+    <span className="score-cell">
+      <span className="score-num" style={{ background: scoreColor(row.valuationScore) }}>
+        {Math.round(row.valuationScore)}
+      </span>
+      <span className="score-tag" style={{ color: scoreColor(row.valuationScore) }}>
+        {valuationAppealLabel(row.valuationScore)}
+      </span>
+    </span>
   );
 }
 
@@ -139,24 +172,10 @@ export function Mag7Table({ snapshot }: { snapshot: Mag7Snapshot }) {
                   tier-4 orange here and tier-5 red in the product. Each chip also
                   carries its word, exactly as the screener's cell does. */}
               <td>
-                <span className="score-cell">
-                  <span className="score-num" style={{ background: healthColor(r.healthScore) }}>
-                    {Math.round(r.healthScore)}
-                  </span>
-                  <span className="score-tag" style={{ color: healthColor(r.healthScore) }}>
-                    {healthRatingLabel(r.healthScore)}
-                  </span>
-                </span>
+                <HealthCell row={r} />
               </td>
               <td>
-                <span className="score-cell">
-                  <span className="score-num" style={{ background: scoreColor(r.valuationScore) }}>
-                    {Math.round(r.valuationScore)}
-                  </span>
-                  <span className="score-tag" style={{ color: scoreColor(r.valuationScore) }}>
-                    {valuationAppealLabel(r.valuationScore)}
-                  </span>
-                </span>
+                <ValuationCell row={r} />
               </td>
               {/* Current DD% carries NO colour, here or in the screener — owner
                   decision, 2026-09-02. It used to run green for a deeper dip, on

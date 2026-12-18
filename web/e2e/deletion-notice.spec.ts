@@ -93,18 +93,20 @@ test.describe('requestAccountDeletion sets the marker its own page requires', ()
     await expect(
       page,
       'a signed-in reader must be bounced before we prove anything about the marker',
-    ).toHaveURL(/\/stocks/);
+    ).toHaveURL(/\/run/);
     expect(
       (await context.cookies()).some((c) => c.name === DELETION_NOTICE_COOKIE),
       'the marker must not exist before the deletion runs',
     ).toBe(false);
 
     await page.goto('/account');
-    await page.getByRole('button', { name: /delete my account/i }).click();
-    await page
+    // A small red link opens the confirmation pop-up (simplify plan, Stage 4).
+    await page.getByRole('button', { name: /^delete account$/i }).click();
+    const dialog = page.getByRole('dialog', { name: /delete account/i });
+    await dialog
       .getByRole('checkbox', { name: /i understand my account will be permanently deleted/i })
       .check();
-    await page.getByRole('button', { name: /schedule deletion/i }).click();
+    await dialog.getByRole('button', { name: /schedule deletion/i }).click();
 
     // 1 — the redirect lands on the confirmation and STAYS there. If the marker
     // were lost, the gate would send this to /login and this is where it shows.

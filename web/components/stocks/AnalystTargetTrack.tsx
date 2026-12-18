@@ -234,9 +234,8 @@ export function AnalystTargetTrack({
             <div className="target-stat-val" style={{ color: INK.neutral }}>
               {fmtPrice(analystTargetPrice, currency)}
             </div>
-            <div style={{ fontSize: 10, color: upsideColor, marginTop: 2 }}>
-              {upsideStr}% vs current
-            </div>
+            {/* No "% vs current" here: the card's own sentence above says exactly
+                that (simplify plan, Stage 5). */}
             <div className="target-stat-caption">Central Wall Street view</div>
           </div>
 

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { HAVE_SERVICE_ROLE, createThrowawayUser, type ThrowawayUser } from './lib/throwawayUser';
 import { signInAs } from './lib/session';
+import { pickByCsv } from './lib/screener';
 
 /**
  * A running screen survives a visit to a public page, and the browser asks before a
@@ -21,8 +22,7 @@ const LONG = [
 ];
 
 async function startRun(page: Page, tickers: string[] = SHORT): Promise<void> {
-  const csv = ['Ticker', ...tickers, ''].join('\n');
-  await page.locator('input[type="file"]').setInputFiles({ name: 'l.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await pickByCsv(page, tickers);
   await expect(page.getByRole('button', { name: new RegExp(`^Run Analysis · ${tickers.length}`) })).toBeEnabled();
   await page.getByRole('button', { name: /^Run Analysis/ }).click();
   await expect(page.locator('.progress-bar-wrap')).toBeVisible();

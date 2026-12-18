@@ -7,9 +7,9 @@ import { FeatureTick } from '@/components/FeatureTick';
 
 import {
   Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
+  DialogSheetContent,
+  DialogSheetHeader,
+  DialogSheetFine,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics';
@@ -121,26 +121,27 @@ export function StartTrialModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-[480px] p-0 gap-0 max-h-[85vh] overflow-hidden flex flex-col">
-        {/* Header — mirrors the Methodology modal's gradient header. */}
-        <div className="flex flex-col gap-0.5 px-4 sm:px-6 py-[18px] border-b border-[var(--border)] bg-gradient-to-br from-[#FAFBFC] to-[#F4F7FB]">
-          <DialogTitle className="flex items-center gap-2.5 text-[16px]">
+      {/* A sheet from the bottom on a phone, centred from 768px, with the ✕ to close
+          (simplify plan, Stage 4) — the same shell as the lock window that opens it. */}
+      <DialogSheetContent data-trial-dialog>
+        <DialogSheetHeader
+          icon={
             <Sparkles
-              className="w-[18px] h-[18px] text-[var(--brand-mid)] flex-shrink-0"
+              className="h-[18px] w-[18px] flex-shrink-0 text-[var(--brand-mid)]"
               strokeWidth={2}
               aria-hidden="true"
             />
-            {trialUsed ? 'Subscribe to MajorCycle' : 'Start your 7-day free trial'}
-          </DialogTitle>
-          <DialogDescription className="pl-[28px]">
-            {trialUsed
-              ? 'Full access to MajorCycle. Your subscription starts today and is billed immediately — your free trial has already been used.'
-              : 'Full access to MajorCycle for 7 days — your card is required upfront and isn’t charged until the trial ends.'}
-          </DialogDescription>
-        </div>
+          }
+          title={trialUsed ? 'Subscribe to MajorCycle' : 'Start your 7-day free trial'}
+          description={
+            trialUsed
+              ? 'Full access to MajorCycle, billed today — your free trial has already been used.'
+              : 'Full access for 7 days. Your card is needed now and isn’t charged until the trial ends.'
+          }
+        />
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-[18px] py-4">
           {/* Monthly / annual toggle — segmented control */}
           <div
             role="group"
@@ -221,7 +222,18 @@ export function StartTrialModal({
           </ul>
 
           {/* CTA */}
-          <div className="mt-7">
+          <div className="mt-6">
+            {/* The server's own reason, ABOVE the button it is about, so a reader who
+                pressed it sees why nothing happened without scrolling past it. */}
+            {error && (
+              <div
+                role="alert"
+                className="mb-3 flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-tint-strong)] bg-[var(--status-danger-tint)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--status-danger-ink)]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" strokeWidth={2} aria-hidden />
+                <p>{error}</p>
+              </div>
+            )}
             <Button
               type="button"
               variant="primary"
@@ -280,21 +292,14 @@ export function StartTrialModal({
               </p>
             )}
 
-            {error && (
-              <div className="mt-3 flex items-start gap-2 text-[12.5px] text-[var(--status-danger-ink)]">
-                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" strokeWidth={2} aria-hidden />
-                <p>{error}</p>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* Footer — mirrors the Methodology modal's disclaimer footer. */}
-        <div className="border-t border-[var(--border)] bg-[var(--bg-stripe)] px-4 sm:px-6 py-3 text-center text-[11px] tracking-[0.1px] text-[var(--text-muted)] leading-relaxed">
+        <DialogSheetFine>
           Prices in {CURRENCY_CODE_LABEL[currency]}. No refunds — cancel any time and your
           plan runs to the end of the paid period. Information only — not financial advice.
-        </div>
-      </DialogContent>
+        </DialogSheetFine>
+      </DialogSheetContent>
     </Dialog>
   );
 }

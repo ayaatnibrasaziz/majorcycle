@@ -233,6 +233,8 @@ interface AnalysisContextValue extends AnalysisSnapshot {
   cancel: () => void;
   clear: () => void;
   refreshLastRun: () => Promise<void>;
+  /** Set while the onboarding tour shows its example screen in place of the reader's own. */
+  example: ExampleScreen | null;
 }
 
 const AnalysisContext = createContext<AnalysisContextValue | null>(null);
@@ -532,6 +534,36 @@ const setLastRun = storeSetter('lastRun');
 const setLapsed = storeSetter('lapsed');
 const setInterrupted = storeSetter('interrupted');
 
+/*
+ * The onboarding tour's EXAMPLE screen (lib/tour/progress.ts, `usesExample`): a stored real
+ * screen laid over this tab's own results while the tour shows it.
+ *
+ * ⚠️ Laid OVER, never written into them: the reader's own last screen stays untouched in
+ * the store and in their browser's storage, and comes straight back when the tour ends.
+ */
+export interface ExampleScreen {
+  results: RunResult[];
+  /** The exchange date the example was captured on. */
+  asOf: string;
+  /** The list it is of — "S&P 500". */
+  label: string;
+}
+let example: ExampleScreen | null = null;
+export function setExampleScreen(next: ExampleScreen | null): void {
+  if (example === next) return;
+  example = next;
+  for (const l of storeListeners) l();
+}
+const readExample = () => example;
+const readServerExample = () => null;
+const NO_TICKERS: string[] = [];
+const EXAMPLE_PARAMS: AnalyzeRequest = { tickers: [], preset: 'long' };
+
+/** What has been scored in this tab: the example while one is shown, else the reader's own. */
+export function currentResults(): RunResult[] {
+  return example?.results ?? store.results;
+}
+
 export function AnalysisProvider({
   ownerId = null,
   children,
@@ -542,6 +574,7 @@ export function AnalysisProvider({
 }) {
   const { results, unavailable, params, runMeta, progress, lastRun, lapsed, interrupted } =
     useSyncExternalStore(subscribeStore, readStore, readServerStore);
+  const shownExample = useSyncExternalStore(subscribeStore, readExample, readServerExample);
   const lastRunKey = ownerId ? LAST_RUN_PREFIX + ownerId : null;
 
 
@@ -968,8 +1001,20 @@ export function AnalysisProvider({
       cancel,
       clear,
       refreshLastRun,
+      example: shownExample,
+      ...(shownExample && {
+        results: shownExample.results,
+        unavailable: NO_TICKERS,
+        params: EXAMPLE_PARAMS,
+        runMeta: {
+          startedAt: `${shownExample.asOf}T12:00:00.000Z`,
+          finishedAt: `${shownExample.asOf}T12:00:00.000Z`,
+          tickerCount: shownExample.results.length,
+        },
+      }),
     }),
     [
+      shownExample,
       results,
       unavailable,
       params,

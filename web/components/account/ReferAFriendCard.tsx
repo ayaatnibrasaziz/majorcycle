@@ -2,7 +2,7 @@
 
 import { REFERRAL_NAME_MAX, REFERRAL_NOTE_MAX } from '@/lib/referralInput';
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Gift } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -69,121 +69,114 @@ export function ReferAFriendCard({ initialName }: { initialName: string }) {
   }
 
   return (
-    <section className="card">
-      <div className="card-header">
-        <h2 className="card-title">Refer a friend</h2>
-      </div>
-      <div className="card-body">
-        <p className="mb-5 flex items-start gap-2 text-[12px] leading-relaxed text-[var(--text-muted)]">
-          <Gift className="mt-px h-3.5 w-3.5 flex-shrink-0" strokeWidth={2} aria-hidden />
-          {/* The invite grants no trial — signing up creates a FREE account, and the
-              7-day trial starts at checkout if they choose to (F3 Step 10). Promising
-              them a trial here would be a promise the signup flow doesn't keep. Nor do
-              we advertise the free account: it's what every visitor already gets, so
-              dressing it up as a referral perk reads as an offer when it isn't. */}
-          Know someone who&apos;d find MajorCycle useful? Send them a personal invite.
-        </p>
+    <div data-account-panel>
+      <p className="acct-panel-lead">
+        {/* The invite grants no trial — signing up creates a FREE account, and the
+            7-day trial starts at checkout if they choose to (F3 Step 10). Promising
+            them a trial here would be a promise the signup flow doesn't keep. Nor do
+            we advertise the free account: it's what every visitor already gets, so
+            dressing it up as a referral perk reads as an offer when it isn't. */}
+        Know someone who&apos;d find MajorCycle useful? Send them a personal invite.
+      </p>
+      {/* noValidate: our own EMAIL_RE check drives the (brand-styled) error copy,
+          so the browser's native email-field bubble doesn't pre-empt submit. */}
+      <form noValidate onSubmit={handleSubmit} className="flex max-w-md flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="referrerName">Your name</Label>
+          <Input
+            id="referrerName"
+            type="text"
+            autoComplete="name"
+            maxLength={REFERRAL_NAME_MAX}
+            value={name}
+            ref={adoptEarlyInput(name, setName)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setSentTo(null);
+            }}
+            placeholder="Your name"
+          />
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Shown in the invite so your friend knows it&apos;s from you.
+          </p>
+        </div>
 
-        {/* noValidate: our own EMAIL_RE check drives the (brand-styled) error copy,
-            so the browser's native email-field bubble doesn't pre-empt submit. */}
-        <form noValidate onSubmit={handleSubmit} className="flex max-w-md flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="referrerName">Your name</Label>
-            <Input
-              id="referrerName"
-              type="text"
-              autoComplete="name"
-              maxLength={REFERRAL_NAME_MAX}
-              value={name}
-              ref={adoptEarlyInput(name, setName)}
-              onChange={(e) => {
-                setName(e.target.value);
-                setSentTo(null);
-              }}
-              placeholder="Your name"
-            />
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Shown in the invite so your friend knows it&apos;s from you.
-            </p>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="friendEmail">Friend&apos;s email</Label>
+          <Input
+            id="friendEmail"
+            type="email"
+            autoComplete="off"
+            maxLength={254}
+            value={friendEmail}
+            ref={adoptEarlyInput(friendEmail, setFriendEmail)}
+            onChange={(e) => {
+              setFriendEmail(e.target.value);
+              setSentTo(null);
+            }}
+            placeholder="friend@example.com"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="referralMessage">Personal note (optional)</Label>
+          <textarea
+            id="referralMessage"
+            maxLength={MESSAGE_MAX}
+            rows={3}
+            value={message}
+            ref={adoptEarlyInput(message, setMessage)}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              setSentTo(null);
+            }}
+            placeholder="Add a short note…"
+            className="w-full resize-y rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13.5px] font-[family-name:var(--font-sans)] text-[var(--text-primary)] outline-none transition-all duration-150 hover:border-[var(--border-strong)] focus:border-[var(--brand-bright)] focus:ring-[3px] focus:ring-[var(--brand-bright)]/15"
+          />
+          <p className="text-right text-[11px] text-[var(--text-muted)]">
+            {message.length}/{MESSAGE_MAX}
+          </p>
+        </div>
+
+        {/* Honeypot: hidden from users (and screen readers); bots fill it. */}
+        <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+          <label htmlFor="website">Website</label>
+          <input
+            id="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={website}
+            ref={adoptEarlyInput(website, setWebsite)}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-tint-strong)] bg-[var(--status-danger-tint)] px-3 py-2.5 text-[12px] text-[var(--status-danger-ink)]"
+          >
+            <AlertCircle className="mt-px h-4 w-4 flex-shrink-0" />
+            <span className="leading-relaxed">{error}</span>
           </div>
+        )}
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="friendEmail">Friend&apos;s email</Label>
-            <Input
-              id="friendEmail"
-              type="email"
-              autoComplete="off"
-              maxLength={254}
-              value={friendEmail}
-              ref={adoptEarlyInput(friendEmail, setFriendEmail)}
-              onChange={(e) => {
-                setFriendEmail(e.target.value);
-                setSentTo(null);
-              }}
-              placeholder="friend@example.com"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="referralMessage">Personal note (optional)</Label>
-            <textarea
-              id="referralMessage"
-              maxLength={MESSAGE_MAX}
-              rows={3}
-              value={message}
-              ref={adoptEarlyInput(message, setMessage)}
-              onChange={(e) => {
-                setMessage(e.target.value);
-                setSentTo(null);
-              }}
-              placeholder="Add a short note…"
-              className="w-full resize-y rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13.5px] font-[family-name:var(--font-sans)] text-[var(--text-primary)] outline-none transition-all duration-150 hover:border-[var(--border-strong)] focus:border-[var(--brand-bright)] focus:ring-[3px] focus:ring-[var(--brand-bright)]/15"
-            />
-            <p className="text-right text-[11px] text-[var(--text-muted)]">
-              {message.length}/{MESSAGE_MAX}
-            </p>
-          </div>
-
-          {/* Honeypot: hidden from users (and screen readers); bots fill it. */}
-          <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-            <label htmlFor="website">Website</label>
-            <input
-              id="website"
-              type="text"
-              tabIndex={-1}
-              autoComplete="off"
-              value={website}
-              ref={adoptEarlyInput(website, setWebsite)}
-              onChange={(e) => setWebsite(e.target.value)}
-            />
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-tint-strong)] bg-[var(--status-danger-tint)] px-3 py-2.5 text-[12px] text-[var(--status-danger-ink)]"
+        <div className="mt-1 flex items-center gap-3">
+          <Button type="submit" className="acct-form-btn" disabled={loading || !hydrated}>
+            {loading ? 'Sending…' : 'Send invite'}
+          </Button>
+          {sentTo && (
+            <span
+              role="status"
+              className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--status-success)]"
             >
-              <AlertCircle className="mt-px h-4 w-4 flex-shrink-0" />
-              <span className="leading-relaxed">{error}</span>
-            </div>
+              <CheckCircle2 className="h-4 w-4" strokeWidth={2} aria-hidden />
+              Invite sent to {sentTo}
+            </span>
           )}
-
-          <div className="mt-1 flex items-center gap-3">
-            <Button type="submit" disabled={loading || !hydrated}>
-              {loading ? 'Sending…' : 'Send invite'}
-            </Button>
-            {sentTo && (
-              <span
-                role="status"
-                className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--status-success)]"
-              >
-                <CheckCircle2 className="h-4 w-4" strokeWidth={2} aria-hidden />
-                Invite sent to {sentTo}
-              </span>
-            )}
-          </div>
-        </form>
-      </div>
-    </section>
+        </div>
+      </form>
+    </div>
   );
 }

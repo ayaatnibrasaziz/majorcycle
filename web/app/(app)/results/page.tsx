@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { PremiumLockPage } from '@/components/PremiumLockPage';
 import { Results, type ResultsLookup } from '@/components/results/Results';
 import { requirePremiumPage } from '@/lib/entitlement.server';
 import { freeScreenerState } from '@/lib/freeRuns.server';
@@ -18,7 +18,11 @@ export const metadata: Metadata = {
 // derived in the browser from the in-memory run, CLAUDE.md #15).
 export const dynamic = 'force-dynamic';
 
-export default async function ResultsPage() {
+export default async function ResultsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tour?: string | string[] }>;
+}) {
   // Premium: results are the output of the screener, and the ranked table exposes
   // every rating and score. Gated with /run so the pair can't be reached separately.
   //
@@ -27,18 +31,19 @@ export default async function ResultsPage() {
   // this page adds names and sectors, never ratings.
   const viewer = await requirePremiumPage();
   const free = await freeScreenerState(viewer);
-  if (!viewer.entitled && !(free && free.used > 0)) {
-    return (
-      <PremiumLockPage
-        feature="Results"
-        blurb="The ranked output of a screener run — every stock you analysed sorted by rating, with filters, the opportunity map and CSV export."
-        reason={viewer.reason ?? 'no_subscription'}
-        subscriptionStatus={viewer.subscriptionStatus}
-        displayName={viewer.displayName ?? ''}
-        email={viewer.email ?? ''}
-      />
-    );
-  }
+  //
+  // ⚠️ Refused ON THE SERVER, before a single name is looked up. Since the simplify plan
+  // (Stage 3, 2026-12) the refusal is a redirect to the Screener rather than a lock page
+  // of its own: Results lives inside the Screener tab, and /run already shows a reader
+  // without access exactly the right thing (the lock, or the setup with a subscribe
+  // button). `check:entitlement-gates` asserts this exact line.
+  //
+  // The one way past it is the onboarding tour (`?tour=1`), and it opens no door: the page
+  // then draws ONLY the tour's stored example (`exampleOnly`), never a stored screen of
+  // the reader's own. Nothing on this page is a rating either way.
+  const touring = (await searchParams).tour === '1';
+  const exampleOnly = !viewer.entitled && !(free && free.used > 0);
+  if (exampleOnly && !touring) redirect('/run');
 
   const universe = await fetchUniverseIndex();
   const lookup: ResultsLookup = {};
@@ -46,5 +51,5 @@ export default async function ResultsPage() {
     lookup[s.ticker] = { name: s.name, sector: s.sector, market: s.market };
   }
 
-  return <Results lookup={lookup} />;
+  return <Results lookup={lookup} exampleOnly={exampleOnly} />;
 }

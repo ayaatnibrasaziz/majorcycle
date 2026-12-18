@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { isShareableAddress } from '@/lib/analytics';
 
 import { HAVE_E2E_CREDENTIALS, signIn } from './lib/session';
+import { POST_AUTH_HOME } from '@/lib/url';
 
 /**
  * Four small fixes from the beta review (owner-approved, 2026-10-03), each driven on
@@ -47,10 +48,11 @@ test.describe('signing in comes back to the WHOLE link', () => {
     await signIn(page);
     await page.goto(`/login?next=${encodeURIComponent('/stocks/us/AAPL?preset=long')}`);
     await expect(page).toHaveURL(/\/stocks\/us\/AAPL\?preset=long$/);
-    // CONTROL: a hostile destination is refused, exactly as before — Browse.
+    // CONTROL: a hostile destination is refused, exactly as before — the post-auth
+    // home (the Screener since the simplify plan's Stage 1).
     for (const bad of ['//evil.com/x', '/\t/evil.com', 'https://evil.com']) {
       await page.goto(`/login?next=${encodeURIComponent(bad)}`);
-      await expect(page, bad).toHaveURL(/\/stocks$/);
+      await expect(page, bad).toHaveURL(new RegExp(`${POST_AUTH_HOME}$`));
     }
   });
 });
@@ -72,7 +74,8 @@ test('the contact form keeps what was typed when the server refuses it', async (
 test('a failed ticker request reads as a failure, not a success', async ({ page }) => {
   test.skip(!HAVE_E2E_CREDENTIALS, 'needs the E2E account');
   await signIn(page);
-  await page.goto('/request');
+  // Request a Ticker lives in the Stocks search (simplify plan, Stage 6): a search that
+  // finds nothing we cover offers the request there.
   await page.route('**/api/request-ticker', (r) =>
     r.fulfill({
       status: 503,
@@ -80,6 +83,7 @@ test('a failed ticker request reads as a failure, not a success', async ({ page 
       body: JSON.stringify({ error: 'We could not check that listing just now. Please try again in a minute.' }),
     }),
   );
+  await page.goto('/stocks');
   await page.getByPlaceholder(/ticker|company/i).first().fill('PLSE');
   const request = page.getByRole('button', { name: /^Request/ }).first();
   await request.waitFor({ timeout: 30_000 });

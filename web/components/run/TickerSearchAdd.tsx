@@ -28,6 +28,10 @@ export function TickerSearchAdd({
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [open, setOpen] = useState(false);
+  // The search came back with nothing for what is in the box. Said out loud, because a
+  // list that simply does not open looks the same as a search that has not run yet
+  // (simplify plan, Stage 2: the box "shows nothing today").
+  const [noMatch, setNoMatch] = useState(false);
   // Index of the keyboard-highlighted option (-1 = none). Drives the combobox
   // arrow-key navigation + aria-activedescendant.
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -51,6 +55,7 @@ export function TickerSearchAdd({
         if (!res.ok) return;
         const json = (await res.json()) as { results?: SearchHit[] };
         setHits(json.results ?? []);
+        setNoMatch((json.results ?? []).length === 0);
         setActiveIndex(-1);
         setOpen(true);
       } catch {
@@ -77,6 +82,7 @@ export function TickerSearchAdd({
     onAdd(ticker);
     setQuery('');
     setHits([]);
+    setNoMatch(false);
     setActiveIndex(-1);
     setOpen(false);
   };
@@ -121,6 +127,7 @@ export function TickerSearchAdd({
           onChange={(e) => {
             const v = e.target.value;
             setQuery(v);
+            setNoMatch(false);
             if (v.trim().length < 1) {
               setHits([]);
               setActiveIndex(-1);
@@ -141,6 +148,12 @@ export function TickerSearchAdd({
           className="run-search-input"
         />
       </div>
+
+      {/* Always mounted, so a screen reader hears the change rather than a region that
+          appears with its words already in it. */}
+      <p role="status" aria-live="polite" className="empty:hidden mt-1.5 text-[11px] text-[var(--text-muted)]">
+        {noMatch && query.trim().length > 0 ? 'No matching stock.' : ''}
+      </p>
 
       {listOpen && (
         <ul className="run-search-menu" role="listbox" id={LISTBOX_ID}>

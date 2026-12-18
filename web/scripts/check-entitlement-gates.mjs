@@ -201,6 +201,7 @@ const PREMIUM_KEYS = [
   // (checked below). An on-screen preview page existed until 2026-07-29 and was
   // unreachable — nothing ever linked to it. Its removal is also why the route lost
   // its `/data` suffix on 2026-07-30: the segment only existed to sit beside that page.
+  const TOURING = /const touring = \(await searchParams\)\.tour === '1';/;
   const premiumPages = [
     ['app', '(app)', 'run', 'page.tsx'],
     ['app', '(app)', 'results', 'page.tsx'],
@@ -224,15 +225,62 @@ const PREMIUM_KEYS = [
     // `free.running` (2026-12-05): /run stays the screener while the newest free screen
     // is inside its window, so the LAST one is not swapped for the lock mid-run. Still
     // read only from freeScreenerState(), still the database's own timestamp.
+    // `setupOnly` (simplify plan, Stage 2, 2026-12-11): a reader who never had a plan and
+    // has used every free screen sees the screener's SETUP with its Run button turned
+    // into "subscribe" — nothing scored is on that page, and /api/analyze still refuses
+    // them at the proxy. Allowed ONLY in this exact form: no screens left, none running,
+    // and the plain no-plan reason, so a lapsed or disputed reader still gets the lock.
+    const setupOnlyForm =
+      /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\) && !setupOnly && !touring\)/.test(src) &&
+      TOURING.test(src) &&
+      /const setupOnly =\s*!viewer\.entitled && free != null && free\.left === 0 && !free\.running && viewer\.reason === 'no_subscription';/.test(src);
     const freeRuns =
       (/if \(!viewer\.entitled && !\(free && free\.(left|used) > 0\)\)/.test(src) ||
-        /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\)\)/.test(src)) &&
+        /if \(!viewer\.entitled && !\(free && \(free\.left > 0 \|\| free\.running\)\)\)/.test(src) ||
+        setupOnlyForm) &&
       /const free = await freeScreenerState\(viewer\)/.test(src);
-    if (!(plain || freeRuns) || !/PremiumLockPage/.test(src)) {
+    // `touring` (onboarding tour, 2026-12-18): `?tour=1` lets a refused reader see the tour's
+    // stored EXAMPLE. On /run that is the setup only. On /results the page must hand
+    // `exampleOnly` to <Results>, which then draws nothing of the reader's own.
+    // /results (simplify plan, Stage 3): the refusal is `redirect('/run')` instead of a
+    // lock page of its own — the Screener shows the lock. Allowed ONLY on /results, only
+    // as the one-line early return, and only with next/navigation's redirect imported.
+    const isResults = parts.includes('results');
+    const refuses = isResults
+      ? /const exampleOnly = !viewer\.entitled && !\(free && free\.used > 0\);/.test(src) &&
+        /if \(exampleOnly && !touring\) redirect\('\/run'\);/.test(src) &&
+        TOURING.test(src) &&
+        /<Results [^>]*exampleOnly=\{exampleOnly\}/.test(src) &&
+        /import \{ redirect \} from 'next\/navigation';/.test(src)
+      : /PremiumLockPage/.test(src);
+    const allowedIn = isResults ? /const free = await freeScreenerState\(viewer\)/.test(src) : plain || freeRuns;
+    if (!allowedIn || !refuses) {
       fail(
-        `${parts.join('/')} does not return <PremiumLockPage> when unentitled`,
+        `${parts.join('/')} does not ${isResults ? "redirect to /run" : 'return <PremiumLockPage>'} when unentitled`,
         'requirePremiumPage() reports entitlement rather than redirecting on it, so\n' +
           '  without this early return the page renders its premium content for everyone.',
+      );
+    }
+  }
+  // The other half of `exampleOnly`: the component must refuse the reader's own results.
+  {
+    const results = read('components', 'results', 'Results.tsx');
+    if (!/exampleOnly && !example \? NOTHING_YET : analysis/.test(results)) {
+      fail(
+        'Results.tsx no longer withholds a refused reader\'s own results',
+        'With `exampleOnly` set it may draw the tour\'s stored example and nothing else.',
+      );
+    }
+  }
+  // The tour's two routes: signed in, and never shared-cached (11a).
+  for (const route of ['tour', 'tour-example']) {
+    const src = read('app', 'api', route, 'route.ts');
+    const answers = (src.match(/NextResponse\.json\(/g) ?? []).length;
+    const stated = (src.match(/headers: (NO_STORE|\{ \.\.\.NO_STORE)/g) ?? []).length;
+    if (!/'Cache-Control': 'private, no-store'/.test(src) || answers === 0 || answers !== stated || !/status: 401/.test(src)) {
+      fail(
+        `/api/${route} must refuse a signed-out reader and send private, no-store on every answer`,
+        `${answers} answers, ${stated} of them stating it.`,
       );
     }
   }

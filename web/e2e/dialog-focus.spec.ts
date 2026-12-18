@@ -33,7 +33,8 @@ const OPENER = 'button[title="The downloadable report is included with a subscri
 test.describe('a dialog gives focus back', () => {
   test.skip(!EMAIL || !PASSWORD, 'set E2E_EMAIL + E2E_PASSWORD to run');
 
-  for (const how of ['Escape', 'Not now'] as const) {
+  // The ✕ is the window's only close button (simplify plan, Stage 4: no "Not now").
+  for (const how of ['Escape', 'Close'] as const) {
     test(`closing with ${how} returns focus to the opener`, async ({ page }) => {
       test.setTimeout(120_000);
       await signIn(page);
@@ -62,7 +63,7 @@ test.describe('a dialog gives focus back', () => {
       if (how === 'Escape') {
         await page.keyboard.press('Escape');
       } else {
-        await dialog.getByRole('button', { name: /not now/i }).click();
+        await dialog.getByRole('button', { name: /^close$/i }).click();
       }
       await expect(dialog).toBeHidden({ timeout: 10_000 });
 

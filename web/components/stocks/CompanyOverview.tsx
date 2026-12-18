@@ -1,4 +1,5 @@
 import { InfoTip } from '@/components/ui/InfoTip';
+import { ReadMore } from '@/components/stocks/Fold';
 
 interface Props {
   overview?: string | null;
@@ -29,7 +30,8 @@ export function CompanyOverview({ overview }: Props) {
         </h3>
       </div>
       <div className="card-body">
-        <p className="overview-text">{text}</p>
+        {/* Three lines, then "Read more" on the live page (simplify plan, Stage 5). */}
+        <ReadMore className="overview-text">{text}</ReadMore>
       </div>
     </div>
   );

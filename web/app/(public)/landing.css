@@ -170,29 +170,11 @@
   }
 }
 
-/* The disclaimer chip — required above the fold (CLAUDE.md #4 / #12 / #24). */
+/* The disclaimer line — required above the fold (CLAUDE.md #4 / #12 / #24). The
+   words and the chip are components/InfoOnlyLine.tsx; this sets only its size. */
 .lp .disc {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
   font-size: 12.5px;
-  /* --text-secondary, not --text-muted: this is the legally material line and
-     muted measures 2.69:1 on --bg-page. Same call as PublicFooter. */
-  color: var(--text-secondary);
   line-height: 1.55;
-}
-.lp .disc .tag {
-  flex: none;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--brand-mid);
-  background: var(--brand-light);
-  border: 1px solid var(--brand-light-border);
-  border-radius: 999px;
-  padding: 3px 9px;
-  margin-top: 1px;
 }
 
 /* ── Proof strip ───────────────────────────────────────────────────────── */
@@ -1222,47 +1204,70 @@
 .lp .lp-link:hover {
   color: var(--brand-deep);
 }
+.lp .hero-second {
+  font-size: 14px;
+}
+.lp .plan-link {
+  display: inline-flex;
+  align-items: center;
+  /* A flex box drops the plain space before the arrow. */
+  gap: 0.3em;
+  min-height: 40px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.lp .m7-meaning {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.lp .honest-more {
+  margin-top: 28px;
+}
+/* On the dark band the link takes the band's own light blue (the eyebrow's), which
+   reads on the navy; the light-page link colour would not. */
+.lp .lp-link--dark {
+  color: #7fb0f0;
+}
+.lp .lp-link--dark:hover {
+  color: #ffffff;
+}
 
-/* On one column the film goes directly under the headline, ahead of the button,
-   because it is the explanation and the button is what you do once you have it.
-   `display: contents` lifts the copy's children into the grid so they can be
-   ordered around the film without duplicating any of them in the markup. */
+/* On one column the copy comes first and the film after it (simplify plan,
+   Stage 7 — owner-approved 10 Dec): the main button is within reach without
+   scrolling, and the disclaimer stays on the first screen (CLAUDE.md #4). It used
+   to put the film between the headline and the button, which pushed the button
+   below the fold on a phone. */
 @media (max-width: 900px) {
   .lp .hero-grid {
-    gap: 14px;
-  }
-  .lp .hero-copy {
-    display: contents;
-  }
-  .lp .hero-copy > .eyebrow {
-    order: 1;
-  }
-  .lp .hero-copy > h1 {
-    order: 2;
-  }
-  .lp .hero-copy > .hero-lead {
-    order: 3;
+    gap: 24px;
   }
   .lp .hero-grid > .film {
-    order: 4;
     /* A full-width film on a small tablet or a short window is taller than the
-       screen has room for, and pushes the disclaimer off the first screen. */
+       screen has room for. */
     max-width: 640px;
   }
-  .lp .hero-copy > .cta-row {
-    order: 5;
-  }
-  .lp .hero-copy > .disc {
-    order: 6;
-  }
 }
-/* On a phone the film says what the lead says, and the header already carries the
-   way to the method; both give their height to keeping the disclaimer on the
-   first screen (CLAUDE.md #4). */
+/* On a phone the main button runs the width of the column, and the second action
+   sits under it as a link. */
 @media (max-width: 560px) {
-  .lp .hero-copy > .hero-lead,
-  .lp .hero-second {
-    display: none;
+  .lp .cta-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .lp .plan .plan-cta {
+    width: 100%;
+  }
+  .lp .cta-row .hero-second {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    /* A flex box drops the plain space before the arrow, so the gap is set here. */
+    gap: 0.3em;
+    min-height: 40px;
   }
   .lp .hero {
     padding-top: 18px;
@@ -1308,4 +1313,33 @@
   .lp .hero h1 {
     font-size: clamp(30px, 3.5vw, 38px);
   }
+}
+
+/* ── The worked run: table from 1024px, cards below (simplify plan, Stage 7) ──
+   The nine-column table was cut off at the side on every phone and tablet. Below
+   1024px the run is cards built from the Results cards' own classes; tablet shows
+   all seven in two columns, a phone the first three and "Show all seven". */
+.lp .m7-run-table { display: none; }
+.lp .m7-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+/* A photograph of a run, not a control: the Results card's pointer and hover say
+   "tap me", and nothing here opens. */
+.lp .m7-card,
+.lp .m7-card .tier-badge { cursor: default; }
+.lp .m7-card:hover { border-color: var(--border); }
+.lp .m7-card-overall { flex: none; }
+.lp .m7-card-cycle { margin-top: 6px; }
+/* Two by two: the Results grid's auto-fit leaves "Low points" alone on a fourth row
+   at phone widths, and every card here is at most half a tablet wide. */
+.lp .m7-card .result-card-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lp .m7-show-all { margin-top: 12px; }
+@media (max-width: 767px) {
+  .lp .m7-cards:not(.m7-cards--all) .m7-card--more { display: none; }
+}
+@media (min-width: 768px) {
+  .lp .m7-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp .m7-show-all { display: none; }
+}
+@media (min-width: 1024px) {
+  .lp .m7-run-table { display: block; }
+  .lp .m7-cards-wrap { display: none; }
 }

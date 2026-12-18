@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { AlertCircle, KeyRound, ArrowLeft } from 'lucide-react';
+import { AlertCircle, KeyRound } from 'lucide-react';
 import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,13 +56,7 @@ export function ResetPasswordForm() {
             Check your inbox and follow the link to set a new password.
           </p>
         </div>
-        <Link
-          href="/login"
-          className="mt-7 flex items-center justify-center gap-1.5 text-[13px] text-[var(--brand-mid)] font-semibold hover:text-[var(--brand-deep)] transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to sign in
-        </Link>
+        {/* No "Back to sign in" since Stage 7: Sign in is in the header. */}
       </AuthCard>
     );
   }
@@ -110,12 +103,6 @@ export function ResetPasswordForm() {
         </Button>
       </form>
 
-      <p className="mt-7 pt-6 border-t border-[var(--border)] text-center text-[13px] text-[var(--text-secondary)]">
-        Remembered it?{' '}
-        <Link href="/login" className="text-[var(--brand-mid)] font-semibold hover:text-[var(--brand-deep)] transition-colors">
-          Sign in
-        </Link>
-      </p>
     </AuthCard>
   );
 }

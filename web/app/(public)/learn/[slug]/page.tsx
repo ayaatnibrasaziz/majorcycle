@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ArticleDoc } from '@/components/ArticleDoc';
+import { ArticleCta } from '@/components/articles/ArticleCta';
 import {
   LEARN_ARTICLES,
+  LEARN_DEFAULT_CTA,
   LEARN_INDEX_PATH,
   LEARN_THEMES,
   articlesByTheme,
@@ -115,12 +117,14 @@ export default async function LearnArticlePage({
         }}
         related={related}
         footerNote={
+          // Kept under the Related links (owner, 12 Dec, as on the live site).
           <>
             MajorCycle runs this analysis on listed companies across the US, Australia
             and Canada. <Link href="/">See how it works</Link>, or{' '}
             <Link href={LEARN_INDEX_PATH}>browse the rest of the library</Link>.
           </>
         }
+        cta={<ArticleCta {...(theme?.cta ?? LEARN_DEFAULT_CTA)} />}
       >
         <Body />
       </ArticleDoc>

@@ -237,7 +237,7 @@ test.describe('one name for each plan state — the sidebar and the Account page
     planStatus({ status: null, billingBlocked: false, entitled: false, cancelAtPeriodEnd: false, ...o }).label;
 
   test('every state', () => {
-    expect(label({})).toBe('No plan');
+    expect(label({})).toBe('Free');
     expect(label({ status: 'trialing', entitled: true })).toBe('Trial active');
     expect(label({ status: 'active', entitled: true })).toBe('Active');
     expect(label({ status: 'active', entitled: true, cancelAtPeriodEnd: true })).toBe('Cancelling');

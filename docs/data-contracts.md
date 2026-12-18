@@ -1656,6 +1656,7 @@ corpus). Subscribers are never counted — locked decision #18 promises them no 
 | Column | Type | Meaning |
 |---|---|---|
 | `free_views_date` | date | The UTC day the set below applies to. Null for subscribers. |
+| `tour_progress` | jsonb | Where the reader is in the onboarding tour: `{status: due\|active\|later\|done, step, market?, run?, stock?, scored?, good?}` (`web/lib/tour/progress.ts`). NULL = never prompted. Writable by its owner (column grant + shape check); not an access control. |
 | `free_views_tickers` | text[] | Distinct tickers a free user opened on that day; cap **25** (`FREE_VIEW_DAILY_LIMIT`). |
 
 **Why a distinct-ticker SET and not a counter.** `next/link` prefetches on hover/viewport

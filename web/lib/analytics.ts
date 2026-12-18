@@ -142,7 +142,9 @@ const KEPT_PARAMS: readonly string[] = [
 // matters most would be the one never counted. It is an ad-click id, not a person; the
 // Meta pixel needs it in the raw address to credit the click (lib/metaPixel.ts), and
 // `cleanLocation` still never forwards it to Google.
-const GATE_ALSO_ALLOWS = ['next', 'error', 'fbclid'];
+// `tour`: `?tour=1`, our own flag on the Screener and Results while the onboarding tour
+// shows a reader its example (lib/tour/store.ts). It names no one.
+const GATE_ALSO_ALLOWS = ['next', 'error', 'fbclid', 'tour'];
 
 /**
  * The address Google is allowed to see: origin + path + utm tags. Never the rest of
@@ -269,15 +271,12 @@ export type AnalyticsEvent =
   // their own (owner: "know what the user did with the new elements"). Each carries a
   // `step` from a fixed list we wrote — never anything a reader typed:
   //   run_screen   also carries `free: true` when the screen used a free run
-  //   start_here   the Browse "New here?" card: shown / search / compare (with the
-  //                `ticker` it opened, one of OUR stored tickers) / example / screener
-  //                (with `free_left`, the free screens left — lib/freeRuns.ts) / close /
-  //                completed (the eighth stock opened)
+  //   (start_here, the Browse "New here?" card, retired with the card in the simplify
+  //   plan's Stage 6, 12 Dec 2026 — first-time help belongs to onboarding)
   //   check_email  the screen after an email sign-up: shown / open_inbox / resend /
   //                resend_failed / change_address, with `provider` = which inbox button
   //                (gmail, yahoo, outlook, icloud, proton) or 'other' — the
   //                provider's name only, never the address
-  | 'start_here'
   | 'check_email'
   // Added 2026-12-05 before the re-engagement email (owner: "access to all data based on
   // what the user will be doing"). Labels and counts we write — never a ticker list:
@@ -294,7 +293,19 @@ export type AnalyticsEvent =
   //   view_paywall     on /run now also carries `free_used` (how many free screens)
   | 'select_basket'
   | 'screen_finished'
-  | 'free_screen';
+  | 'free_screen'
+  // Added 2026-12-18 with the onboarding tour (docs/onboarding-plan.md). Google's own
+  // names for a walkthrough, so its standard reports pick them up:
+  //   tutorial_begin / tutorial_complete  the first page shown / the last page finished
+  //   tour_step    each step the first time it is reached (`step` = 1…17, `source` =
+  //                first | replay | resume), so the step people leave at can be read
+  //   tour_later   'Finish later' pressed (`step` = where)
+  //   tour_choice  the last page's answer (`step` = trial | subscribe | free | fix)
+  | 'tutorial_begin'
+  | 'tutorial_complete'
+  | 'tour_step'
+  | 'tour_later'
+  | 'tour_choice';
 
 /**
  * Who the reader is, in the only two terms analytics may know: their PLAN STATE (the
@@ -313,6 +324,10 @@ let analyticsUser: AnalyticsUser | null = null;
 
 /** The sidebar label as a user-property value: "Trial active" → "trial_active". */
 export function planStateSlug(label: string): string {
+  // ⚠️ The free plan's label became "Free" (simplify plan, 2026-12); its slug stays
+  // `no_plan`, so the `plan_state` dimension keeps one value for one state across the
+  // rename rather than splitting the history in two.
+  if (label.trim() === 'Free') return 'no_plan';
   return label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
 }
 

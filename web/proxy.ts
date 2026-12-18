@@ -50,7 +50,7 @@ const PREMIUM_API_PATHS = ['/api/analyze', '/api/analyze-dev'];
 
 /**
  * Public pages whose content is only true for a reader with NO session. A signed-in
- * caller is redirected to /stocks. See the guard near the end of `proxy` for why this
+ * caller is redirected to POST_AUTH_HOME (the Screener). See the guard near the end of `proxy` for why this
  * is a list rather than a condition per page.
  */
 //
@@ -358,7 +358,7 @@ export async function proxy(request: NextRequest) {
     //
     // A sign-in link carrying `?next=` was followed by someone ALREADY signed in: take
     // them where the link was going rather than to Browse (beta review A-7). Same guard
-    // as every other reader of `next`; anything it refuses becomes /stocks, as before.
+    // as every other reader of `next`; anything it refuses becomes POST_AUTH_HOME, as before.
     const target =
       pathname === '/login' || pathname === '/signup'
         ? safeNextPath(request.nextUrl.searchParams.get('next'))
@@ -374,7 +374,7 @@ export async function proxy(request: NextRequest) {
   // (lib/account.ts) immediately before redirecting here.
   //
   // Deliberately placed AFTER the signed-out-only bounce, so a signed-in reader
-  // still goes to /stocks exactly as before and this can only ever narrow the
+  // still goes to POST_AUTH_HOME exactly as before and this can only ever narrow the
   // signed-out case. /login is the right destination: the deletion flow has just
   // signed them out globally, and it is where the page's own button points.
   if (pathname === DELETION_NOTICE_PATH && !request.cookies.get(DELETION_NOTICE_COOKIE)) {

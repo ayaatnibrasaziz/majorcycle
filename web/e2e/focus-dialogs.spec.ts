@@ -4,6 +4,8 @@ import { join, relative } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
+import { SNAPSHOT_KEY } from '../lib/analysis';
+import { RUN_SNAPSHOT } from './fixtures/runSnapshot';
 import { modeFor, ringFailures, walkFocus } from './lib/focusRing';
 import { signIn, signInAs } from './lib/session';
 
@@ -16,7 +18,7 @@ import { signIn, signInAs } from './lib/session';
  * so none of them was measured at all. This file opens each one and walks it.
  *
  * ⚠️ And the list is GUARDED, not remembered: the last test reads the codebase and
- * fails if a component renders a `DialogContent` that nothing here opens. A hand-written
+ * fails if a component renders a `DialogContent` or `DialogSheetContent` that nothing here opens. A hand-written
  * list is exactly what left `/articles` unmeasured for a whole section's life.
  */
 
@@ -30,8 +32,18 @@ const COVERED = [
   'components/UpgradeDialog.tsx',
   'components/SupportDialog.tsx',
   'components/account/StartTrialModal.tsx',
+  'components/account/DeleteAccountCard.tsx',
   'components/stocks/MethodologyModal.tsx',
   'components/OnboardingModal.tsx',
+  // The phone pop-ups (`DialogSheetContent`, simplify plan): Customise, Results' Sort &
+  // filter and More, and the Opportunity map.
+  'components/run/RunAnalysis.tsx',
+  'components/results/ResultsToolbar.tsx',
+  'components/results/Results.tsx',
+  // The Stock page's phone ⋯ sheet (simplify plan, Stage 5).
+  'components/stocks/StockTabs.tsx',
+  // Stocks' Sort & filter (simplify plan, Stage 6).
+  'components/stocks/StockBrowser.tsx',
 ];
 
 /** A real account in a given billing state, deleted afterwards whatever happens. */
@@ -82,9 +94,19 @@ test.describe('every dialog shows focus at 375px', () => {
     await signIn(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/account');
-    await expect(page.locator('input#displayName')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-plan-card]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: /start free trial|^subscribe$/i }).click();
     await walkDialog(page, browserName, 'the trial modal');
+  });
+
+  /** Opening it never submits anything: the walk only presses Tab. */
+  test('the delete-account pop-up, on /account', async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    await signIn(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/account');
+    await page.getByRole('button', { name: /^delete account$/i }).click({ timeout: 60_000 });
+    await walkDialog(page, browserName, 'the delete-account pop-up');
   });
 
   /**
@@ -102,30 +124,95 @@ test.describe('every dialog shows focus at 375px', () => {
       await signInAs(page, email, password);
       await page.goto('/account');
       // The card's button — the hold banner at the top carries one too.
-      await page.locator('.sub-plan').getByRole('button', { name: /contact support/i }).click({ timeout: 60_000 });
+      await page.locator('[data-plan-card]').getByRole('button', { name: /contact support/i }).click({ timeout: 60_000 });
       await walkDialog(page, browserName, 'the support dialog');
     });
   });
 
-  test('the upgrade dialog, opened from a locked item in the drawer', async ({ page, browserName }) => {
+  test('the upgrade dialog, opened from the Screener on a phone', async ({ page, browserName }) => {
     test.setTimeout(240_000);
     await signIn(page);
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/stocks');
-    await page.locator('[data-shell-menu-toggle]').click();
-    await expect(page.getByRole('dialog', { name: /main navigation/i })).toBeVisible();
-    // A locked feature on this account — the button that exists to explain the paywall.
-    await page.getByRole('button', { name: /run analysis|results/i }).first().click();
+    // The free-screens line under the Run button — the button that exists to explain the
+    // paywall. (It was the Results lock page; since the simplify plan's Stage 3 /results
+    // sends a reader without access to the Screener, which shows them this.)
+    await page.goto('/run');
+    await page.locator('main').getByRole('button', { name: /see what.s included/i }).first().click();
     await walkDialog(page, browserName, 'the upgrade dialog');
   });
 
-  test('the methodology modal, on Stock Detail', async ({ page, browserName }) => {
+  test('Customise, on the Screener', async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    await signIn(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/run');
+    await page.locator('[data-customise-toggle]').click({ timeout: 60_000 });
+    await walkDialog(page, browserName, 'Customise');
+  });
+
+  /**
+   * Results' three pop-ups — Sort & filter, More and the Opportunity map — on a PAID
+   * account with a finished run seeded, because on the shared free account /results
+   * sends the reader to the Screener and none of them exists (11bd).
+   */
+  test('Sort & filter, More and the map, on Results', async ({ page, browserName }) => {
+    test.setTimeout(360_000);
+    test.skip(!SERVICE_KEY || !SUPABASE_URL, 'set SUPABASE_SERVICE_ROLE_KEY + NEXT_PUBLIC_SUPABASE_URL');
+    await withThrowawayAccount(
+      { subscription_status: 'active', grace_until: null, billing_blocked: false, acknowledged_disclaimer_at: new Date().toISOString() },
+      async (email, password) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await signInAs(page, email, password);
+        await page.goto('/stocks');
+        await page.evaluate(([k, snap]) => sessionStorage.setItem(k as string, JSON.stringify(snap)), [SNAPSHOT_KEY, RUN_SNAPSHOT] as const);
+        const open = async () => {
+          await page.goto('/results');
+          await expect(page.locator('.result-card').first()).toBeVisible({ timeout: 30_000 });
+        };
+        await open();
+        await page.locator('[data-filter-trigger]').click();
+        await walkDialog(page, browserName, 'Sort & filter');
+        await open();
+        await page.locator('[data-more-trigger]').click();
+        await walkDialog(page, browserName, 'More');
+        await open();
+        await page.locator('[data-more-trigger]').click();
+        await page.locator('[data-more="map"]').click();
+        await expect(page.locator('[data-map-dialog] .opp-legend-item').first()).toBeVisible({ timeout: 20_000 });
+        await walkDialog(page, browserName, 'the Opportunity map');
+      },
+    );
+  });
+
+  test('the ⋯ sheet and the methodology modal, on Stock Detail', async ({ page, browserName }) => {
     test.setTimeout(240_000);
     await signIn(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/stocks/us/AAPL');
-    await page.getByRole('button', { name: /^methodology$/i }).click({ timeout: 60_000 });
+    // On a phone Methodology lives behind ⋯ in the top bar (simplify plan, Stage 5), so
+    // the ⋯ sheet is walked first and the methodology modal is opened from it.
+    await page.locator('[data-stock-more]').click({ timeout: 60_000 });
+    await expect(page.locator('[data-stock-more-sheet]')).toBeVisible({ timeout: 20_000 });
+    await walkDialog(page, browserName, 'the Stock page ⋯ sheet');
+    await page.locator('[data-stock-more-sheet]').getByRole('button', { name: /^methodology/i }).click();
+    // The sheet closes as the modal opens; walk only once it has gone, or the walk
+    // could measure the sheet on its way out.
+    await expect(page.locator('[data-stock-more-sheet]')).toHaveCount(0, { timeout: 10_000 });
     await walkDialog(page, browserName, 'the methodology modal');
+  });
+
+  test('Sort & filter on Stocks, with the Custom horizon open', async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    await signIn(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/stocks');
+    await page.locator('[data-stocks-filter-trigger]').click({ timeout: 60_000 });
+    const sheet = page.locator('[data-stocks-filter-sheet]');
+    await expect(sheet).toBeVisible({ timeout: 20_000 });
+    // Custom shows three more boxes, each with an ⓘ: walk the fullest state.
+    await sheet.getByRole('button', { name: 'Custom' }).click();
+    await walkDialog(page, browserName, 'Stocks Sort & filter');
+    await sheet.getByRole('button', { name: 'Medium' }).click();
   });
 
   /**
@@ -162,7 +249,7 @@ test.describe('every dialog shows focus at 375px', () => {
     walk(join(root, 'components'));
     walk(join(root, 'app'));
     const dialogs = files
-      .filter((p) => /<DialogContent/.test(readFileSync(p, 'utf8')))
+      .filter((p) => /<Dialog(Sheet)?Content\b/.test(readFileSync(p, 'utf8')))
       .map((p) => relative(root, p).replace(/\\/g, '/'))
       .filter((p) => p !== 'components/ui/dialog.tsx' && !p.includes('dev-fixtures'));
     expect(dialogs.length, 'found no dialogs at all — the scan is broken').toBeGreaterThan(3);

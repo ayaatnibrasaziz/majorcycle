@@ -1,22 +1,16 @@
-import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { RequestTicker } from '@/components/request/RequestTicker';
-import { fetchRecentRequests } from '@/lib/tickerRequests.server';
-
-export const metadata: Metadata = {
-  title: 'Request a Ticker',
-  description:
-    'Search every listed US, Australian, and Canadian stock and request any not yet in the MajorCycle universe.',
-};
-
-// Dynamic: the recent list is read per request (it changes whenever anyone requests
-// a ticker) and the page sits behind sign-in.
-export const dynamic = 'force-dynamic';
-
-export default async function RequestTickerPage() {
-  // Rendered with the page rather than fetched after it — that second round trip was
-  // 0.55 s of the page's ~1.4 s (2026-09-26). `null` = unreadable: the component then
-  // asks the API itself, exactly as it used to.
-  const initialRecent = await fetchRecentRequests();
-  return <RequestTicker initialRecent={initialRecent} />;
+/**
+ * Request a Ticker now lives inside the Stocks search (simplify plan, Stage 6): a search
+ * that finds nothing we cover offers the request there. This address stays so old links,
+ * bookmarks and emails still land somewhere useful; a `?q=` is carried across.
+ */
+export default async function RequestTickerPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const q = (await searchParams).q;
+  const query = typeof q === 'string' ? q.trim().slice(0, 40) : '';
+  redirect(query ? `/stocks?q=${encodeURIComponent(query)}` : '/stocks');
 }

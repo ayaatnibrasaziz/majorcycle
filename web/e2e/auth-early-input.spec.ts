@@ -225,11 +225,16 @@ test.describe('/account on a slow connection', () => {
     await slowScripts(page);
     await page.goto('/account', { waitUntil: 'domcontentloaded' });
 
+    // The Profile row is a native <details> (simplify plan, Stage 4), so it opens with
+    // no JavaScript — which is exactly the moment this test is about.
+    await page.locator('#profile > summary').click({ timeout: 30_000 });
     const name = page.locator('input#displayName');
     await expect(name).toBeVisible({ timeout: 30_000 });
-    // Before React owns the page: the buttons that SEND must not be pressable.
-    await expect(page.getByRole('button', { name: /^send invite$/i })).toBeDisabled();
-    await expect(page.getByRole('button', { name: /update password|change password/i })).toBeDisabled();
+    // Before React owns the page: the buttons that SEND must not be pressable. They sit
+    // in closed rows of the list, so they are looked up with the hidden ones included.
+    const sendInvite = page.getByRole('button', { name: /^send invite$/i, includeHidden: true });
+    await expect(sendInvite).toBeDisabled();
+    await expect(page.getByRole('button', { name: /update password|change password/i, includeHidden: true })).toBeDisabled();
 
     const typed = `Early ${Date.now() % 100000}`;
     await name.fill(typed);
@@ -237,7 +242,7 @@ test.describe('/account on a slow connection', () => {
     // Once ready, the form must KNOW about the typing: "Save changes" becomes
     // pressable only when React's state differs from what is saved — which is
     // exactly what was lost before (the box showed the name, the form did not).
-    await expect(page.getByRole('button', { name: /^send invite$/i })).toBeEnabled({ timeout: 30_000 });
+    await expect(sendInvite).toBeEnabled({ timeout: 30_000 });
     await expect(
       page.getByRole('button', { name: /^save changes$/i }),
       'the name typed before the page was ready never reached the form',

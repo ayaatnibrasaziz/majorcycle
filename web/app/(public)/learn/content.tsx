@@ -440,19 +440,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
           Is a falling share price a bargain or a warning?
         </Link>
       </p>
-
-      <h2>See the numbers for any stock, free</h2>
-      <p>
-        Everything in this article — the current fall, the average fall across a
-        company&rsquo;s whole record, the deepest fall it has ever had, on any
-        window from {tradingDaysInWords(MIN_BARS)} to {tradingDaysInWords(MAX_BARS)}{' '}
-        — is available on a free MajorCycle account.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company on
-        the US, Australian or Canadian markets.
-      </p>
     </>
   ),
 
@@ -684,18 +671,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         A word for how far something fell is a description, not a diagnosis. It is a
         reasonable place to start looking, and a poor place to stop.
       </p>
-
-      <h2>See it for any stock, free</h2>
-      <p>
-        Where a share sits against its own record — today&rsquo;s fall, its average
-        fall, and the deepest in its history — is available on a free MajorCycle
-        account, across the US, Australian and Canadian markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company you
-        are thinking about.
-      </p>
     </>
   ),
 
@@ -911,18 +886,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         </li>
       </ul>
       <p>It is a useful piece of context, and a poor conclusion.</p>
-
-      <h2>See where any stock sits, free</h2>
-      <p>
-        Where a share sits between its 52-week low and high — and how far it stands
-        below the peak of whatever period you choose — is available on a free
-        MajorCycle account, across the US, Australian and Canadian markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company you
-        are curious about.
-      </p>
     </>
   ),
 
@@ -1123,18 +1086,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         investment at the wrong price, and both halves of the question have to be
         asked.
       </p>
-
-      <h2>See both halves for any stock, free</h2>
-      <p>
-        How far a share has fallen against its own history — and the accounts of the
-        company behind it — are available on a free MajorCycle account, across the
-        US, Australian and Canadian markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company you
-        are curious about.
-      </p>
     </>
   ),
 
@@ -1320,18 +1271,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         P/E judgement, and the two can disagree. A share can be cheap against its own
         price history and expensive against its earnings at the same time, and
         knowing that is more useful than having one number that hides it.
-      </p>
-
-      <h2>See any company&rsquo;s P/E history, free</h2>
-      <p>
-        The trailing P/E, the five-year P/E chart, and the full set of financial
-        figures behind them are available on a free MajorCycle account, across the
-        US, Australian and Canadian markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company you
-        are curious about.
       </p>
     </>
   ),
@@ -1558,18 +1497,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
           Is a falling share price a bargain or a warning?
         </Link>
       </p>
-
-      <h2>Check any company&rsquo;s figures, free</h2>
-      <p>
-        Margins, debt, interest cover, growth, cash flow and payout ratios are on
-        every stock page on a free MajorCycle account, across the US, Australian and
-        Canadian markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company you
-        are curious about.
-      </p>
     </>
   ),
 
@@ -1730,19 +1657,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         </Link>
         .
       </p>
-
-      <h2>See the full target range, free</h2>
-      <p>
-        The consensus target, the high and low, the analyst count, the current
-        recommendation and the record of individual rating changes are on every stock
-        page on a free MajorCycle account, across the US, Australian and Canadian
-        markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company you
-        are curious about.
-      </p>
     </>
   ),
 
@@ -1869,19 +1783,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         It is a way of reading a company&rsquo;s own record quickly and consistently
         across hundreds of them. That is genuinely useful, and it is all it is.
       </p>
-
-      <h2>See a rating for any stock</h2>
-      <p>
-        Signing up is free and takes no card. A free account includes the price
-        chart, the drawdown overlay and every fundamentals section; the Overall
-        Rating, Health Score and the full scorecard come with a subscription, which
-        starts with a 7-day trial.
-      </p>
-      <p>
-        <strong>No card required to sign up.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up any company you
-        are curious about.
-      </p>
     </>
   ),
 
@@ -1996,18 +1897,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         from &ldquo;is this a lot?&rdquo; to &ldquo;is this a lot{' '}
         <em>for this company</em>?&rdquo;, which is a much better question. It does
         not answer it for you.
-      </p>
-
-      <h2>See any company against its own record</h2>
-      <p>
-        The drawdown chart, the Avg and Low lines and today&rsquo;s position on them
-        are on every stock page with a free MajorCycle account — US, Australian and
-        Canadian listings.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and look up a company you
-        already follow.
       </p>
     </>
   ),
@@ -2210,18 +2099,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
         </Link>{' '}
         covers what the three readings do tell you.
       </p>
-
-      <h2>See it for any stock, free</h2>
-      <p>
-        The price chart, the drawdown and recovery views, and this company&rsquo;s
-        own record of falls are free on every stock page, across the US, Australian
-        and Canadian markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and time a few recoveries
-        for yourself.
-      </p>
     </>
   ),
 
@@ -2344,17 +2221,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
           meant to repeat.
         </li>
       </ul>
-
-      <h2>Look up a dividend for yourself</h2>
-      <p>
-        The full dividend history, current yield and payout ratio are on every stock
-        page on a free account, across the US, Australian and Canadian markets.
-      </p>
-      <p>
-        <strong>No card required.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and check a company you hold
-        for income.
-      </p>
     </>
   ),
 
@@ -2475,19 +2341,6 @@ export const ARTICLE_BODIES: Record<LearnSlug, () => React.ReactNode> = {
           How to read a MajorCycle rating
         </Link>{' '}
         describes, and it is all we claim.
-      </p>
-
-      <h2>See exactly what it does do</h2>
-      <p>
-        Signing up is free and takes no card. A free account includes the price chart,
-        the drawdown overlay with this company&rsquo;s own cycle bands, and every
-        fundamentals section; our judgement — the Overall Rating, the Health Score and
-        the full scorecard — comes with a subscription that starts with a 7-day trial.
-      </p>
-      <p>
-        <strong>No card required to sign up.</strong>{' '}
-        <Link href="/signup">Create a free account</Link> and decide for yourself
-        whether the rest is worth paying for.
       </p>
     </>
   ),

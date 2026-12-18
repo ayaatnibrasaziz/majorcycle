@@ -17,6 +17,8 @@ import { edgeSafeTickFormatter } from '@/lib/chartTicks';
 import {
   createSyncSource,
   emitCrosshairSync,
+  subscribeDrawdownFocus,
+  type DrawdownFocus,
   emitTimeRangeSync,
   subscribeCrosshairSync,
   subscribeTimeRangeSync,
@@ -120,9 +122,16 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
   const valueAtRef    = useRef<Map<string, number>>(new Map());
   const applyingRemoteRef = useRef(false);
   const applyingRemoteRangeRef = useRef(false);
+  /** The price chart's last range, re-applied when this chart's width changes. */
+  const lastRemoteRangeRef = useRef<{ from: Time; to: Time } | null>(null);
   const syncSourceRef = useRef<symbol | null>(null);
   if (syncSourceRef.current === null) syncSourceRef.current = createSyncSource();
   const [mode, setMode] = useState<Mode>('drawdown');
+  const typSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const boundSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  // What the onboarding tour is talking about, if it is running (lib/chartSync.ts).
+  const focusRef = useRef<DrawdownFocus>(null);
+  const [gap, setGap] = useState<{ top: number; height: number; right: number } | null>(null);
 
   // Match the engine's window + pivot confirmation to the active preset so the
   // curve, its markers, and the overlaid Typical/Bound/Current values all agree.
@@ -203,8 +212,10 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
     // Crosshair-sync lookup: trading day → drawdown/profit value.
     valueAtRef.current = new Map(series.map((p) => [String(p.time), p.value]));
 
+    typSeriesRef.current = null;
+    boundSeriesRef.current = null;
     if (typLine !== null) {
-      chart.addLineSeries({
+      typSeriesRef.current = chart.addLineSeries({
         // Lightweight Charts paints the price-scale label in the series colour,
         // so this is a dashed line AND its own text. 2.38:1 either way.
         // ⚠️ DRAWDOWN.avg, not INK.neutral: this is the stock's AVERAGE fall, a
@@ -221,18 +232,20 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
         // together with its axis label, so the label itself has to stay.)
         lastValueVisible: true,
         title: 'Avg',
-      }).setData(series.map(p => ({ time: p.time, value: typLine })));
+      });
+      typSeriesRef.current.setData(series.map(p => ({ time: p.time, value: typLine })));
     }
 
     if (boundLine !== null) {
-      chart.addLineSeries({
+      boundSeriesRef.current = chart.addLineSeries({
         color: boundColor,
         lineWidth: 1,
         lineStyle: LineStyle.LargeDashed,
         priceLineVisible: false,
         lastValueVisible: true,
         title: isDD ? 'Low' : 'High',
-      }).setData(series.map(p => ({ time: p.time, value: boundLine })));
+      });
+      boundSeriesRef.current.setData(series.map(p => ({ time: p.time, value: boundLine })));
     }
 
     // Mark only the pivots the engine counts as cycle "events" — i.e. those that
@@ -256,8 +269,59 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
 
     chart.timeScale().fitContent();
 
+    // ── The onboarding tour's emphasis: one reference line forward, the other back, or
+    //    the distance from today's fall to the deepest one shaded. Nothing without it. ──
+    let gapTimer = 0;
+    const applyFocus = (focus: DrawdownFocus) => {
+      focusRef.current = focus;
+      const style = (s: ISeriesApi<'Line'> | null, color: string, dash: LineStyle, on: boolean, dim: boolean) =>
+        s?.applyOptions({
+          color: dim ? `${color}55` : color,
+          lineWidth: on ? 3 : 1,
+          lineStyle: on ? LineStyle.Solid : dash,
+        });
+      style(typSeriesRef.current, DRAWDOWN.avg, LineStyle.Dashed, focus === 'typical', focus === 'low');
+      style(boundSeriesRef.current, boundColor, LineStyle.LargeDashed, focus === 'low', focus === 'typical');
+      window.clearInterval(gapTimer);
+      const measure = () => {
+        const from = mainSeries.priceToCoordinate(isDD ? cycle.currentDrawdownPct : cycle.currentProfitPct);
+        const to = boundLine !== null ? mainSeries.priceToCoordinate(boundLine) : null;
+        const next =
+          focus === 'gap' && isDD && from !== null && to !== null && to > from
+            ? { top: Math.round(from), height: Math.round(to - from), right: chart.priceScale('right').width() }
+            : null;
+        setGap((g) =>
+          g?.top === next?.top && g?.height === next?.height && g?.right === next?.right ? g : next,
+        );
+      };
+      measure();
+      // The scale settles over a few frames and moves with the visible range, so the
+      // shading is re-measured while it is shown.
+      if (focus === 'gap') gapTimer = window.setInterval(measure, 200);
+    };
+    applyFocus(focusRef.current);
+    const unsubFocus = subscribeDrawdownFocus(applyFocus);
+
+    // ⚠️ A width change keeps the PRICE chart's range. On its own the chart keeps its
+    // bar spacing, so narrowing a 1Y view to a phone showed only the last few weeks
+    // ("Nov") under a price chart showing the year (found in the downloaded report,
+    // 12 Dec 2026). Re-applied quietly, so this chart does not broadcast the change.
+    let lastW = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (chartRef.current) chartRef.current.applyOptions({ width: el.clientWidth });
+      const c = chartRef.current;
+      if (!c || el.clientWidth === lastW) return;
+      lastW = el.clientWidth;
+      c.applyOptions({ width: el.clientWidth });
+      // A frame later: the chart takes its new width on the next paint, and a range set
+      // before that is fitted to the old width.
+      applyingRemoteRangeRef.current = true;
+      requestAnimationFrame(() => {
+        const r = lastRemoteRangeRef.current;
+        if (r && chartRef.current) {
+          try { chartRef.current.timeScale().setVisibleRange(r); } catch { /* best effort */ }
+        }
+        requestAnimationFrame(() => { applyingRemoteRangeRef.current = false; });
+      });
     });
     ro.observe(el);
 
@@ -290,6 +354,8 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
 
     // ── Visible date-range sync — adopt the Price chart's range ──
     chart.timeScale().subscribeVisibleTimeRangeChange((range) => {
+      // The first date in view, for e2e/stock-tabs.spec.ts (the chart is a canvas).
+      if (range) el.dataset.visibleFrom = String(range.from);
       if (applyingRemoteRangeRef.current || !range) return;
       emitTimeRangeSync({ from: range.from, to: range.to }, sourceId);
     });
@@ -297,6 +363,7 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
       if (source === sourceId) return;
       const c = chartRef.current;
       if (!c) return;
+      lastRemoteRangeRef.current = { from: range.from, to: range.to };
       // Skip if already roughly in sync (~2% tolerance) — absorbs the charts'
       // small margin differences so the sync settles in one step.
       const cur = c.timeScale().getVisibleRange();
@@ -317,6 +384,8 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
       ro.disconnect();
       unsubSync();
       unsubRange();
+      unsubFocus();
+      window.clearInterval(gapTimer);
       mainSeriesRef.current = null;
       if (chartRef.current) {
         try { chartRef.current.remove(); } catch { /* ignore */ }
@@ -332,7 +401,17 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
   const eventsVal  = isDD ? cycle.totalPullbackEvents  : cycle.totalProfitEvents;
 
   return (
-    <div className="card card--stack-snug">
+    <div
+      className="card card--stack-snug"
+      // Free cycle figures, for the onboarding tour (components/tour/) to read and for tests.
+      data-drawdown-card={mode}
+      data-current={cycle.currentDrawdownPct}
+      data-typical={cycle.typicalDrawdown ?? undefined}
+      data-low={cycle.lowerBound ?? undefined}
+      data-rise={cycle.typicalProfit ?? undefined}
+      data-first={priceBars[0]?.date}
+      data-last={priceBars[priceBars.length - 1]?.date}
+    >
       <div className="card-header">
         <h3 className="card-title">
           {isDD ? 'Drawdown Analysis' : 'Profit Recovery'}
@@ -345,6 +424,7 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
         <div className="overlay-toggle">
           <button
             className={`ovl-btn${isDD ? ' active' : ''}`}
+            data-mode="drawdown"
             onClick={() => setMode('drawdown')}
             aria-pressed={isDD}
           >
@@ -356,6 +436,7 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
           </button>
           <button
             className={`ovl-btn${!isDD ? ' active' : ''}`}
+            data-mode="profit"
             onClick={() => setMode('profit')}
             aria-pressed={!isDD}
           >
@@ -368,7 +449,22 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
         </div>
       </div>
       <div className="card-body card-body--chart">
-        <div className="stats-row">
+        <div className="chart-canvas-wrap chart-h-sm">
+          <div ref={containerRef} data-drawdown-chart style={{ width: '100%', height: '100%' }} />
+          {gap && (
+            <div
+              aria-hidden="true"
+              data-drawdown-gap
+              className="drawdown-gap"
+              style={{ top: gap.top, height: gap.height, right: gap.right }}
+            />
+          )}
+        </div>
+        <div className="stats-row stats-row--below stat-strip">
+          {/* All four figures in BOTH modes, under the chart (owner, 12 Dec): the
+              chart reads against them, and the Drawdown and Profit views must match.
+              Stage 5 had dropped Current and Typical in Drawdown mode as repeats of
+              the figures above the tabs. */}
           <div
             className="stat-pill"
             title={isDD
@@ -427,9 +523,6 @@ export function DrawdownOverlay({ priceBars, cycle }: Props) {
             <div className="stat-pill-label">{isDD ? 'Low points' : 'High points'}</div>
             <div className="stat-pill-val">{eventsVal}</div>
           </div>
-        </div>
-        <div className="chart-canvas-wrap chart-h-sm">
-          <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
         </div>
       </div>
     </div>

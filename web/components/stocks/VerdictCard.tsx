@@ -115,11 +115,6 @@ export function VerdictCard({ cycle, fundamentals, currency }: Props) {
 
   const [cBright, cDeep] = COLOR_MAP[overallLabel] ?? ['#1E5CB3', '#1A3A6E'];
 
-  // ── Score ring geometry ──────────────────────────────────────────────────
-  const RING_R  = 34;
-  const RING_C  = 2 * Math.PI * RING_R;
-  const ringFill = RING_C * (1 - Math.min(100, Math.max(0, overallRating)) / 100);
-
   // ── Peak reconstruction + band prices ───────────────────────────────────
   const drawdownFrac = currentDrawdownPct / 100;
   const peak = Math.abs(1 + drawdownFrac) < 0.001
@@ -265,8 +260,10 @@ export function VerdictCard({ cycle, fundamentals, currency }: Props) {
             MajorCycle Verdict · {tickerToUrlParts(ticker).symbol}
             <InfoTip title="MajorCycle Verdict">
               A plain-language read on where this stock sits in its historical
-              dip-and-recover cycle, plus its financial health and main risk. The
-              score and label are an algorithmic summary — information only, not advice.
+              dip-and-recover cycle, plus its financial health and main risk. The label
+              comes from the Overall Rating ({overallRating}/100): {RATING_SUMMARY} Higher
+              is more favourable. The score and label are an algorithmic summary —
+              information only, not advice.
             </InfoTip>
             {financialHealthScore == null && (
               <span
@@ -287,24 +284,6 @@ export function VerdictCard({ cycle, fundamentals, currency }: Props) {
           </div>
         </div>
 
-        <div
-          className="verdict-score-block"
-          title={`Overall MajorCycle Rating — ${RATING_SUMMARY} Higher is more favourable.`}
-        >
-          <div className="verdict-score-ring">
-            <svg viewBox="0 0 84 84" aria-hidden="true">
-              <circle className="verdict-score-ring-bg" cx="42" cy="42" r={RING_R} />
-              <circle
-                className="verdict-score-ring-fg"
-                cx="42" cy="42" r={RING_R}
-                strokeDasharray={RING_C.toFixed(2)}
-                strokeDashoffset={ringFill.toFixed(2)}
-              />
-            </svg>
-            <div className="verdict-score-num">{overallRating}</div>
-          </div>
-          <div className="verdict-score-caption">Score / 100</div>
-        </div>
       </div>
 
       <div className="verdict-thesis">
@@ -320,8 +299,6 @@ export function VerdictCard({ cycle, fundamentals, currency }: Props) {
           Levels derived from {totalPullbackEvents.toLocaleString('en-AU')} past low points
           {' · '}peak {fmtPrice(peak, currency)}
         </span>
-        <span className="verdict-footnote-divider" />
-        <span>Information only — not financial advice</span>
       </div>
     </div>
   );

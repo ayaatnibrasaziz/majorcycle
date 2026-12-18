@@ -174,6 +174,6 @@ test.describe('reactivating undoes only the cancel that deletion set', () => {
     expect(body).toMatch(/reactivated = await stripe\.subscriptions\.update\(/);
     expect(body).toMatch(/await syncSubscription\(admin, reactivated\)/);
     // ...and it happens before the reader is sent on.
-    expect(body.indexOf('syncSubscription(admin, reactivated)')).toBeLessThan(body.indexOf("redirect('/stocks')"));
+    expect(body.indexOf('syncSubscription(admin, reactivated)')).toBeLessThan(body.indexOf('redirect(POST_AUTH_HOME)'));
   });
 });

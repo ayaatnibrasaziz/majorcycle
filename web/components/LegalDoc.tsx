@@ -1,5 +1,5 @@
 import { LegalContentsRail } from './LegalContentsRail';
-import { LegalNotice } from './LegalNotice';
+import { ChevronDown } from 'lucide-react';
 import { PageFrame } from './PageFrame';
 
 export interface LegalSection {
@@ -145,33 +145,41 @@ export function LegalDoc({ title, updated, intro, sections }: LegalDocProps) {
 
             {intro && <div className="mt-6">{intro}</div>}
 
-            {/* ⚠️ The notice used to be written out here. It now lives in
-                `LegalNotice.tsx`, because the Learn article template needs the
-                identical sentence and a second hand-typed copy of a COMPLIANCE
-                control is the worst possible instance of 11c — two disclaimers
-                do not diverge loudly, one just gets edited. The box styling and
-                the reasoning for it moved with the words. */}
-            <LegalNotice className="mt-6" />
+            {/* No "Information only" box since the simplify plan's Stage 7
+                (owner-approved 10 Dec): these pages show no rating, the footer
+                carries the full sentence on all three, and the Disclaimer says it
+                again in its own opening. The box stays where a rating is discussed —
+                every article and Learn piece (`LegalNotice`).
 
-            {/* The contents, for readers who never see the rail. Generated from
-                `sections`, so it cannot list a clause that does not exist or miss
-                one that does. `list-none pl-0` / `mt-0` opt it out of the
-                `.reading` prose list rules — see the same note in the rail. */}
-            <nav aria-label="Contents" className="mt-7 lg:hidden">
-              <p className="micro text-[var(--text-secondary)]">On this page</p>
-              <ol className="mt-2.5 grid list-none gap-x-6 gap-y-1.5 pl-0 sm:grid-cols-2">
-                {toc.map((s, i) => (
-                  <li key={s.id} className="mt-0 flex items-baseline gap-2.5">
-                    <span className="doc-num text-[length:var(--pub-label)]" aria-hidden="true">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <a href={`#${s.id}`} className="text-[length:var(--pub-body)] no-underline">
-                      {s.heading}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
+                The contents, for readers who never see the rail — folded behind one
+                row that says how many sections (Stage 7), so a phone reader meets
+                the first clause rather than a ten-line list. A native <details>, so
+                it opens without JavaScript. Generated from `sections`, so it cannot
+                list a clause that does not exist or miss one that does.
+                `list-none pl-0` / `mt-0` opt it out of the `.reading` list rules. */}
+            <details className="group mt-7 lg:hidden" data-legal-toc>
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-stripe)] px-[14px] [&::-webkit-details-marker]:hidden">
+                <span className="micro text-[var(--text-secondary)]">On this page</span>
+                <span className="small flex items-center gap-1.5 text-[var(--text-secondary)]">
+                  {toc.length} sections
+                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </span>
+              </summary>
+              <nav aria-label="Contents">
+                <ol className="mt-2.5 grid list-none gap-x-6 gap-y-1.5 pl-0 sm:grid-cols-2">
+                  {toc.map((s, i) => (
+                    <li key={s.id} className="mt-0 flex items-baseline gap-2.5">
+                      <span className="doc-num text-[length:var(--pub-label)]" aria-hidden="true">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <a href={`#${s.id}`} className="text-[length:var(--pub-body)] no-underline">
+                        {s.heading}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            </details>
 
             <div className="mt-9 flex flex-col gap-8">
               {sections.map((s, i) => (

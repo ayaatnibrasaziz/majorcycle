@@ -318,27 +318,34 @@ test.describe('the document layout', () => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await expect(page.locator(`${CONTENTS}:visible`)).toHaveCount(1);
 
+      // Below 1024px the list is folded behind one row (simplify plan, Stage 7), so
+      // the row is the one visible thing — and opening it shows exactly one list.
       await page.setViewportSize({ width: 1023, height: 900 });
+      await expect(page.locator(`${CONTENTS}:visible`)).toHaveCount(0);
+      const row = page.locator('[data-legal-toc] > summary');
+      await expect(row).toBeVisible();
+      await row.click();
       await expect(page.locator(`${CONTENTS}:visible`)).toHaveCount(1);
     });
 
-    test(`${path} puts the not-financial-advice notice above the fold`, async ({ page }) => {
-      // CLAUDE.md #4/#12/#24. Checked at 375px, where the fold is highest and the
-      // masthead has the least room — if it clears here it clears everywhere.
+    test(`${path} carries no notice box, and the Disclaimer says it up top`, async ({ page }) => {
+      // ⚠️ The "Information only" box was REMOVED from these three pages in the
+      // simplify plan's Stage 7 (owner-approved 10 Dec). CLAUDE.md #4 binds pages
+      // that show a rating, score or signal; these show none, the footer carries the
+      // full sentence on all three, and the Disclaimer opens by saying it. So the
+      // guard is now the other direction: the box must not creep back, and the one
+      // page whose SUBJECT is the disclaimer must still say it above the fold.
       await page.setViewportSize({ width: 375, height: 812 });
       await page.goto(path);
       await ready(page);
-
-      // Scoped to the article on purpose. The shared footer carries the SAME
-      // sentence on every public page, so an unscoped match finds two — and the
-      // footer one is at the bottom of a 2,000-word document, which is precisely
-      // the placement this test exists to forbid. A guard that can be satisfied by
-      // the thing it is guarding against is worse than no guard.
-      const notice = page.locator('article').getByText('Information only — not financial advice.');
-      await expect(notice).toBeVisible();
-      const box = (await notice.boundingBox())!;
-      const vh = await page.evaluate(() => window.innerHeight);
-      expect(box.y + box.height, `${path}: the notice ends below the fold`).toBeLessThanOrEqual(vh);
+      await expect(page.locator('article').getByText('Information only — not financial advice.')).toHaveCount(0);
+      if (path === '/disclaimer') {
+        const said = page.locator('article').getByText('not financial advice', { exact: true });
+        await expect(said).toBeVisible();
+        const box = (await said.boundingBox())!;
+        const vh = await page.evaluate(() => window.innerHeight);
+        expect(box.y + box.height, '/disclaimer: its opening sentence ends below the fold').toBeLessThanOrEqual(vh);
+      }
     });
   }
 });

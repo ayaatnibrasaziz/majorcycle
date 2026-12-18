@@ -72,9 +72,11 @@ export const LEGAL_DOCS = [
  * holds `/login`, `/signup` and `/reset-password`, which belong in the header
  * flow, not a footer nav. It is the reading order a stranger needs — what this is,
  * then what it costs, then the legal shelf.
+ *
+ * No "Home" since the simplify plan's Stage 7 (owner-approved 10 Dec): the logo in
+ * the header is the way home, and nothing is offered twice.
  */
 export const FOOTER_LINKS = [
-  { href: '/', label: 'Home' },
   { href: HOW_IT_WORKS_HREF, label: 'How it works' },
   { href: ARTICLES_INDEX_PATH, label: 'Articles' },
   { href: '/learn', label: 'Learn' },

@@ -86,98 +86,88 @@ export function ProfileForm({
   }
 
   return (
-    <section className="card">
-      <div className="card-header">
-        <h2 className="card-title">Profile</h2>
-      </div>
-      <div className="card-body">
-        <p className="mb-5 text-[12px] leading-relaxed text-[var(--text-muted)]">
-          How you appear in MajorCycle. Your email is used for sign-in and account
-          notices.
-        </p>
+    <div data-account-panel>
+      <form onSubmit={handleSave} className="flex flex-col gap-4 max-w-md">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="displayName">Display name</Label>
+          <Input
+            id="displayName"
+            type="text"
+            autoComplete="name"
+            maxLength={80}
+            value={displayName}
+            ref={adoptEarlyInput(displayName, setDisplayName)}
+            onChange={(e) => {
+              setDisplayName(e.target.value);
+              setSaved(false);
+            }}
+            placeholder="Your name"
+          />
+        </div>
 
-        <form onSubmit={handleSave} className="flex flex-col gap-4 max-w-md">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="displayName">Display name</Label>
-            <Input
-              id="displayName"
-              type="text"
-              autoComplete="name"
-              maxLength={80}
-              value={displayName}
-              ref={adoptEarlyInput(displayName, setDisplayName)}
-              onChange={(e) => {
-                setDisplayName(e.target.value);
-                setSaved(false);
-              }}
-              placeholder="Your name"
-            />
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" type="email" value={email} disabled readOnly />
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Email can&apos;t be changed here yet — contact support@majorcycle.com
+            if you need it updated.
+          </p>
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={email} disabled readOnly />
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Email can&apos;t be changed here yet — contact support@majorcycle.com
-              if you need it updated.
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="country">Country</Label>
+          <select
+            id="country"
+            value={country}
+            ref={adoptEarlyInput(country, setCountry)}
+            disabled={countryLocked}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setSaved(false);
+            }}
+            className="w-full h-11 px-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13.5px] font-[family-name:var(--font-sans)] outline-none transition-all duration-150 hover:border-[var(--border-strong)] focus:border-[var(--brand-bright)] focus:ring-[3px] focus:ring-[var(--brand-bright)]/15 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <option value="">Select your country…</option>
+            {COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          {countryLocked && (
+            <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+              <Lock className="w-3 h-3 flex-shrink-0" strokeWidth={2} aria-hidden />
+              Locked while you have an active subscription. Contact support to
+              change it.
             </p>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="country">Country</Label>
-            <select
-              id="country"
-              value={country}
-              ref={adoptEarlyInput(country, setCountry)}
-              disabled={countryLocked}
-              onChange={(e) => {
-                setCountry(e.target.value);
-                setSaved(false);
-              }}
-              className="w-full h-11 px-3.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13.5px] font-[family-name:var(--font-sans)] outline-none transition-all duration-150 hover:border-[var(--border-strong)] focus:border-[var(--brand-bright)] focus:ring-[3px] focus:ring-[var(--brand-bright)]/15 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <option value="">Select your country…</option>
-              {COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            {countryLocked && (
-              <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-                <Lock className="w-3 h-3 flex-shrink-0" strokeWidth={2} aria-hidden />
-                Locked while you have an active subscription. Contact support to
-                change it.
-              </p>
-            )}
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 text-[12px] text-[var(--status-danger-ink)] bg-[var(--status-danger-tint)] border border-[var(--status-danger-tint-strong)] rounded-[var(--radius-sm)] px-3 py-2.5"
-            >
-              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
-              <span className="leading-relaxed">{error}</span>
-            </div>
           )}
+        </div>
 
-          <div className="flex items-center gap-3 mt-1">
-            <Button type="submit" disabled={loading || !dirty || !hydrated}>
-              {loading ? 'Saving…' : 'Save changes'}
-            </Button>
-            {saved && !dirty && (
-              <span
-                role="status"
-                className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--status-success)]"
-              >
-                <CheckCircle2 className="w-4 h-4" strokeWidth={2} aria-hidden />
-                Saved
-              </span>
-            )}
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 text-[12px] text-[var(--status-danger-ink)] bg-[var(--status-danger-tint)] border border-[var(--status-danger-tint-strong)] rounded-[var(--radius-sm)] px-3 py-2.5"
+          >
+            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
+            <span className="leading-relaxed">{error}</span>
           </div>
-        </form>
-      </div>
-    </section>
+        )}
+
+        <div className="flex items-center gap-3 mt-1">
+          <Button type="submit" className="acct-form-btn" disabled={loading || !dirty || !hydrated}>
+            {loading ? 'Saving…' : 'Save changes'}
+          </Button>
+          {saved && !dirty && (
+            <span
+              role="status"
+              className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--status-success)]"
+            >
+              <CheckCircle2 className="w-4 h-4" strokeWidth={2} aria-hidden />
+              Saved
+            </span>
+          )}
+        </div>
+      </form>
+    </div>
   );
 }

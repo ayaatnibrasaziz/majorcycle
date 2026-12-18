@@ -245,11 +245,11 @@ test.describe('the phone menu', () => {
     for (const label of ['How it works', 'Articles', 'Learn', 'Pricing', 'Contact']) {
       await expect(menu.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
-    // Under 520px the two actions live in here too — below the links, owner's call
-    // — because the header row cannot hold the lockup, a menu control and a 178px
-    // call-to-action on a 375px screen.
-    await expect(page.getByRole('link', { name: /create free account/i }).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: /^sign in$/i }).first()).toBeVisible();
+    // Since Stage 7 the header keeps ONE outlined "Sign in" beside the menu, and the
+    // menu adds the other offer as one line below the links (owner's call: a menu
+    // leads with navigation). Both must be reachable from a 375px header.
+    await expect(page.getByRole('banner').getByRole('link', { name: /^sign in$/i })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Create a free account' })).toBeVisible();
 
     /**
      * ⚠️ **MOVE FOCUS INTO THE PANEL FIRST, and this is not a detail.** Escape must

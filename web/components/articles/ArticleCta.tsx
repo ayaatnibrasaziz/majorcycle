@@ -47,7 +47,12 @@ import { PREFERRED_SOURCE } from '@/lib/preferredSource';
 const DEFAULT_TEXT =
   'The same measurement runs on every stock we cover in the US, Australia and Canada — where a company sits today against its own history of falls and recoveries.';
 
-export function ArticleCta({ text = DEFAULT_TEXT }: { text?: string }) {
+/**
+ * `heading` (simplify plan, Stage 7): the Learn library's box leads with one bold
+ * line naming what the reader can now do — "See the numbers for any stock, free" —
+ * worded per topic in `LEARN_THEMES`. Articles pass none and keep their sentence.
+ */
+export function ArticleCta({ text = DEFAULT_TEXT, heading }: { text?: string; heading?: string }) {
   return (
     <aside
       data-article-cta
@@ -61,7 +66,8 @@ export function ArticleCta({ text = DEFAULT_TEXT }: { text?: string }) {
           "Try it yourself" into the document outline beside "What we measured" —
           which is what a screen-reader user navigates by, and what a crawler
           reads as the page's structure. */}
-      <p className="mt-[6px] text-[var(--text-primary)]">{text}</p>
+      {heading && <p className="mt-[6px] font-bold text-[var(--text-primary)]">{heading}</p>}
+      <p className={`mt-[6px] ${heading ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'}`}>{text}</p>
       <div className="mt-[14px] flex flex-wrap items-center gap-3">
         <Button asChild size="lg">
           <Link href="/signup">Create a free account</Link>

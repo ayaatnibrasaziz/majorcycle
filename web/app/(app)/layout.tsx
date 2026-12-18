@@ -4,6 +4,7 @@ import { freeScreenerState } from '@/lib/freeRuns.server';
 import { getViewerEntitlement } from '@/lib/entitlement.server';
 import { AppShell } from '@/components/AppShell';
 import { OnboardingModal } from '@/components/OnboardingModal';
+import { tourGroup } from '@/lib/tour/progress';
 
 export default async function AppLayout({
   children,
@@ -71,17 +72,12 @@ export default async function AppLayout({
     );
   }
 
-  // Free screens (lib/freeRuns.ts): which screener pages the sidebar may link to rather
-  // than padlock. One count read, and only for a reader who is not entitled.
+  // Free screens (lib/freeRuns.ts): the count the rail and the phone header show. One
+  // count read, and only for a reader who is not entitled.
   const free = await freeScreenerState(viewer);
-  const freeOpen = [
-    ...(free && free.left > 0 ? ['/run'] : []),
-    ...(free && free.used > 0 ? ['/results'] : []),
-  ];
 
   return (
     <AppShell
-      freeOpen={freeOpen}
       freeLeft={free ? free.left : null}
       userId={viewer.userId}
       email={viewer.email}
@@ -91,6 +87,10 @@ export default async function AppLayout({
       billingBlocked={viewer.billingBlocked}
       cancelAtPeriodEnd={viewer.cancelAtPeriodEnd}
       payment={paymentBanner(viewer)}
+      tour={{
+        progress: viewer.tourProgress,
+        group: tourGroup({ entitled: viewer.entitled, reason: viewer.reason, freeLeft: free ? free.left : null }),
+      }}
     >
       {children}
     </AppShell>

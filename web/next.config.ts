@@ -90,6 +90,15 @@ const nextConfig: NextConfig = {
   // start, to fix a problem they never see — paying for a machine's disk pressure
   // with a permanent tax on the person working here. `playwright.config.ts` sets
   // the variable; nothing else does.
+  // unzipper 0.12 (pinned for GHSA-2756-j7rr-9464, pnpm-workspace.yaml) requires the
+  // AWS S3 client inside a function exceljs never calls; without this alias Turbopack
+  // fails the build on a package we do not install. See lib/stubs/empty.ts.
+  turbopack: {
+    resolveAlias: {
+      '@aws-sdk/client-s3': './lib/stubs/empty.ts',
+    },
+  },
+
   experimental: {
     turbopackFileSystemCacheForDev: process.env.MC_E2E_NO_FS_CACHE !== '1',
     // ⚠️ OFF for every production build, and stated rather than left to Next's

@@ -47,7 +47,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Directories whose copy is OUR judgement about a stock. */
-const SURFACES = ['components/stocks', 'components/results'] as const;
+const SURFACES = ['components/stocks', 'components/results', 'components/tour'] as const;
 
 /**
  * Phrases that tell a reader what to do, or judge a price as good or bad.

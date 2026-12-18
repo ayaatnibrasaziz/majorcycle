@@ -250,14 +250,13 @@ export function ValuationHistory({ peHistory, currentPe, unavailableReason, loss
               </ResponsiveContainer>
             </div>
 
+            {/* The current P/E is a Key Metrics row and the chart's own "Current" line
+                (simplify plan, Stage 5), so the strip below no longer repeats it — only
+                the reason there is none. */}
+            {curr === null && lossMaking && (
+              <p className="mt-2 text-[11px] text-[var(--text-muted)]">Loss-making — no current P/E.</p>
+            )}
             <div className="summary-strip">
-              <div className="summary-strip-item" title="Current P/E — Price ÷ EPS (trailing 12 months).">
-                <div className="summary-strip-label">Current P/E</div>
-                <div className="summary-strip-val">{curr !== null ? `${curr.toFixed(1)}x` : '—'}</div>
-                {curr === null && lossMaking && (
-                  <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Loss-making — no P/E</div>
-                )}
-              </div>
               <div className="summary-strip-item" title="Historical Average P/E — your baseline for cheap/expensive judgements.">
                 <div className="summary-strip-label">Hist Avg P/E</div>
                 <div className="summary-strip-val">{avg !== null ? `${avg}x` : '—'}</div>
