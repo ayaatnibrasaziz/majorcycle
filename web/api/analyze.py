@@ -909,6 +909,14 @@ def run_analysis(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     # One request for the whole chunk's fundamentals; per-ticker only as a fallback.
     prefetched = _load_fundamentals_batch(sb, tickers) if len(tickers) > 1 else None
 
+    # Tickers that failed for a TRANSIENT reason (every retry raised), as opposed to a
+    # definite "no result": not in the universe, retired, or too little history.
+    # ⚡ 2026-12-19: the client re-asks only these, one at a time. It used to re-ask every
+    # ticker with no result, so each Long screen ended with ~15 short-history companies
+    # re-run one by one from the reader's phone, two at a time, for the same answer
+    # (11e: one value must not mean two things).
+    errored: list[str] = []
+
     def _one(ticker: str) -> tuple[str, dict[str, Any] | None]:
         """Analyse one ticker; return (ticker, result_dict | None).
 
@@ -947,6 +955,7 @@ def run_analysis(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             except Exception:  # noqa: BLE001 — one bad ticker must not sink the batch
                 if attempt == 3:
                     logger.exception("analyze failed for %s after retries", ticker)
+                    errored.append(ticker)
                     return ticker, None
                 # Jittered backoff so concurrent retries don't resynchronise into
                 # another simultaneous burst against the DB.
@@ -1025,6 +1034,15 @@ def run_analysis(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     # the constraint, not the client; more callers is not the lever it looks
     # like, and the honest fix for the remaining time is fewer bytes or more
     # database CPU.
+    #
+    # ⚡ 2026-12-19 — POOL_SIZE went 3 → 6; THIS stays at 2 (one variable at a time).
+    # The measurement above was the PostgREST path. The screener now reads the stored
+    # pack over a direct connection: measured on the live database, 8 cached reads of
+    # `get_cycle_bars_packed` took 17 ms in total (~2 ms each, all shared-buffer hits);
+    # pg_stat_statements' 70 ms mean is the occasional cold read, mostly the nightly
+    # refresh. What remains per ticker is ~15-40 ms of Python analysis, one core per
+    # function instance — so more instances is more cores. The next `analysis_runs`
+    # reading is attributable to POOL_SIZE alone.
     max_workers = min(len(tickers), 2)
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         for ticker, result in ex.map(_one, tickers):
@@ -1042,6 +1060,7 @@ def run_analysis(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     return 200, {
         "results": results,
         "unavailable": unavailable,
+        "errored": errored,
         "started_at": started_at,
         "finished_at": datetime.now(timezone.utc).isoformat(),
     }

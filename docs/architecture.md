@@ -2298,6 +2298,16 @@ Seventeen steps standing on the LIVE pages, not on copies of them.
 - **`TourHost`** (in the shell) decides whether it is open and loads the rest on demand; a page without a
   tour pays nothing. **`Tour`** owns the step, the route and the words. **`useStage`** reads the page every
   frame, keeps the ring on the lit control, scrolls and places the card (`lib/tour/place.ts`, pure).
+- **Scrolling (2026-12-19).** The ring and the press mark sit on the PAGE layer (`data-anchor="page"`,
+  `position: absolute` in page coordinates), so the browser's own scroll carries them with the content in
+  the same frame. A control inside something fixed, a STUCK sticky bar or a dialog uses the screen layer
+  instead. Before this, a ring repainted every frame lagged a phone's scroll and was clipped at the header,
+  so it slid off its target and came back. The bars (header, phone tab bar, stock tabs, results toolbar)
+  are lifted above the dim and dimmed themselves, so the ring passes UNDER them; a bar holding the lit
+  control is marked `data-tour-holds` and stays lit. The wheel/touch holds are registered only while a
+  window is up: a non-passive touch listener makes every phone scroll wait for the main thread.
+  Measured with a per-frame sampler at 320/375/768/1280, 4x CPU: 0 px between ring and target on every
+  step, except one frame at the moment the Results toolbar sticks during a fast flick.
 - **The pages know one thing:** the step (`lib/tour/store.ts`). The Screener starts with nothing chosen,
   Results applies the two tips as a state, the Drawdown chart brings one line forward (`lib/chartSync.ts`).
 - **Plans:** five groups (`tourGroup`). No free screens left, or a plan on hold, gets the STORED example

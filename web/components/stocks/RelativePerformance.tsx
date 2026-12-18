@@ -9,11 +9,11 @@ import {
   ComposedChart,
   Legend,
   Line,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import { BENCHMARKS, trimBenchmarks, type BenchmarkSeries } from '@/lib/benchmarks';
 import { relativeRows, type Range } from '@/lib/relativePerformance';
@@ -400,7 +400,7 @@ export function RelativePerformance({
           </div>
         ) : (
           <div className="chart-canvas-wrap chart-h-sm" ref={chartBoxRef}>
-            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
+            <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
               <ComposedChart data={rows} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="#F0F4F8" vertical={false} />
                 <XAxis
@@ -489,7 +489,7 @@ export function RelativePerformance({
                   />
                 ))}
               </ComposedChart>
-            </ResponsiveContainer>
+            </LazyResponsiveContainer>
           </div>
         )}
 

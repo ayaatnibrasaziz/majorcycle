@@ -69,10 +69,13 @@ type RouteParams = { market: string; ticker: string };
 type CycleProps = { ticker: string; spec: CycleSpec; entitled: boolean };
 
 /** A muted placeholder matching a section's height, to limit layout shift. */
-function SectionSkeleton({ className }: { className?: string }) {
+function SectionSkeleton({ className, drawdown }: { className?: string; drawdown?: boolean }) {
   return (
     <div
       className={`bg-[var(--bg-stripe)] rounded-[var(--radius)] animate-pulse ${className ?? 'h-[200px]'}`}
+      // The tour (components/tour/useStage) waits while this says loading. Without it, a
+      // chart slower than 3 s read as "this stock has no chart" and the tour gave up on it.
+      data-drawdown-wait={drawdown ? 'loading' : undefined}
     />
   );
 }
@@ -472,7 +475,7 @@ export default async function StockDetailPage({
                     ) : null
                   }
                 />
-                <Suspense fallback={<SectionSkeleton className="h-[260px]" />}>
+                <Suspense fallback={<SectionSkeleton className="h-[260px]" drawdown />}>
                   <CycleDrawdown ticker={stored} spec={spec} entitled={entitled} />
                 </Suspense>
                 {stock.priceBars.length > 0 && (

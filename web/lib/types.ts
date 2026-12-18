@@ -375,6 +375,9 @@ export interface AnalyzeRequest {
 export interface AnalyzeResponse {
   results: RunResult[];
   unavailable: string[];
+  /** The part of `unavailable` that failed for a transient reason: the only ones worth
+   *  asking again. The rest had a definite answer (too little history, retired, unknown). */
+  errored: string[];
   startedAt: string;
   finishedAt: string;
 }

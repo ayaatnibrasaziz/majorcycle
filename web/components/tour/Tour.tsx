@@ -446,15 +446,17 @@ export function Tour({
   }
 
   // The page can scroll a little past its end while the tour points at things on it.
+  const quiet = step === 5 && !spot && (running || trouble === 'run');
   useEffect(() => {
     const html = document.documentElement;
     html.dataset.tour = panel ? 'panel' : 'coach';
+    // The page is dimmed (tour.css lifts the header and bars above the light, dimmed too).
+    html.dataset.tourDim = panel || quiet ? 'off' : 'on';
     return () => {
       delete html.dataset.tour;
+      delete html.dataset.tourDim;
     };
-  }, [panel]);
-
-  const quiet = step === 5 && !spot && (running || trouble === 'run');
+  }, [panel, quiet]);
   return createPortal(
     <div
       ref={root}
