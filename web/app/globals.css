@@ -3185,6 +3185,16 @@ a.ticker-cell:focus-visible { outline: 2px solid var(--brand-mid); outline-offse
   cursor: pointer; box-shadow: var(--shadow-sm); transition: border-color .15s;
 }
 .result-card:hover { border-color: var(--brand-bright); }
+/*
+ * ⚡ A card the reader cannot see is not laid out until it scrolls near (2026-12-18).
+ * Opening Results built ~200 cards and laid out every one: 2.7 s on a mid-range phone,
+ * the longest freeze between sign-up and the first ranked list. `auto` in the intrinsic
+ * size keeps each card's real height once it has been seen, so the scrollbar does not jump.
+ * ⚠️ This also clips anything drawn past the card's edge (paint containment), so the
+ * open button's focus ring is drawn just INSIDE the edge, like the clipping boxes above.
+ */
+.results-cards > .result-card { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.result-card-open:focus-visible { outline-offset: -2px; }
 /* The card's "open" button is a transparent layer over the whole card, and the tier
    badge a SIBLING button raised above it — never one button inside another (H5). */
 .result-card-open {

@@ -44,7 +44,9 @@ async function openResults(page: Page, width: number): Promise<void> {
     [SNAPSHOT_KEY, RUN_SNAPSHOT] as const,
   );
   await page.goto('/results');
-  await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 30_000 });
+  // One layout is built per width: cards below 1024px, the table from 1024px.
+  const items = width < 1024 ? '.result-card' : '.results-table tbody tr';
+  await expect(page.locator(items)).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 30_000 });
 }
 
 /** The "Sort & filter" pop-up, where Sort and Detail level live below 1024px. */
@@ -114,7 +116,22 @@ test.describe('the Results page on a phone', () => {
     await openSheet(page);
     await page.getByRole('button', { name: 'Full', exact: true }).click();
     await closeSheet(page);
-    const mismatches = await page.evaluate(() => {
+    // The page builds ONE layout at a time (cards below 1024px, the table above), so the
+    // cards are read here and the table after widening the window: same run, same
+    // detail level, the same component's state.
+    const cards = await page.evaluate(() => {
+      const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+      return [...document.querySelectorAll('.result-card')].map((c) => ({
+        ticker: norm(c.querySelector('.result-card-ticker')?.textContent),
+        stats: [...c.querySelectorAll('.result-card-stat')].map((stat) => [
+          norm(stat.querySelector('.result-card-stat-label')?.textContent),
+          norm(stat.querySelector('.result-card-stat-val')?.textContent),
+        ]),
+      }));
+    });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.locator('.results-table tbody tr')).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 30_000 });
+    const mismatches = await page.evaluate((cards) => {
       const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
       const heads = [...document.querySelectorAll('.results-table thead tr:last-child th')].map((th) =>
         norm(th.childNodes[0]?.textContent),
@@ -125,22 +142,18 @@ test.describe('the Results page on a phone', () => {
         const cells = [...tr.querySelectorAll('td')];
         // The symbol only: the cell also carries the market tag (US/AU/CA).
         const ticker = norm(cells[0]?.querySelector('.ticker-cell')?.childNodes[0]?.textContent);
-        const card = [...document.querySelectorAll('.result-card')].find(
-          (c) => norm(c.querySelector('.result-card-ticker')?.textContent) === ticker,
-        );
+        const card = cards.find((c) => c.ticker === ticker);
         if (!card) { out.push(`${ticker}: no card`); continue; }
-        for (const stat of card.querySelectorAll('.result-card-stat')) {
-          const label = norm(stat.querySelector('.result-card-stat-label')?.textContent);
-          const i = heads.indexOf(label);
+        for (const [label, a] of card.stats) {
+          const i = heads.indexOf(label ?? '');
           if (i < 0) { out.push(`${ticker}: card label "${label}" is not a table column`); continue; }
-          const a = norm(stat.querySelector('.result-card-stat-val')?.textContent);
           const b = norm(cells[i]?.textContent);
           compared++;
           if (a !== b) out.push(`${ticker} ${label}: card "${a}" vs table "${b}"`);
         }
       }
       return { out, compared };
-    });
+    }, cards);
     // CONTROL: the comparison really ran over every card's boxes.
     expect(mismatches.compared).toBeGreaterThan(RUN_SNAPSHOT_ROWS * 20);
     expect(mismatches.out).toEqual([]);
@@ -358,14 +371,16 @@ test.describe('the Results page on a phone', () => {
     await expect(page.getByText('The results below are from your previous, finished run.')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Dismiss' }).click();
     await page.reload();
-    await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 30_000 });
+    // The default window is desktop-wide, where the page builds the table, not the cards.
+    await expect(page.locator('.results-table tbody tr')).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 30_000 });
     // CONTROL: once dismissed it does not come back on the next load.
     await expect(page.getByText('Your last run did not finish.')).toHaveCount(0);
   });
 
   test('cards run to 1023px with the pop-up; from 1024px the table, the Filter panel and headings', async ({ page }) => {
     await openResults(page, 768);
-    await expect(page.locator('.results-table')).toBeHidden();
+    // Below 1024px the table is not built at all, not merely hidden.
+    await expect(page.locator('.results-table')).toHaveCount(0);
     await expect(page.locator('.result-card').first()).toBeVisible();
     await openSheet(page);
     await page.keyboard.press('Escape');
