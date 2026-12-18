@@ -17,6 +17,11 @@ const SLOW_MS = 12_000;
 const NO_CHART_MS = 3_000;
 const SCROLL_MS = 480;
 const GLIDE_MS = 520;
+/**
+ * How long the light and the card take to travel: long enough to follow with the eye, a
+ * little longer the further they go, never long enough to feel like waiting.
+ */
+const travelMs = (px: number) => Math.round(Math.min(720, Math.max(380, 340 + px * 0.55)));
 const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
@@ -99,7 +104,11 @@ export function useStage({
   const ringBox = useRef<Box | null>(null);
   // Where the card was last drawn. Kept across the restarts below, like the ring's box: the
   // page's state changing mid-step restarts this effect, and a fresh start would snap it.
-  const cardY = useRef<number | null>(null);
+  const cardY = useRef<{ x: number; y: number } | null>(null);
+  // Was the light on last frame? When it comes back on (after a welcome page, or on a new
+  // page), it starts from the card the reader was just reading and travels to the control,
+  // so the eye is led there instead of the light popping up somewhere new.
+  const ringShown = useRef(false);
   const [page, setPage] = useState<PageState>(EMPTY_PAGE);
   const [placed, setPlaced] = useState('');
 
@@ -117,7 +126,10 @@ export function useStage({
   }, [step]);
 
   useEffect(() => {
-    if (off) return;
+    if (off) {
+      ringShown.current = false;
+      return;
+    }
     const html = document.documentElement;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const started = performance.now();
@@ -129,7 +141,7 @@ export function useStage({
     let tries = 0;
     let place: Placement | null = null;
     let scroll: { from: number; to: number; at: number } | null = null;
-    let glide: { from: Box | null; at: number; to: string } = { from: null, at: 0, to: '' };
+    let glide: { from: Box | null; at: number; to: string; ms: number } = { from: null, at: 0, to: '', ms: GLIDE_MS };
     /*
      * Where the ring and the card were aimed last frame, and the page's scroll then. When the
      * thing they mark grows, shrinks or moves on its own (a list filling in, a card's words
@@ -137,27 +149,32 @@ export function useStage({
      * the page scrolling is followed exactly, or they would trail behind what they mark.
      */
     let lastGoal: Box | null = null;
-    let lastY: number | null = cardY.current;
-    let lastShownY: number | null = cardY.current;
+    type Pt = { x: number; y: number };
+    let lastY: Pt | null = cardY.current;
+    let lastShownY: Pt | null = cardY.current;
     let lastSy = 0;
-    let cardGlide: { from: number; at: number } | null = null;
+    let cardGlide: { from: Pt; at: number; ms: number } | null = null;
     const REFLOW_PX = 16;
-    const CARD_GLIDE_MS = 320;
-    /** The card's height on screen this frame: `want`, reached by a glide when it jumped. */
-    const glideCard = (want: number, scrolled = 0): number => {
+    /** Where the card is drawn this frame: `want`, reached by a glide when it jumped. */
+    const glideCard = (want: Pt, scrolled = 0): Pt => {
       const now = performance.now();
-      if (lastY != null && !still && Math.min(Math.abs(want - lastY), Math.abs(want - (lastY - scrolled))) > REFLOW_PX) {
-        cardGlide = { from: lastShownY ?? lastY, at: now };
+      const jump = lastY
+        ? Math.abs(want.x - lastY.x) + Math.min(Math.abs(want.y - lastY.y), Math.abs(want.y - (lastY.y - scrolled)))
+        : 0;
+      if (lastY && !still && jump > REFLOW_PX) {
+        const from = lastShownY ?? lastY;
+        cardGlide = { from, at: now, ms: travelMs(Math.hypot(want.x - from.x, want.y - from.y)) };
       }
-      let shownY = want;
+      let shown = want;
       if (cardGlide) {
-        const t = Math.min(1, (now - cardGlide.at) / CARD_GLIDE_MS);
-        shownY = cardGlide.from + (want - cardGlide.from) * ease(t);
+        const t = Math.min(1, (now - cardGlide.at) / cardGlide.ms);
+        const e = ease(t);
+        shown = { x: cardGlide.from.x + (want.x - cardGlide.from.x) * e, y: cardGlide.from.y + (want.y - cardGlide.from.y) * e };
         if (t >= 1) cardGlide = null;
       }
       lastY = want;
-      lastShownY = cardY.current = shownY;
-      return shownY;
+      lastShownY = cardY.current = shown;
+      return shown;
     };
     let pressedAt = 0;
     let noChartSince = 0;
@@ -306,11 +323,15 @@ export function useStage({
         // Nothing to light yet, or any more: the card waits at the foot, or in the middle.
         put(rootEl, 'data-lit', 'off');
         put(pressEl, 'opacity', '0');
-        const footY = Math.max(top + 6, phone ? vh - bottom - 10 - cardH : (vh - cardH) / 2);
-        put(cardEl, 'translate', `${Math.round((vw - cardEl.offsetWidth) / 2)}px ${Math.round(glideCard(footY))}px`);
+        const foot = glideCard({
+          x: (vw - cardEl.offsetWidth) / 2,
+          y: Math.max(top + 6, phone ? vh - bottom - 10 - cardH : (vh - cardH) / 2),
+        });
+        put(cardEl, 'translate', `${Math.round(foot.x)}px ${Math.round(foot.y)}px`);
+        ringShown.current = false;
         layout = { step: '', all: '' };
         place = null;
-        glide = { from: null, at: 0, to: '' };
+        glide = { from: null, at: 0, to: '', ms: GLIDE_MS };
         lastGoal = null;
         lastSy = window.scrollY;
         if (shown !== ready && (trouble || now - started > 900)) {
@@ -384,18 +405,31 @@ export function useStage({
       const goal = clip(boxOf(lit), pad);
       const sy = window.scrollY;
       const scrolled = sy - lastSy;
-      if (glide.to !== aim!.lit) glide = { from: ringBox.current, at: now, to: aim!.lit };
-      else if (lastGoal && !still && ringBox.current) {
+      if (glide.to !== aim!.lit) {
+        let from = ringBox.current;
+        if (!ringShown.current) {
+          // Coming back on: start from the card, the last thing the reader looked at.
+          const c = cardEl.getBoundingClientRect();
+          const seenCard = c.width > 0 && Number(getComputedStyle(cardEl).opacity) > 0.05;
+          from = seenCard ? { l: c.left, t: c.top, w: c.width, h: c.height } : { l: 0, t: 0, w: vw, h: vh };
+        }
+        const dist = from
+          ? Math.hypot(from.l + from.w / 2 - (goal.l + goal.w / 2), from.t + from.h / 2 - (goal.t + goal.h / 2)) +
+            (Math.abs(from.w - goal.w) + Math.abs(from.h - goal.h)) / 4
+          : 0;
+        glide = { from, at: now, to: aim!.lit, ms: travelMs(dist) };
+      } else if (lastGoal && !still && ringBox.current) {
         // The smaller of the two readings, so a fixed control (which does not move with the
         // page) and an ordinary one (which does) are both judged fairly.
         const edge = (a: Box, b: Box, dy: number) =>
           Math.abs(a.l - b.l) + Math.abs(a.t - (b.t - dy)) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h);
         if (Math.min(edge(goal, lastGoal, 0), edge(goal, lastGoal, scrolled)) > REFLOW_PX) {
-          glide = { from: ringBox.current, at: now, to: aim!.lit };
+          glide = { from: ringBox.current, at: now, to: aim!.lit, ms: 360 };
         }
       }
       lastGoal = goal;
-      const g = still || !glide.from ? 1 : Math.min(1, (now - glide.at) / GLIDE_MS);
+      ringShown.current = true;
+      const g = still || !glide.from ? 1 : Math.min(1, (now - glide.at) / glide.ms);
       const mix = (a: number, b: number) => a + (b - a) * ease(g);
       const from = glide.from;
       ringBox.current =
@@ -423,7 +457,8 @@ export function useStage({
                 : place.y;
         const most = vh - bottom - 8 - cardH;
         const want = Math.min(most, Math.max(top + 6, y));
-        put(cardEl, 'translate', `${Math.round(place.x)}px ${Math.round(glideCard(want, scrolled))}px`);
+        const at = glideCard({ x: place.x, y: want }, scrolled);
+        put(cardEl, 'translate', `${Math.round(at.x)}px ${Math.round(at.y)}px`);
       } else {
         lastY = lastShownY = cardY.current = null;
       }

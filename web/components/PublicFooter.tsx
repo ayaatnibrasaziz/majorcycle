@@ -39,6 +39,10 @@ export function PublicFooter({ year }: { year: number }) {
             <Link
               key={l.href}
               href={l.href}
+              // Not fetched ahead (2026-12-18): measured on a slow 4G phone, the footer's
+              // seven pages were fetched twice each before the ad pixel and the sign-up form
+              // had finished loading. A footer click is rare; it waits for its page instead.
+              prefetch={false}
               className="text-[length:var(--rd-small)] font-medium text-[var(--text-secondary)] hover:text-[var(--brand-mid)] transition-colors"
             >
               {l.label}

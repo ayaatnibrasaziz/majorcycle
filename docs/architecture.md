@@ -2322,6 +2322,15 @@ Seventeen steps standing on the LIVE pages, not on copies of them.
   card's words change, instead of snapping; the card's position is kept in a ref because a state change
   mid-step restarts the frame loop. What is left on steps 5–9 is the Results and Stock pages' own load,
   the same with or without the tour.
+- **Moving between steps (owner, 2026-12-18: "show where the new thing is").** The light never pops up:
+  when it comes back on (after a welcome page or on a new page) it starts from the CARD the reader was
+  reading, or from the whole screen, and travels to the control (`ringShown`, `travelMs` in `useStage.ts`:
+  380–720 ms, longer for a longer trip). The card stays up from step to step, slides to its next place in
+  both directions, and its words cross-fade (`.tour-swap`). Filmed frame by frame at 320, 375, 768 and
+  1280px.
+- ⚡ **Results builds ONE layout** (cards below 1024px, the table above, `useMinWidthNow`), and an
+  off-screen card is not laid out until it scrolls near (`content-visibility` on `.results-cards`). At 4×
+  CPU the freeze when results first appear went 3.3 s → 0.3 s, a sort 3.6 s → 0.9 s.
 
 ### 7.6b Tor exits are refused site-wide (2026-09-25)
 

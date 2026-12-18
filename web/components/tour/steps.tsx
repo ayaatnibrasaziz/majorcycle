@@ -180,18 +180,18 @@ const P = ({ children }: { children: ReactNode }) => <p className="tour-text">{c
 export function coachCopy(step: number, page: PageState, total: number, example: string | null): CoachCopy | null {
   switch (step) {
     case 3:
-      return { kind: 'act', title: 'Pick a market', body: <P>Any of the four. Most people start with the S&P 500.</P> };
+      return { kind: 'act', title: 'Pick a market', body: <P>Choose which companies to check. Any of the four works. Most people start with the S&P 500.</P> };
     case 4:
       return {
         kind: 'act',
         title: 'Choose Long-Term',
-        body: <P>The most conservative setting: only the deepest falls count.</P>,
+        body: <P>It looks back 3 years and counts only the big falls. The best place to start.</P>,
       };
     case 5:
       return {
         kind: 'act',
         title: 'Run it',
-        body: <P>{example === null ? 'Your whole market, scored in a minute or two.' : 'A real screen of this market, ready to read.'}</P>,
+        body: <P>{example === null ? 'We’ll score every company in your list. It takes a minute or two.' : 'Here’s a real screen of this market, ready to read.'}</P>,
       };
     case 6:
       return {
@@ -199,7 +199,7 @@ export function coachCopy(step: number, page: PageState, total: number, example:
         title: 'Your ranked list',
         body: (
           <>
-            <P>{`${total.toLocaleString('en-US')} companies, scored and sorted. Best first.`}</P>
+            <P>{`${total.toLocaleString('en-US')} companies, scored and sorted. The strongest are at the top.`}</P>
             {example && <p className="tour-small">{`Example from ${example}.`}</p>}
           </>
         ),
@@ -209,17 +209,17 @@ export function coachCopy(step: number, page: PageState, total: number, example:
         ? {
             kind: 'next',
             title: 'Tip 1 · Keep Constructive or better',
-            body: <P>It drops the companies whose finances or price look risky. None on this list pass today, so we’ll keep them all.</P>,
+            body: <P>These are our two best ratings. It hides companies whose finances or price look risky. None make the cut today, so we’ll keep the full list.</P>,
           }
         : {
             kind: 'act',
             title: 'Tip 1 · Keep Constructive or better',
-            body: <P>Drops the companies whose finances or price look risky.</P>,
+            body: <P>These are our two best ratings. It hides companies whose finances or price look risky.</P>,
           };
     case 8: {
-      const why = 'The deepest falls against their own past come first.';
+      const why = 'Stocks that have fallen furthest, compared with their own past falls, move to the top.';
       const how = !page.narrow
-        ? 'Click the column.'
+        ? 'Click the Cycle Position heading.'
         : page.sheet === 'closed'
           ? 'Open Sort & filter.'
           : page.sheet === 'pick'
@@ -231,15 +231,15 @@ export function coachCopy(step: number, page: PageState, total: number, example:
       return {
         kind: 'act',
         title: 'Tap any stock that interests you',
-        body: <P>The scores help you choose which deserve your research.</P>,
+        body: <P>The scores help you decide which ones are worth a closer look.</P>,
       };
     case 10:
-      return { kind: 'act', title: 'See its whole history', body: <P>Press Max.</P> };
+      return { kind: 'act', title: 'See its whole history', body: <P>Press Max to see every year we have.</P> };
     case 11:
       return {
         kind: 'next',
         title: 'This line is the fall',
-        body: <P>{`How far below its high, every day${page.first ? ` since ${page.first.slice(0, 4)}` : ''}.`}</P>,
+        body: <P>{`How far the price was below its last high, on every day${page.first ? ` since ${page.first.slice(0, 4)}` : ''}.`}</P>,
       };
     case 12:
       return {
@@ -247,10 +247,9 @@ export function coachCopy(step: number, page: PageState, total: number, example:
         title: 'The typical fall',
         body: (
           <>
-            <P>The Avg line. Most past falls stopped near here.</P>
+            <P>The Avg line shows how far it usually falls. Most past falls stopped near here.</P>
             <p className="tour-note">
-              Every past shock is in these lines: bad news, scandals, lawsuits, changes in the business. They are the
-              average of them all.
+              Every past setback is built into this line: bad news, scandals, lawsuits, changes in the business.
             </p>
           </>
         ),
@@ -258,11 +257,10 @@ export function coachCopy(step: number, page: PageState, total: number, example:
     case 13:
       return {
         kind: 'next',
-        title: 'The lower bound',
+        title: 'The deepest fall so far',
         body: (
           <P>
-            The Low line: its deepest fall so far. Each fall is measured from the high of the past 3 years on Long-Term,
-            1 year on Medium, 3 months on Short.
+            The Low line marks its biggest fall so far, measured from its highest price in the 3 years before.
           </P>
         ),
       };
@@ -275,7 +273,7 @@ export function coachCopy(step: number, page: PageState, total: number, example:
             <P>
               {'You’ve seen the falls. Press '}
               <strong>Profit</strong>
-              {' to see the recoveries.'}
+              {' to see how far it usually climbed back.'}
             </P>
           ),
         };
@@ -286,7 +284,7 @@ export function coachCopy(step: number, page: PageState, total: number, example:
         title: 'Risk against reward',
         body: (
           <>
-            <P>What a fall has usually cost, against what a recovery has usually paid.</P>
+            <P>How much a fall usually cost, next to how much the climb back usually paid.</P>
             <Figures
               items={[
                 { label: 'Typical fall', value: pct(page.typical ?? 0), tone: 'down' },
@@ -297,13 +295,13 @@ export function coachCopy(step: number, page: PageState, total: number, example:
               (years >= 10 ? (
                 <P>
                   <strong>{`${years} years`}</strong>
-                  {' of history behind these. The more years, the stronger the signal.'}
+                  {' of history behind these. The more years, the more you can rely on them.'}
                 </P>
               ) : (
                 <P>
                   {'Only '}
                   <strong>{`${years} ${years === 1 ? 'year' : 'years'}`}</strong>
-                  {' of history behind these, so treat them as a weaker signal.'}
+                  {' of history behind these, so rely on them less.'}
                 </P>
               ))}
           </>
@@ -318,11 +316,11 @@ export function coachCopy(step: number, page: PageState, total: number, example:
       const fine = Math.round(now) === Math.round(low) ? pct1 : pct;
       const boxes = [
         { label: 'Today', value: fine(now), tone: 'down' as const },
-        { label: 'Lower bound', value: fine(low), tone: 'down' as const },
+        { label: 'Deepest fall', value: fine(low), tone: 'down' as const },
       ];
       return {
         kind: 'next',
-        title: 'What could you sit through?',
+        title: 'Could you sit through this?',
         body: (
           <>
             <Figures
@@ -337,10 +335,10 @@ export function coachCopy(step: number, page: PageState, total: number, example:
             />
             <P>
               {below
-                ? 'It has already fallen further than ever before. No past fall shows how much lower it could go, so be ready for more.'
-                : 'That’s what has happened so far. It could fall further than ever before, so be ready for that.'}
+                ? 'It has already fallen further than ever before. Nothing in its past shows how much lower it could go, so be ready for more.'
+                : 'That’s the worst so far. It could fall further than ever before, so be ready for that.'}
             </P>
-            <p className="tour-small">Past patterns don’t guarantee future ones.</p>
+            <p className="tour-small">The past doesn’t guarantee the future.</p>
           </>
         ),
       };

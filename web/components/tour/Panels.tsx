@@ -209,7 +209,7 @@ export function PlanPanel({
 
 const PERKS = (companies: number | null) =>
   [
-    { Icon: Filter, title: 'Screens without limits', body: 'Any market, any horizon, as often as you like.' },
+    { Icon: Filter, title: 'Screens without limits', body: 'Any market, any time frame, as often as you like.' },
     {
       Icon: ShieldCheck,
       title: 'The Verdict and scorecard on every stock',

@@ -17,6 +17,8 @@ import {
   tierFromLabel,
   valuationAppealLabel,
 } from '@/lib/ratings';
+import { RESULTS_TABLE_MIN_PX } from '@/lib/shell';
+import { useMinWidthNow } from '@/lib/useMinWidth';
 import { MARKET_CURRENCY, marketLabel, tickerToPath, tickerToUrlParts } from '@/lib/ticker';
 import type { OverallLabel } from '@/lib/types';
 import {
@@ -79,6 +81,9 @@ export function ResultsTable({
   // Does the table run past its box? Then say so: the columns beyond the edge are not
   // otherwise visible, and a laptop shows no scrollbar until it is touched.
   const wrapRef = useRef<HTMLDivElement>(null);
+  // Build only the layout the reader sees: the table from 1024px, the cards below it.
+  // `null` (server, hydration) builds both and lets CSS choose, as before.
+  const wide = useMinWidthNow(RESULTS_TABLE_MIN_PX);
   const [overflows, setOverflows] = useState(false);
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -88,7 +93,7 @@ export function ResultsTable({
     const table = wrap.firstElementChild;
     if (table) ro.observe(table);
     return () => ro.disconnect();
-  }, []);
+  }, [wide]);
 
   return (
     <>
@@ -101,93 +106,97 @@ export function ResultsTable({
           Scroll the table sideways for more columns →
         </p>
       )}
-      <div ref={wrapRef} className="results-table-wrap hidden min-[1024px]:block">
-        <table className="results-table">
-          <thead>
-            <tr>
-              {bands.map((b) => {
-                const cols = columnsOf(b);
-                return (
-                  <th
-                    key={b}
-                    className={`band ${BAND_META[b].cssClass}`}
-                    colSpan={cols.length}
-                    title={tipTitle(BAND_META[b].tip)}
-                  >
-                    {BAND_META[b].label}
-                  </th>
-                );
-              })}
-            </tr>
-            <tr>
-              {columns.map((col) => {
-                const active = col.key === sortKey;
-                const arrow = active ? (sortAsc ? '↑' : '↓') : '↕';
-                const parts = col.tip ? tipParts(col.tip) : null;
-                return (
-                  <th
-                    key={col.key}
-                    scope="col"
-                    data-col={col.key}
-                    className={`${active ? 'sorted' : ''} ${col.align === 'right' ? 'text-right' : ''}`}
-                    aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}
-                    tabIndex={0}
-                    onClick={() => onSort(col.key)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSort(col.key);
-                      }
-                    }}
-                  >
-                    {col.label}
-                    {parts && (
-                      <span
-                        className="th-info"
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => e.stopPropagation()}
-                      >
-                        <InfoTip title={parts.title}>{parts.body}</InfoTip>
-                      </span>
-                    )}{' '}
-                    <span className="sort-arrow">{arrow}</span>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr
-                key={r.ticker}
-                data-row={r.ticker}
-                className={i % 2 === 1 ? 'stripe' : ''}
-                onClick={() => open(r.ticker)}
-              >
-                {columns.map((col) => (
-                  <td key={col.key} className={col.align === 'right' ? 'text-right' : ''}>
-                    {renderCell(col, r, onTierFilter, horizonQuery)}
-                  </td>
-                ))}
+      {wide !== false && (
+        <div ref={wrapRef} className="results-table-wrap hidden min-[1024px]:block">
+          <table className="results-table">
+            <thead>
+              <tr>
+                {bands.map((b) => {
+                  const cols = columnsOf(b);
+                  return (
+                    <th
+                      key={b}
+                      className={`band ${BAND_META[b].cssClass}`}
+                      colSpan={cols.length}
+                      title={tipTitle(BAND_META[b].tip)}
+                    >
+                      {BAND_META[b].label}
+                    </th>
+                  );
+                })}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              <tr>
+                {columns.map((col) => {
+                  const active = col.key === sortKey;
+                  const arrow = active ? (sortAsc ? '↑' : '↓') : '↕';
+                  const parts = col.tip ? tipParts(col.tip) : null;
+                  return (
+                    <th
+                      key={col.key}
+                      scope="col"
+                      data-col={col.key}
+                      className={`${active ? 'sorted' : ''} ${col.align === 'right' ? 'text-right' : ''}`}
+                      aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                      tabIndex={0}
+                      onClick={() => onSort(col.key)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSort(col.key);
+                        }
+                      }}
+                    >
+                      {col.label}
+                      {parts && (
+                        <span
+                          className="th-info"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          <InfoTip title={parts.title}>{parts.body}</InfoTip>
+                        </span>
+                      )}{' '}
+                      <span className="sort-arrow">{arrow}</span>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr
+                  key={r.ticker}
+                  data-row={r.ticker}
+                  className={i % 2 === 1 ? 'stripe' : ''}
+                  onClick={() => open(r.ticker)}
+                >
+                  {columns.map((col) => (
+                    <td key={col.key} className={col.align === 'right' ? 'text-right' : ''}>
+                      {renderCell(col, r, onTierFilter, horizonQuery)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Mobile cards */}
-      <div className="results-cards flex flex-col gap-2.5 min-[1024px]:hidden">
-        {rows.map((r) => (
-          <ResultCard
-            key={r.ticker}
-            row={r}
-            bands={bands}
-            onOpen={() => open(r.ticker)}
-            onTierFilter={onTierFilter}
-            horizonQuery={horizonQuery}
-          />
-        ))}
-      </div>
+      {wide !== true && (
+        <div className="results-cards flex flex-col gap-2.5 min-[1024px]:hidden">
+          {rows.map((r) => (
+            <ResultCard
+              key={r.ticker}
+              row={r}
+              bands={bands}
+              onOpen={() => open(r.ticker)}
+              onTierFilter={onTierFilter}
+              horizonQuery={horizonQuery}
+            />
+          ))}
+        </div>
+      )}
     </>
   );
 }

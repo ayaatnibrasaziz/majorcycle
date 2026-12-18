@@ -433,7 +433,7 @@ export function Tour({
     card = (
       <>
         <Progress step={step} onLater={later} />
-        <div className="tour-swap">
+        <div key={cardKey} className="tour-swap">
           <h2 className="tour-title">{title}</h2>
           {body}
           <div className="tour-foot">
@@ -468,7 +468,9 @@ export function Tour({
       <div ref={press} className="tour-press" aria-hidden="true" />
       <div
         ref={cardRef}
-        className={`tour-card${!panel && placed === cardKey ? ' is-in' : ''}`}
+        // Once placed, the card stays up from step to step and slides to its next place while
+        // its words cross-fade; only the first showing (and after a welcome page) fades it in.
+        className={`tour-card${!panel && placed !== '' ? ' is-in' : ''}`}
         role="region"
         aria-label="Tour"
         aria-live="polite"
