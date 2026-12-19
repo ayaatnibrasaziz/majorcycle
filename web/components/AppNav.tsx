@@ -55,6 +55,13 @@ export function RailNav() {
             <li key={item.href} className="px-2">
               <Link
                 href={item.href}
+                // ⚡ The WHOLE page, fetched in the background once this link is on screen
+                // (2026-12-19). These are dynamic pages, so by default nothing was prefetched
+                // and every tap waited a round trip to Virginia plus the server's work: 0.6-1 s
+                // measured from Australia on the live site. Kept 5 minutes; a screen starting
+                // (router.refresh) and every server action clear it, and billing changes
+                // arrive through Stripe's full-page return.
+                prefetch
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'w-full flex items-center gap-[10px] px-[18px] py-[9px] rounded-[var(--radius-sm)] text-[13px] font-medium transition-all duration-150 select-none',
@@ -101,6 +108,13 @@ export function BottomTabBar() {
             <li key={item.href} className="flex">
               <Link
                 href={item.href}
+                // ⚡ The WHOLE page, fetched in the background once this link is on screen
+                // (2026-12-19). These are dynamic pages, so by default nothing was prefetched
+                // and every tap waited a round trip to Virginia plus the server's work: 0.6-1 s
+                // measured from Australia on the live site. Kept 5 minutes; a screen starting
+                // (router.refresh) and every server action clear it, and billing changes
+                // arrive through Stripe's full-page return.
+                prefetch
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex-1 flex flex-col items-center justify-center gap-[3px] text-[11px] transition-colors',

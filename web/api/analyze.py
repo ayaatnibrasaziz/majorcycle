@@ -222,7 +222,13 @@ def _load_price_bars(sb: Client, ticker: str, page_workers: int = 1) -> pd.DataF
                     logger.info("%s not configured — using %s", _DIRECT_FN, _B64_RPC_NAME)
                     break
                 with conn.cursor() as cur:
-                    cur.execute(f"select public.{_DIRECT_FN}(%s)", (ticker,))
+                    # ⚡ binary=True (2026-12-19): in the default TEXT format Postgres
+                    # sends a bytea as hex, so every ~207 KB pack crossed the wire as
+                    # ~414 KB. Under a full screen the read averaged 141 ms against
+                    # ~2 ms alone, at ~6 MB/s total — the shape of a network ceiling
+                    # on the Micro instance rather than of work. Same bytes, half the
+                    # traffic; psycopg returns `bytes` either way.
+                    cur.execute(f"select public.{_DIRECT_FN}(%s)", (ticker,), binary=True)
                     row = cur.fetchone()
                 blob = row[0] if row else None
                 return _bin_to_df(bytes(blob)) if blob else None

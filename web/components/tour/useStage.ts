@@ -14,7 +14,12 @@ export type Trouble = 'run' | 'example' | 'slow' | 'nochart' | null;
 
 /** How long a page may take before the card says so, and a stock may be without a chart. */
 const SLOW_MS = 12_000;
-const NO_CHART_MS = 3_000;
+// ⚠️ Was 3 s. Since the stock page builds a closed tab only when it opens (StockTabPanels,
+// <Activity>), the chart starts AFTER the tour opens the Cycle tab, and on a phone that
+// took longer than 3 s, so a stock that HAS a chart was called "No chart to read here".
+// A genuinely missing chart now says so itself (`data-drawdown-wait="failed"`, page.tsx),
+// so this timer is only the last resort.
+const NO_CHART_MS = 12_000;
 const SCROLL_MS = 480;
 const GLIDE_MS = 520;
 /**
@@ -430,7 +435,9 @@ export function useStage({
        * so the layer is not thousands of pixels tall.
        */
       for (const bar of bars()) {
-        if (bar.contains(lit)) put(bar, 'data-tour-holds', '');
+        // A bar INSIDE the lit area (the Results toolbar inside the ranked list at step 6)
+        // is part of what is lit; dimming it left a dull strip inside a bright frame.
+        if (bar.contains(lit) || lit.contains(bar)) put(bar, 'data-tour-holds', '');
         else if (bar.hasAttribute('data-tour-holds')) {
           bar.removeAttribute('data-tour-holds');
           written.get(bar)?.delete('data-tour-holds');
