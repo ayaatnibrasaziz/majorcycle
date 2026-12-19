@@ -298,9 +298,55 @@ def _upsert_price_bars(supabase: Client, ticker: str, df: pd.DataFrame) -> None:
             "close":  float(row["Close"]),
             "volume": int(vol) if pd.notna(vol) else None,
         })
+    bars = _only_changed_bars(supabase, ticker, bars)
     for i in range(0, len(bars), _DB_CHUNK):
         chunk = bars[i: i + _DB_CHUNK]
         supabase.table("price_bars").upsert(chunk, on_conflict="ticker,date").execute()
+
+
+# A nightly pull covers about a month (~22 bars); a full re-pull is thousands.
+_SKIP_UNCHANGED_MAX_BARS = 60
+_BAR_FIELDS = ("open", "high", "low", "close", "volume")
+
+
+def _only_changed_bars(
+    supabase: Client, ticker: str, bars: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Drop the nightly window's bars that are already stored exactly as fetched.
+
+    ⚡ 2026-12-19 (Supabase warned the project was running out of Disk IO budget).
+    Every night re-sent a month of bars for every company, ~20,000 rows a day, of
+    which ~21 in 22 were byte-identical to what was stored. Postgres still writes
+    an `ON CONFLICT DO UPDATE` that changes nothing: a new row version, a new index
+    entry, WAL, and a dead row for vacuum to find, which then makes vacuum scan the
+    whole 515 MB index. Now only a new bar or a changed one is written.
+
+    Only for the nightly window: a full re-pull (split, dividend, `--repull-prices`)
+    is a real rewrite of history and is sent whole. A failed read sends everything,
+    i.e. exactly what happened before (never fewer rows than needed).
+    """
+    if not bars or len(bars) > _SKIP_UNCHANGED_MAX_BARS:
+        return bars
+    dates = [b["date"] for b in bars]
+    try:
+        res = (
+            supabase.table("price_bars")
+            .select("date,open,high,low,close,volume")
+            .eq("ticker", ticker)
+            .gte("date", min(dates))
+            .lte("date", max(dates))
+            .execute()
+        )
+        rows = cast(list[dict[str, Any]], res.data or [])
+    except Exception as e:
+        logger.warning("%s: stored-bar read failed (%s) — writing the whole window", ticker, e)
+        return bars
+
+    def norm(v: Any) -> Any:
+        return None if v is None else float(v)
+
+    stored = {str(r["date"])[:10]: tuple(norm(r.get(f)) for f in _BAR_FIELDS) for r in rows}
+    return [b for b in bars if stored.get(b["date"]) != tuple(norm(b[f]) for f in _BAR_FIELDS)]
 
 
 def _write_ticker(

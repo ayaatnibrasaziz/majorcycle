@@ -300,6 +300,28 @@ test('a screen that fails offers the example; a stock with no page offers the li
   await settled(page);
 });
 
+// Owner, 2026-12-19: on a phone the filter sheet's "Show results" sat under the tab bar,
+// so the reader could neither press it nor scroll to it. Every press in `act()` now asks
+// what a finger at the control's centre would land on (e2e/lib/tour.ts), so walking the
+// whole tour at phone sizes checks every button the tour asks for.
+for (const [width, height] of [[320, 568], [360, 740], [390, 844]] as const) {
+  test(`at ${width}x${height} every control the tour asks for can be pressed`, async ({ page }) => {
+    test.setTimeout(300_000);
+    const u = await reader(`press${width}`, { acknowledged_disclaimer_at: null, tour_progress: null });
+    await stubScreens(page);
+    await start(page, u, { width, height });
+    const gate = page.getByRole('dialog', { name: /welcome to majorcycle/i });
+    await expect(async () => {
+      await gate.getByRole('checkbox').check();
+      await expect(gate.getByRole('button', { name: /continue to majorcycle/i })).toBeEnabled({ timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    await gate.getByRole('button', { name: /continue to majorcycle/i }).click();
+    await expectStep(page, 1);
+    const seen = await walk(page, 17);
+    expect(seen).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+  });
+}
+
 const SIZES: Array<[number, number]> = [
   [320, 568], [360, 740], [390, 844], [414, 896], [600, 960], [768, 1024], [844, 390], [1023, 768], [1024, 768], [1280, 800], [1440, 900], [1920, 1080],
 ];

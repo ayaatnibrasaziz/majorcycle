@@ -323,20 +323,23 @@ export function coachCopy(step: number, page: PageState, total: number, example:
         title: 'Could you sit through this?',
         body: (
           <>
-            <Figures
-              items={
-                below
-                  ? boxes
-                  : [
-                      ...boxes,
-                      { label: 'To the low', value: `−${Math.max(1, Math.round(furtherToLow(now, low)))}% more`, tone: 'ink' },
-                    ]
-              }
-            />
+            {/* ⚠️ No third box (owner, 2026-12-19). "To the low −14% more" sat beside −74%
+                and −77% and read as a mistake: those two are falls from the HIGH, and the
+                14% is a further drop in TODAY'S price, a different measure. Said in words,
+                it is the same fact without the clash. */}
+            <Figures items={boxes} />
             <P>
-              {below
-                ? 'It has already fallen further than ever before. Nothing in its past shows how much lower it could go, so be ready for more.'
-                : 'That’s the worst so far. It could fall further than ever before, so be ready for that.'}
+              {below ? (
+                'It has already fallen further than ever before. Nothing in its past shows how much lower it could go, so be ready for more.'
+              ) : (
+                <>
+                  {'To fall as far as its worst, the price would drop '}
+                  <strong>
+                    {furtherToLow(now, low) < 1 ? 'less than 1%' : `another ${Math.round(furtherToLow(now, low))}%`}
+                  </strong>
+                  {' from today. That’s the worst so far, and it could fall further, so be ready for that.'}
+                </>
+              )}
             </P>
             <p className="tour-small">The past doesn’t guarantee the future.</p>
           </>
