@@ -71,7 +71,53 @@ export const nextButton = (page: Page) =>
 /** Do what step `n` asks. `stock` is the row to open at step 9. */
 export async function act(page: Page, n: number, opts: { list?: string; stock?: string } = {}): Promise<void> {
   const wide = (page.viewportSize()?.width ?? 1280) >= 1024;
-  const press = (sel: string) => page.locator(sel).locator('visible=true').first().click();
+  /*
+   * ⚠️ A press must be one a FINGER could make (owner, 2026-12-19). Playwright's click
+   * scrolls and retries until something works, so it pressed the phone sheet's "Show
+   * results" while the lifted tab bar covered it and the reader could neither tap it nor
+   * scroll to it. So before every press: scroll the control to the middle of its own
+   * scroller, as a reader would, and ask the page what a tap at its centre would land on.
+   */
+  const press = async (sel: string) => {
+    const target = page.locator(sel).locator('visible=true').first();
+    await target.waitFor();
+    await expect
+      .poll(
+        () =>
+          target.evaluate((el) => {
+            // ⚠️ An open pop-up turns pointer events off for the rest of the page, and
+            // elementFromPoint skips anything with them off, so a bar PAINTED over the
+            // button was invisible to this check (that is how the sheet bug passed it).
+            // Ask about painting instead: switch pointer events on for everything but the
+            // tour's own dim layers, which never take a tap.
+            const style = document.createElement('style');
+            style.textContent = '*:not(.tour-root, .tour-root > :not(.tour-card, .tour-panel)) { pointer-events: auto !important; }';
+            const at = () => {
+              const r = el.getBoundingClientRect();
+              document.head.append(style);
+              try {
+                return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              } finally {
+                style.remove();
+              }
+            };
+            const mine = (h: Element | null) => !!h && (h === el || el.contains(h));
+            // Where the tour put it, first; only then where the reader could scroll it.
+            if (mine(at())) return 'ok';
+            el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+            if (mine(at())) return 'ok';
+            el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+            const hit = at();
+            if (mine(hit)) return 'ok';
+            if (!hit) return 'off screen';
+            const by = hit.closest('[data-tab-bar], header, [data-tour-card], .tour-panel, [role="dialog"]');
+            return `covered by ${by ? by.getAttribute('data-tab-bar') !== null ? 'the tab bar' : by.tagName.toLowerCase() + (by.className ? '.' + String(by.className).split(' ')[0] : '') : hit.tagName.toLowerCase()}`;
+          }),
+        { message: `step ${n}: a finger can press ${sel}`, timeout: 10_000 },
+      )
+      .toBe('ok');
+    return target.click();
+  };
   switch (n) {
     case 3:
       return press(`.run-list-card[data-list="${opts.list ?? 'asx200'}"]`);

@@ -28,13 +28,17 @@
  */
 html[data-tour-dim='on']:not([data-tour-support]) :is(header[role='banner'], [data-tab-bar], .stock-tabs, .results-toolbar):not([data-tour-holds]) {
   z-index: 310;
+  /* The bar's own border, dimmed exactly as the overlay would dim it: mixing the colour
+     54/46 with the dim's colour IS laying rgba(15,25,35,.46) over it. */
+  border-color: color-mix(in srgb, var(--border) 54%, rgb(15 25 35));
 }
 html[data-tour-dim='on']:not([data-tour-support]) :is(header[role='banner'], [data-tab-bar], .stock-tabs, .results-toolbar):not([data-tour-holds])::after {
-  /* -1px: `inset: 0` stops at the padding box, so the bar's own 1px border stayed bright —
-     a thin white line under the header and above the tab bar on every coach step.
-     Top and bottom ONLY: the lines are top/bottom borders, and a full-width bar widened by
-     1px each side scrolled every phone page sideways by 1px (tour.spec, 2026-12-19). */
-  content: ''; position: absolute; inset: -1px 0; background: rgba(15, 25, 35, .46); pointer-events: none;
+  /* `inset: 0` stops at the padding box, so the bar's border is dimmed by the
+     border-color rule above instead (owner, 2026-12-19). Growing this by 1px was tried
+     first and was wrong twice: sideways it scrolled phones by 1px, and up and down it
+     laid a second dim over the page beside the bar, a dark line along every bar
+     (and two where the header meets the stock tabs). */
+  content: ''; position: absolute; inset: 0; background: rgba(15, 25, 35, .46); pointer-events: none;
 }
 /* Room to scroll the last card on a page up beside the tour's own. */
 html[data-tour='coach'] main { padding-bottom: 75vh; }

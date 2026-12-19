@@ -434,10 +434,15 @@ export function useStage({
        * wherever the reader scrolls. Only a very tall list is cut, a screen beyond each edge,
        * so the layer is not thousands of pixels tall.
        */
+      // ⚠️ While a pop-up is open (the phone filter sheet at step 8) NO bar is lifted. The
+      // lifted bars sit at 310, above every pop-up (200), so the tab bar covered the sheet's
+      // "Show results" and the reader could neither press nor scroll to it (owner,
+      // 2026-12-19). A pop-up's own backdrop dims what is behind it anyway.
+      const modal = inSheet || !!document.querySelector('[role="dialog"][data-state="open"]');
       for (const bar of bars()) {
         // A bar INSIDE the lit area (the Results toolbar inside the ranked list at step 6)
         // is part of what is lit; dimming it left a dull strip inside a bright frame.
-        if (bar.contains(lit) || lit.contains(bar)) put(bar, 'data-tour-holds', '');
+        if (modal || bar.contains(lit) || lit.contains(bar)) put(bar, 'data-tour-holds', '');
         else if (bar.hasAttribute('data-tour-holds')) {
           bar.removeAttribute('data-tour-holds');
           written.get(bar)?.delete('data-tour-holds');

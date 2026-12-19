@@ -114,6 +114,15 @@ export function placeCard(i: PlaceInput): Placement {
     const scroll = into(lit.t, lit.h, from, areaB);
     return { mode: 'above', x, y: lit.t - scroll - GAP - cardH, w: i.cardW, scroll };
   }
+  // A wide card whose whole block does not fit under the card: the card may sit over the
+  // block's own heading, just above the part that matters (the chart). Owner, 2026-12-19:
+  // step 14's card is a few lines taller than its neighbours, so on a laptop it fell to
+  // the corner OVER the chart while 11, 13 and 15 sat above it.
+  if (i.wide && must.t > lit.t && must.h + GAP + cardH <= room) {
+    const from = areaT + cardH + GAP;
+    const scroll = into(must.t, must.h, from, areaB);
+    return { mode: 'above', x, y: must.t - scroll - GAP - cardH, w: i.cardW, scroll };
+  }
   // A short screen: keep what matters at the top and put the card in the lower-left
   // corner, over the oldest part of a chart rather than over today.
   return {
