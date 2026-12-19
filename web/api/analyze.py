@@ -163,6 +163,9 @@ _DIRECT_HOST = "aws-1-us-east-1.pooler.supabase.com"
 _DIRECT_PORT = 6543  # transaction mode: the one Supabase documents for serverless
 _DIRECT_DISABLED: bool = False
 _DIRECT_LOCAL = threading.local()
+# ticker -> (pack version, pack bytes); ~200 KB each, so 1,000 is ~200 MB at most.
+_PACK_CACHE: dict[str, tuple[int, bytes]] = {}
+_PACK_CACHE_MAX = 1000
 _DIRECT_FN = "get_cycle_bars_packed"
 
 # Custom-param validation bounds — the canonical contract (data-contracts.md §7).
@@ -260,7 +263,7 @@ def _load_price_bars(sb: Client, ticker: str, page_workers: int = 1) -> pd.DataF
                     s2 in msg
                     for s2 in (
                         "password authentication failed",
-                        "role \"mc_bars_reader\" does not exist",
+                        'role "mc_bars_reader" does not exist',
                         "permission denied",
                         "no pg_hba.conf entry",
                         "does not exist",
@@ -296,9 +299,7 @@ def _load_price_bars(sb: Client, ticker: str, page_workers: int = 1) -> pd.DataF
                     for s in ("pgrst202", "could not find", "does not exist", "not found", "404")
                 ):
                     _B64_RPC_AVAILABLE = False
-                    logger.warning(
-                        "%s RPC not deployed — using %s", _B64_RPC_NAME, _CYCLE_RPC_NAME
-                    )
+                    logger.warning("%s RPC not deployed — using %s", _B64_RPC_NAME, _CYCLE_RPC_NAME)
                     break
                 if attempt < 2:
                     time.sleep(0.3 * (attempt + 1))
@@ -466,9 +467,73 @@ def _direct_conn() -> Any:
     if not dsn:
         return None
     import psycopg  # lazy: a missing wheel must never break the REST path
+
     conn = psycopg.connect(dsn, connect_timeout=10, prepare_threshold=None, autocommit=True)
     _DIRECT_LOCAL.conn = conn
     return conn
+
+
+def _prefetch_packs(tickers: list[str]) -> dict[str, bytes] | None:
+    """Every pack for one request, from this instance's memory where it is current.
+
+    ⚡ 2026-12-19. Under a whole-market screen each pack read averaged 140-260 ms
+    against ~2 ms alone: the Micro database reads ~200 KB of TOAST per ticker,
+    865 times, and its cache cannot hold them beside everything else. So:
+
+    1. ONE small query asks for the 25 tickers' `version` (bumped by the price_bars
+       trigger whenever bars change) - no pack bytes are read.
+    2. A pack this instance already holds AT THAT VERSION is used from memory.
+    3. The rest arrive in ONE statement, not 25.
+
+    A pack is never used at a version other than the one the database reports, so
+    the cache cannot serve bars from before a nightly refresh. Returns None (the
+    caller falls back to the per-ticker path) on any failure.
+    """
+    if _DIRECT_DISABLED or len(tickers) < 2:
+        return None
+    try:
+        conn = _direct_conn()
+        if conn is None:
+            return None
+        with conn.cursor() as cur:
+            cur.execute(
+                "select ticker, version from public.get_cycle_pack_versions(%s)", (tickers,)
+            )
+            versions = {t: v for t, v in cur.fetchall()}
+        out: dict[str, bytes] = {}
+        need: list[str] = []
+        for t in tickers:
+            held = _PACK_CACHE.get(t)
+            if held is not None and t in versions and held[0] == versions[t]:
+                out[t] = held[1]
+            elif t in versions:
+                need.append(t)
+        if need:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "select u.t, public.get_cycle_bars_packed(u.t) from unnest(%s::text[]) as u(t)",
+                    (need,),
+                    binary=True,
+                )
+                for t, blob in cur.fetchall():
+                    if blob:
+                        b = bytes(blob)
+                        out[t] = b
+                        _PACK_CACHE[t] = (versions[t], b)
+        if len(_PACK_CACHE) > _PACK_CACHE_MAX:
+            for k in list(_PACK_CACHE)[: len(_PACK_CACHE) - _PACK_CACHE_MAX]:
+                _PACK_CACHE.pop(k, None)
+        return out
+    except Exception as e:  # noqa: BLE001
+        logger.warning("pack prefetch failed, per-ticker reads instead: %s", type(e).__name__)
+        conn = getattr(_DIRECT_LOCAL, "conn", None)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:  # noqa: BLE001
+                pass
+            _DIRECT_LOCAL.conn = None
+        return None
 
 
 def _bin_to_df(blob: bytes) -> pd.DataFrame | None:
@@ -488,9 +553,7 @@ def _bin_to_df(blob: bytes) -> pd.DataFrame | None:
         return None
     expected = 4 + n * 4 + n * 8 * 3
     if len(blob) != expected:
-        raise ValueError(
-            f"{_DIRECT_FN} returned {len(blob)} bytes but n={n} implies {expected}"
-        )
+        raise ValueError(f"{_DIRECT_FN} returned {len(blob)} bytes but n={n} implies {expected}")
     off = 4
     days = np.frombuffer(blob[off : off + n * 4], dtype=">i4").astype("int64")
     off += n * 4
@@ -529,9 +592,7 @@ def _b64_to_df(payload: dict[str, Any]) -> pd.DataFrame | None:
     def _col(key: str, dtype: str) -> np.ndarray[Any, np.dtype[Any]]:
         arr = np.frombuffer(base64.b64decode(payload.get(key) or ""), dtype=dtype)
         if len(arr) != n:
-            raise ValueError(
-                f"{_B64_RPC_NAME} column {key!r} has {len(arr)} values but n={n}"
-            )
+            raise ValueError(f"{_B64_RPC_NAME} column {key!r} has {len(arr)} values but n={n}")
         return arr
 
     # `.astype` also converts big-endian to native and makes the arrays writable;
@@ -733,7 +794,9 @@ def _row_to_fundamentals(
         # Normalised on read too — same reason as web/api/cycle.py.
         snapshot = normalise_fundamentals(FundamentalsSnapshot(**clean))
     except TypeError as e:
-        logger.warning("FundamentalsSnapshot reconstruction failed for %s: %s", row.get("ticker"), e)
+        logger.warning(
+            "FundamentalsSnapshot reconstruction failed for %s: %s", row.get("ticker"), e
+        )
         snapshot = None
     return row, snapshot
 
@@ -784,9 +847,7 @@ _SCREENER_FIELDS = (
 _HISTORY_HIGH_BARS = 252
 
 
-def _screener_fundamentals(
-    snapshot: FundamentalsSnapshot | None, df: Any = None
-) -> dict[str, Any]:
+def _screener_fundamentals(snapshot: FundamentalsSnapshot | None, df: Any = None) -> dict[str, Any]:
     """Pull the display-only screener subset out of a FundamentalsSnapshot.
 
     ⚠️ Also ships `history_high`: the highest high in our own last 252 bars — audit
@@ -834,8 +895,7 @@ def _resolve_params(body: dict[str, Any]) -> tuple[CycleParams | None, str | Non
             lookback = int(body["lookbackBars"])
         except (KeyError, TypeError, ValueError):
             return None, (
-                "custom preset requires numeric pullbackThreshold, "
-                "profitThreshold and lookbackBars"
+                "custom preset requires numeric pullbackThreshold, profitThreshold and lookbackBars"
             )
         for name, value in (
             ("pullback_threshold", pullback),
@@ -914,6 +974,8 @@ def run_analysis(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
 
     # One request for the whole chunk's fundamentals; per-ticker only as a fallback.
     prefetched = _load_fundamentals_batch(sb, tickers) if len(tickers) > 1 else None
+    # Price packs for the whole chunk, from memory where current (see _prefetch_packs).
+    packs = _prefetch_packs(tickers)
 
     # Tickers that failed for a TRANSIENT reason (every retry raised), as opposed to a
     # definite "no result": not in the universe, retired, or too little history.
@@ -947,7 +1009,8 @@ def run_analysis(body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     return ticker, None  # not in universe
                 if _is_retired(row):
                     return ticker, None  # no longer trades — never rated
-                df = _load_price_bars(sb, ticker, page_workers)
+                blob = packs.get(ticker) if packs is not None and attempt == 0 else None
+                df = _bin_to_df(blob) if blob else _load_price_bars(sb, ticker, page_workers)
                 if df is None or df.empty:
                     return ticker, None
                 analysis = analyze_ticker(ticker, df, fundamentals, params)
