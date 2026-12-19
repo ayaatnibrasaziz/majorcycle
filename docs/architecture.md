@@ -1301,7 +1301,10 @@ handles every answer Supabase can give, whichever way that switch is set:
 | an empty identity list (on), or `422 user_already_exists` (off) | "You already have an account" (`signUpFoundExistingAccount`, `signUpErrorIsExistingAccount`) |
 | any other error | its plain-words message, on the form |
 
-Accounts made before the switch and never confirmed can sign in once it is off. The cost the
+⚠️ **An account made before the switch and never confirmed still CANNOT sign in** — Supabase
+answers `400 email_not_confirmed` with the switch off too (measured 2026-12-19; my plan had
+said the opposite). Signing UP again with the same address signs them straight in and
+confirms it, so the sign-in error now says exactly that (`friendlyAuthError`). The cost the
 owner accepted: an account can be opened with an address that is not the opener's, and a
 mistyped address surfaces only at a password reset. Bots still meet Turnstile, and Meta still
 counts a registration only when the first-login window is accepted. Guarded by

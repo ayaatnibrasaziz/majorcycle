@@ -25,8 +25,13 @@ export function friendlyAuthError(message: string): string {
   if (m.includes('invalid login credentials')) {
     return "That email or password doesn't match our records.";
   }
+  // Since "Confirm email" went OFF (2026-12-19) no link is coming, and Supabase still
+  // refuses an account made before the switch that never confirmed (measured: 400
+  // email_not_confirmed). Signing UP again with the same address is what works — it
+  // signs them straight in and confirms the account (measured), and with the switch
+  // back ON it sends a fresh link instead. So the message names that, either way.
   if (m.includes('email not confirmed')) {
-    return 'Please confirm your email first — check your inbox for the link.';
+    return 'This email was never confirmed. Sign up again with the same email to finish — you’ll go straight in.';
   }
   // ⚠️ "already BEEN registered" is a different string from "already registered"
   // and does not contain it. Supabase sends both wordings depending on the call

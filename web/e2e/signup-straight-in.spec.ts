@@ -26,7 +26,6 @@ import { signUpErrorIsExistingAccount } from '@/lib/authErrors';
 import { POST_AUTH_HOME } from '@/lib/url';
 import { passCaptchaForTests } from './lib/captcha';
 import { HAVE_SERVICE_ROLE } from './lib/throwawayUser';
-import { signInThroughTheForm } from './lib/session';
 
 test.describe('the rule: which sign-up ERRORS mean "this address has an account"', () => {
   test('the code is the contract, and the wording is the fallback', () => {
@@ -217,16 +216,17 @@ test.describe('"Confirm email" OFF: the other answers', () => {
 });
 
 /**
- * The switch-over (2026-12-19, ONE DAY ONLY): this code merges BEFORE "Confirm email" is
- * turned off in Supabase, and the merge check allows no skipped test. While the switch is
- * still ON, the real checks record that and stop, sending nothing (a real sign-up would
- * email an address that cannot receive it). The follow-up commit, made after the switch,
- * replaces this with a hard assertion that the switch is OFF.
+ * The owner's decision (2026-12-19) is that Supabase's "Confirm email" stays OFF. It is a
+ * switch in a dashboard, not in this repo, so the real checks begin by asserting it: if
+ * someone turns it back on, this goes red and says why, instead of the checks below
+ * failing in ways that point elsewhere (or sending real confirmation emails to addresses
+ * that cannot receive them).
  */
-async function emailStepStillOn(): Promise<boolean> {
-  if (await realAutoconfirm()) return false;
-  test.info().annotations.push({ type: 'switch-over', description: '"Confirm email" still ON in Supabase; real check not run' });
-  return true;
+async function expectEmailStepOff(): Promise<void> {
+  expect(
+    await realAutoconfirm(),
+    'Supabase → Authentication → Sign In / Providers → "Confirm email" must be OFF (owner, 2026-12-19)',
+  ).toBe(true);
 }
 
 /** Is "Confirm email" off on the REAL project? Asked of Supabase, never assumed. */
@@ -255,7 +255,7 @@ test.describe('against the REAL Supabase', () => {
   });
 
   test('a new address through the form: straight into the app, or "Check your email" — whichever the setting says', async ({ page }) => {
-    if (await emailStepStillOn()) return;
+    await expectEmailStepOff();
     const email = `signup-e2e-${randomUUID().slice(0, 12)}@example.com`;
     made.push(email);
     await passCaptchaForTests(page);
@@ -271,8 +271,8 @@ test.describe('against the REAL Supabase', () => {
     expect((data as { acknowledged_disclaimer_at: string | null }).acknowledged_disclaimer_at).toBeNull();
   });
 
-  test('an account made before the switch, never confirmed, can now sign in', async ({ page }) => {
-    if (await emailStepStillOn()) return;
+  test('an account made before the switch, never confirmed, is told how to get in', async ({ page }) => {
+    await expectEmailStepOff();
     const email = `unconfirmed-e2e-${randomUUID().slice(0, 12)}@example.com`;
     const password = `E2e!unconf-${randomUUID().slice(0, 8)}`;
     made.push(email);
@@ -280,12 +280,19 @@ test.describe('against the REAL Supabase', () => {
     // link. No email is sent by an admin create.
     const { error } = await admin().auth.admin.createUser({ email, password, email_confirm: false });
     expect(error).toBeNull();
-    await signInThroughTheForm(page, { email, password });
-    await expect(page).toHaveURL(POST_AUTH_HOME, { timeout: 45_000 });
+    // Supabase still refuses it with the switch off (measured 2026-12-19: 400
+    // email_not_confirmed), so the sign-in page must say what DOES work, not promise a link.
+    await passCaptchaForTests(page);
+    await page.goto('/login');
+    await page.fill('input#email', email);
+    await page.fill('input#password', password);
+    await page.getByRole('button', { name: /^sign in$/i }).click();
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(/sign up again with the same email/i, { timeout: 30_000 });
+    await expect(page.getByRole('main').getByRole('alert')).not.toContainText(/inbox/i);
   });
 
   test('one of them signing UP again with the same address is not left stuck', async ({ page }) => {
-    if (await emailStepStillOn()) return;
+    await expectEmailStepOff();
     const email = `resignup-e2e-${randomUUID().slice(0, 12)}@example.com`;
     made.push(email);
     const { error } = await admin().auth.admin.createUser({ email, password: `E2e!old-${randomUUID().slice(0, 8)}`, email_confirm: false });
@@ -295,15 +302,12 @@ test.describe('against the REAL Supabase', () => {
     await page.fill('input#email', email);
     await page.fill('input#password', `E2e!new-${randomUUID().slice(0, 8)}`);
     await page.getByRole('button', { name: /create free account/i }).click();
-    // Supabase may sign them in with the new password, or say the address is taken.
-    // Either is a way forward. A raw error or a "Check your email" that never comes is not.
-    const inApp = page.waitForURL(POST_AUTH_HOME, { timeout: 45_000 }).then(() => 'in');
-    const exists = page
-      .getByRole('heading', { name: /you already have an account/i })
-      .waitFor({ timeout: 45_000 })
-      .then(() => 'exists');
-    expect(['in', 'exists']).toContain(await Promise.race([inApp, exists]));
-    await expect(page.getByRole('heading', { name: /check your email/i })).toHaveCount(0);
-    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+    // What the sign-in message tells them to do, and it must work: Supabase signs them in
+    // with the new password and marks the address confirmed (measured 2026-12-19).
+    await expect(page).toHaveURL(POST_AUTH_HOME, { timeout: 45_000 });
+    await expect(page.getByRole('heading', { name: /welcome to majorcycle/i })).toBeVisible({ timeout: 30_000 });
+    const { data: users } = await admin().from('profiles').select('id').eq('email', email).single();
+    const { data: u } = await admin().auth.admin.getUserById((users as { id: string }).id);
+    expect(u.user?.email_confirmed_at, 'signing up again confirms the address').toBeTruthy();
   });
 });
