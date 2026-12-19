@@ -1027,8 +1027,14 @@
   </div>
 
   <div class="meta-note">
+    <strong>Since 2026-12-19, &ldquo;Confirm email&rdquo; is OFF in Supabase</strong> (owner:
+    about 4 in 10 email sign-ups never clicked the link), so <strong>Confirm sign up is no
+    longer sent</strong>: an email sign-up is signed straight in. The template stays pasted in
+    the dashboard and committed here, because the sign-up form still shows &ldquo;Check your
+    email&rdquo; if the setting is ever switched back on.<br><br>
     <strong>The site itself triggers only three of the thirteen</strong> (checked against the
-    code, 2026-10-13): <strong>Confirm sign up</strong> (signing up with email and password),
+    code, 2026-10-13): <strong>Confirm sign up</strong> (signing up with email and password &mdash;
+    not sent while &ldquo;Confirm email&rdquo; is off, above),
     <strong>Reset password</strong> (&ldquo;Forgot password&rdquo;) and <strong>Password
     changed</strong> (changing it on /account or after a reset). Nothing on the site offers a
     passwordless sign-in or a way to change your email address, so <em>Magic link</em>,
