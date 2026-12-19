@@ -130,7 +130,7 @@ test.describe('friendlyAuthError — what a failed sign-in is allowed to say', (
 
   const MAPPED: Array<[string, RegExp]> = [
     ['Invalid login credentials', /doesn't match our records/],
-    ['Email not confirmed', /confirm your email first/],
+    ['Email not confirmed', /sign up again with the same email/i],
     ['User already registered', /already exists/],
     ['A user with this email address has already been registered', /already exists/],
     ['Email rate limit exceeded', /too many attempts/i],
