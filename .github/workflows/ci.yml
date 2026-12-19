@@ -161,8 +161,14 @@ jobs:
     # 2026-09-22: 8 shards (16 browsers) ran clean in 7.6 min; 16 shards (32 browsers)
     # got 504s from auth and 500s from the price-history RPC, and 14 tests failed on
     # timeouts that were the database's, not the code's. More shards needs more database.
+    #
+    # ⚠️ AT MOST FOUR AT ONCE, 2026-12-19. Ten shards at once took the LIVE site down:
+    # with the daily Disk IO budget spent, the database fell to its baseline and
+    # stopped answering, so readers could not sign in for two hours until a restart.
+    # The suite stays split ten ways (each shard ~4-5 min); only the overlap is capped.
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     # ⚠️ A hang here used to be INVISIBLE. GitHub's default is 6 hours, so the
