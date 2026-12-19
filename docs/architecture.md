@@ -1270,7 +1270,9 @@ control's own box, and therefore cannot repeat the 18px defect.
 ### 7.2b Signed-out trial flow, and why signup comes first
 
 Checkout needs a session (the webhook maps Stripe → our user by an id in the subscription
-metadata), and a new account needs email confirmation before one exists. So an account
+metadata), so a new account must exist and be signed in first. (Until 2026-12-19 that also
+meant clicking a confirmation email; Supabase's "Confirm email" is now OFF, and an email
+sign-up answers with a session — see "Sign-up without the email step" below.) So an account
 genuinely must be created before a trial can start — the only question was whether that
 felt like one flow or a dead end. It used to be a dead end: signup ignored `next`
 entirely and always landed on `/stocks`, so someone who clicked "Start 7-day free trial"
@@ -1281,10 +1283,31 @@ Now the destination rides through the whole loop:
 
 ```
 /pricing (signed out) → /signup?next=/account
-   → confirm email (or Google, which signs in directly)
-   → /auth/callback → safeNextPath → /account
+   → signed straight in (email, since 2026-12-19) → safeNextPath → /account
+     (Google: /auth/callback → safeNextPath → /account; with "Confirm email" ON,
+      the email link takes the same /auth/callback route)
    → Subscription card, "Start free trial" → StartTrialModal → Stripe
 ```
+
+**Sign-up without the email step (owner, 2026-12-19).** 7 of 18 email sign-ups from 2 to
+19 Dec never clicked the confirmation link, and every Google sign-up got in. "Confirm email"
+is now OFF in Supabase (Authentication → Sign In / Providers → Email), and `SignupForm`
+handles every answer Supabase can give, whichever way that switch is set:
+
+| Supabase answers | The form does |
+|---|---|
+| a session ("Confirm email" off) | GA `sign_up`, clears any recovery marker, hard-navigates to `next` |
+| no session ("Confirm email" on) | the "Check your email" screen, kept on purpose so switching back is safe |
+| an empty identity list (on), or `422 user_already_exists` (off) | "You already have an account" (`signUpFoundExistingAccount`, `signUpErrorIsExistingAccount`) |
+| any other error | its plain-words message, on the form |
+
+Accounts made before the switch and never confirmed can sign in once it is off. The cost the
+owner accepted: an account can be opened with an address that is not the opener's, and a
+mistyped address surfaces only at a password reset. Bots still meet Turnstile, and Meta still
+counts a registration only when the first-login window is accepted. Guarded by
+`e2e/signup-straight-in.spec.ts`, whose real-Supabase half reads `mailer_autoconfirm` from
+`/auth/v1/settings` and checks the matching behaviour, so the code and the dashboard cannot
+disagree in silence.
 
 The plan choice itself is **not** carried (owner decision, 2026-07-29 — an earlier version
 preselected it and showed a "pick up where you left off" banner; simpler is better, and

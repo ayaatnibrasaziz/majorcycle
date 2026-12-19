@@ -87,3 +87,28 @@ export function signUpFoundExistingAccount(
 ): boolean {
   return Array.isArray(user?.identities) && user.identities.length === 0;
 }
+
+/**
+ * The OTHER way Supabase says "this address already has an account": as an ERROR.
+ *
+ * With "Confirm email" switched OFF (owner, 2026-12-19: the email step lost about 4 in
+ * 10 email sign-ups), Supabase no longer hides it behind an empty identity list. It
+ * answers `422 user_already_exists`, "User already registered". Both answers must reach
+ * the same "You already have an account" screen, so the form asks this as well as
+ * `signUpFoundExistingAccount`, and works whichever way the setting is.
+ *
+ * The CODE is the contract; the wording is a fallback for an older server that sends
+ * no code. The phrases are the ones `friendlyAuthError` already knows, verbatim.
+ */
+export function signUpErrorIsExistingAccount(
+  err: { code?: string | null; message?: string | null } | null | undefined,
+): boolean {
+  if (!err) return false;
+  if (err.code === 'user_already_exists' || err.code === 'email_exists') return true;
+  const m = (err.message ?? '').toLowerCase();
+  return (
+    m.includes('already registered') ||
+    m.includes('already been registered') ||
+    m.includes('already exists')
+  );
+}

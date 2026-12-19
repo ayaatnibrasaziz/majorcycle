@@ -14,7 +14,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formErrorReason, track } from '@/lib/analytics';
 import { createBrowserClient, takeSignUpReplyUser } from '@/lib/supabase/client';
-import { friendlyAuthError, signUpFoundExistingAccount } from '@/lib/authErrors';
+import {
+  friendlyAuthError,
+  signUpErrorIsExistingAccount,
+  signUpFoundExistingAccount,
+} from '@/lib/authErrors';
 import { POST_AUTH_HOME, getSiteURL, safeNextPath } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
 import { useCaptcha } from '@/components/Turnstile';
@@ -42,7 +46,8 @@ const freeFeatures = [
 ];
 
 export function SignupForm() {
-  // Where to land AFTER the confirmation email is clicked. Signup previously dropped
+  // Where to land after signing up: straight away when Supabase signs the reader in
+  // ("Confirm email" off), or after the confirmation link (on). Signup previously dropped
   // this on the floor and always went to /stocks, which is why someone who arrived
   // from "Start 7-day free trial" on /pricing was bounced back to a page telling them
   // to create the account they'd just created (F3 Step 10, owner-reported).
@@ -141,7 +146,20 @@ export function SignupForm() {
         ...captcha.options,
       },
     });
-    if (authError) {
+    // The address already has an account. Supabase says so in one of two ways, by
+    // whether "Confirm email" is on: an empty identity list (on) or an error (off).
+    // Both reach the same screen; neither made an account or sent an email.
+    const foundExisting = authError
+      ? signUpErrorIsExistingAccount(authError)
+      : signUpFoundExistingAccount(data.user ?? takeSignUpReplyUser());
+    if (foundExisting) {
+      captcha.renew();
+      setPassword('');
+      setLoading(false);
+      track('form_error', { form: 'signup', reason: 'account_exists' });
+      setExisting(true);
+      window.scrollTo({ top: 0 });
+    } else if (authError) {
       // The token is spent; a retry needs a fresh one. Only on failure — on
       // success the form is replaced (see LoginForm for why that matters).
       captcha.renew();
@@ -149,15 +167,21 @@ export function SignupForm() {
       setError(message);
       track('form_error', { form: 'signup', reason: formErrorReason(message) });
       setLoading(false);
-    } else if (signUpFoundExistingAccount(data.user ?? takeSignUpReplyUser())) {
-      // No account was made and no email went out. Say so, and point to sign-in.
-      captcha.renew();
-      setPassword('');
-      setLoading(false);
-      track('form_error', { form: 'signup', reason: 'account_exists' });
-      setExisting(true);
-      window.scrollTo({ top: 0 });
+    } else if (data.session) {
+      // "Confirm email" is OFF (owner, 2026-12-19): Supabase signed them in with the
+      // account. Straight in, like a Google sign-up — the first-login window and the
+      // tour open on arrival. GA only; Meta hears the registration from the server
+      // when they press Continue on that window (lib/metaPixel.ts, metaEventFor).
+      // The button stays "Creating account…" (loading) until the page changes.
+      track('sign_up', { method: 'email' });
+      // Same as a password sign-in: a stale recovery marker must not trap a fresh
+      // session on the set-a-password page (LoginForm).
+      await fetch('/auth/recovery-done', { method: 'POST' }).catch(() => {});
+      // Hard navigation so the new auth cookies go with the request (LoginForm).
+      window.location.assign(next);
     } else {
+      // No session: "Confirm email" is ON, and the link is on its way. This screen is
+      // kept on purpose while the setting is off, so switching it back on is safe.
       // GA only. Meta hears the registration from the server at the first completed
       // sign-in, never at the form (lib/metaPixel.ts, metaEventFor).
       track('sign_up', { method: 'email' });
