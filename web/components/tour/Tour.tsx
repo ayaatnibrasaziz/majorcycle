@@ -188,6 +188,19 @@ export function Tour({
     if (rows) goTo(Math.max(6, step), { run: 'example', market: list, ...summary(rows) });
   };
 
+  // The list on screen is the reader's own LATEST screen, which may not be the one the tour
+  // began with: someone who chose "Finish later" and ran another screen before coming back
+  // (owner, 2026-12-20, the welcome email's "Take the tour") reads THAT list, so the counts
+  // the last page recaps follow it rather than the first one.
+  const ownRows = !spot && !example && step >= 6 && step <= 9 && !running ? analysis.results : null;
+  useEffect(() => {
+    if (!ownRows?.length) return;
+    const now = summary(ownRows);
+    if (now.scored === p.scored && now.good === p.good) return;
+    const id = window.setTimeout(() => setP((cur) => ({ ...cur, ...now })), 0);
+    return () => window.clearTimeout(id);
+  }, [ownRows, p.scored, p.good]);
+
   // A reader who picks the tour up on another device has no screen of their own there.
   const lostResults =
     !spot && !example && step >= 6 && step <= 9 && !running && analysis.results.length === 0;
