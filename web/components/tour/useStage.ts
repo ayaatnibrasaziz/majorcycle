@@ -469,10 +469,23 @@ export function useStage({
       // "Show results" and the reader could neither press nor scroll to it (owner,
       // 2026-12-19). A pop-up's own backdrop dims what is behind it anyway.
       const modal = inSheet || !!document.querySelector('[role="dialog"][data-state="open"]');
+      // ⚠️ While the light is MOVING, a bar it is passing over stays under it (owner,
+      // 2026-12-20). Step 6 to 7 shrinks the light from the ranked list up past the Results
+      // toolbar to "Constructive or better", and the lifted toolbar hid the light on its way:
+      // the search box covered the very thing the reader was meant to follow. Once the light
+      // has landed the bar is lifted again, which changes nothing where the light is not.
+      // Only a bar that was ALREADY under the light: one lifted and dimmed until now (the
+      // phone's tab bar under a tall list) would flash bright for the move and dim again.
+      const moving = !!glide.from && now - glide.at < glide.ms ? ringBox.current : null;
+      const crossing = (bar: HTMLElement) => {
+        if (!moving || !bar.hasAttribute('data-tour-holds')) return false;
+        const r = bar.getBoundingClientRect();
+        return moving.l < r.right && moving.l + moving.w > r.left && moving.t < r.bottom && moving.t + moving.h > r.top;
+      };
       for (const bar of bars()) {
         // A bar INSIDE the lit area (the Results toolbar inside the ranked list at step 6)
         // is part of what is lit; dimming it left a dull strip inside a bright frame.
-        if (modal || bar.contains(lit) || lit.contains(bar)) put(bar, 'data-tour-holds', '');
+        if (modal || bar.contains(lit) || lit.contains(bar) || crossing(bar)) put(bar, 'data-tour-holds', '');
         else if (bar.hasAttribute('data-tour-holds')) {
           bar.removeAttribute('data-tour-holds');
           written.get(bar)?.delete('data-tour-holds');
