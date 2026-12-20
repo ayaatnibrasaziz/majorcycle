@@ -7,7 +7,7 @@ import { GoogleButton } from '@/components/GoogleButton';
 import { track } from '@/lib/analytics';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { friendlyAuthError } from '@/lib/authErrors';
-import { getSiteURL, safeNextPath } from '@/lib/url';
+import { getSiteURL, safeNextPath, withTourMark } from '@/lib/url';
 
 // ── Minimal typings for the Google Identity Services (GIS) client ────────────
 interface CredentialResponse {
@@ -145,7 +145,7 @@ export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' 
       // cookie propagation and momentarily bounce through /login before the new
       // session is visible to middleware — the "goes back to sign-in, then logs
       // in" delay. A full document load makes middleware see the session first try.
-      window.location.assign(safeNextPath(next));
+      window.location.assign(withTourMark(safeNextPath(next), window.location.hash));
     },
     [next, onError]
   );

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+import { passCaptchaForTests } from './lib/captcha';
 import { signInAs } from './lib/session';
 import { createThrowawayUser, HAVE_SERVICE_ROLE, type ThrowawayUser } from './lib/throwawayUser';
 import { act, expectStep, measure, nextButton, settled, stubScreens, tourCard } from './lib/tour';
@@ -239,6 +240,37 @@ test('Finish later puts it away, and Account brings it back to the same step', a
   await page.waitForTimeout(1_000);
   await expect(page.locator('[data-tour-root]')).toHaveCount(0);
   await page.locator('[data-tour-row]').click();
+  await expectStep(page, 4);
+});
+
+test('the welcome email\'s button (/run#tour) opens the tour, even through sign-in', async ({ page }) => {
+  test.setTimeout(180_000);
+  // Owner, 2026-12-20: the welcome email ends on "Take the 2-minute tour". Most readers
+  // open it on a phone where they are not signed in, so the mark has to survive /login.
+  const u = await reader('mail', { tour_progress: { status: 'later', step: 4, market: 'asx200' } });
+  page.setDefaultTimeout(30_000);
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await passCaptchaForTests(page);
+  await page.goto('/run#tour');
+  await expect(page).toHaveURL(/\/login\?next=%2Frun#tour$/);
+  await page.fill('input#email', u.email);
+  await page.fill('input#password', u.password);
+  await page.getByRole('button', { name: /^sign in$/i }).click();
+  await page.waitForURL((url) => url.pathname === '/run', { timeout: 45_000 });
+  await expectStep(page, 4);
+  // The mark is wiped, so a reload does not open it again.
+  await expect.poll(() => new URL(page.url()).hash).toBe('');
+  // Control: the same page without the mark opens nothing.
+  await tourCard(page).getByRole('button', { name: 'Finish later' }).click();
+  await expectStep(page, 'spot');
+  await settled(page);
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  await page.goto('/run');
+  await page.waitForTimeout(1_500);
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  // And signed in, the mark opens it straight away.
+  await page.goto('/run#tour');
   await expectStep(page, 4);
 });
 

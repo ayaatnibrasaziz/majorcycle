@@ -112,3 +112,13 @@ export const MAX_RETURN_QUERY = 1024;
 export function returnPath(pathname: string, search: string): string {
   return search && search.length <= MAX_RETURN_QUERY ? `${pathname}${search}` : pathname;
 }
+
+/**
+ * The welcome email's button is `/run#tour`. A signed-out reader is sent to /login
+ * first, and the browser keeps the `#tour` on that address but the server never sees it,
+ * so `next` alone would lose it. Signing in hands it back on (only this one mark: no
+ * other fragment is carried, so nothing a page put there can ride along).
+ */
+export function withTourMark(next: string, hash: string): string {
+  return hash === '#tour' && !next.includes('#') ? `${next}#tour` : next;
+}

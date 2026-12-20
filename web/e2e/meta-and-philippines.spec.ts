@@ -27,10 +27,11 @@ import {
   formatCharge,
 } from '@/lib/pricing';
 import { currencyForCountry } from '@/lib/stripe';
-import { LEARN_ARTICLES } from '@/lib/learn';
+import { withTourMark } from '@/lib/url';
 import { SITE } from '@/lib/email/format';
 import {
-  WELCOME_START_HERE,
+  WELCOME_EXAMPLE,
+  WELCOME_TOUR_PATH,
   WELCOME_UTM,
   buildWelcomeEmail,
   welcomeEmailAllowed,
@@ -49,7 +50,7 @@ import { ctaTarget, uiLabel } from '@/components/FunnelTracker';
  *     address itself, no name, no IP, and nothing at all from test-mode Stripe;
  *   - a Meta ad's landing page is still counted (`fbclid`), yet Google never receives it;
  *   - the pixel's script origin is two paths, never the whole Meta host;
- *   - the welcome email lists every Learn article and can never be sent from a dev
+ *   - the welcome email teaches the drawdown chart on one dated example, opens the tour, and can never be sent from a dev
  *     server, a preview or to a test address.
  */
 
@@ -350,27 +351,55 @@ test.describe('funnel: which links count as a call to action', () => {
 
 // ── The welcome email ────────────────────────────────────────────────────────────
 test.describe('the one welcome email', () => {
-  test('it links every Learn article, start-here pieces first, and offers the trial', () => {
-    const { bodyHtml, text } = buildWelcomeEmail('Maria');
-    for (const a of LEARN_ARTICLES) {
-      // SITE, not a literal: the test server sets NEXT_PUBLIC_SITE_URL to localhost.
-      const url = `${SITE}/learn/${a.slug}`;
-      expect(bodyHtml, a.slug).toContain(url);
-      expect(text, a.slug).toContain(url);
+  // Owner, 2026-12-20: the welcome email teaches the tour's idea on one dated example
+  // and ends on a button that opens the tour. Every figure is read from WELCOME_EXAMPLE,
+  // so a figure in the prose can never disagree with the table (CLAUDE.md 11c-v).
+  test('it states the example from one constant, in both halves, and opens the tour', () => {
+    const { subject, bodyHtml, text } = buildWelcomeEmail('Maria');
+    const x = WELCOME_EXAMPLE;
+    const figures = [
+      `${Math.abs(x.todayPct).toFixed(1)}%`,
+      `${Math.abs(x.typicalPct).toFixed(1)}%`,
+      `${Math.abs(x.deepestPct).toFixed(1)}%`,
+      `+${x.typicalRisePct}%`,
+      `${x.label} ${x.rating}`,
+      x.asOf,
+      x.name,
+    ];
+    for (const f of figures) {
+      expect(bodyHtml, `html: ${f}`).toContain(f);
+      expect(text, `text: ${f}`).toContain(f);
     }
-    // Both start-here slugs still exist — if one is renamed, this says so.
-    for (const slug of WELCOME_START_HERE) {
-      expect(LEARN_ARTICLES.some((a) => a.slug === slug), slug).toBe(true);
+    // Control: the check is value-sensitive, not merely finding a digit.
+    expect(text).not.toContain(`${(Math.abs(x.todayPct) + 0.1).toFixed(1)}% below its high`);
+    expect(subject.toLowerCase()).toContain('beat the market');
+    // The owner's caution, in both halves.
+    for (const half of [bodyHtml, text]) {
+      expect(half).toMatch(/Only buy what you know|ONLY BUY WHAT YOU KNOW/);
+      expect(half).toContain('Do your own research');
     }
-    const first = WELCOME_START_HERE.map((s) => text.indexOf(`/learn/${s}`));
-    const others = LEARN_ARTICLES.filter((a) => !(WELCOME_START_HERE as readonly string[]).includes(a.slug))
-      .map((a) => text.indexOf(`/learn/${a.slug}`));
-    expect(Math.max(...first)).toBeLessThan(Math.min(...others));
+    // The button opens the tour: /run, campaign tags, then #tour last.
+    const tour = new RegExp(`${SITE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/run\\?[^\\s"#]*utm_content=tour[^\\s"#]*#tour`);
+    expect(text).toMatch(tour);
+    expect(bodyHtml.replace(/&amp;/g, '&')).toMatch(tour);
+    expect(WELCOME_TOUR_PATH).toBe('/run#tour');
+    // Both pictures are referenced and exist in /public, where an email client fetches them.
+    for (const file of ['email-drawdown.png', 'email-profit.png']) {
+      expect(bodyHtml).toContain(`${SITE}/${file}`);
+      expect(readFileSync(resolve(__dirname, '..', 'public', file)).length).toBeGreaterThan(10_000);
+    }
     expect(text).toContain(`${SITE}/account`);
     expect(text).toContain('not financial advice');
     expect(text).toContain(`${SITE}/contact`);
     // noreply@ is unmonitored: the email must never ask for a reply.
     expect(text.toLowerCase()).not.toMatch(/reply to this|just reply|hit reply/);
+  });
+
+  test('signing in keeps the tour mark, and only that mark', () => {
+    expect(withTourMark('/run', '#tour')).toBe('/run#tour');
+    expect(withTourMark('/run', '')).toBe('/run');
+    expect(withTourMark('/run', '#other')).toBe('/run');
+    expect(withTourMark('/stocks/us/AAPL#cycle', '#tour')).toBe('/stocks/us/AAPL#cycle');
   });
 
   // Measuring (owner, 2026-12-03): every link the reader can follow carries the campaign
@@ -384,8 +413,8 @@ test.describe('the one welcome email', () => {
         .filter((u) => !/\/email-[a-z]+\.png$/.test(u));
     for (const [half, body] of [['html', bodyHtml], ['text', text]] as const) {
       const found = links(body);
-      // Control: the articles, the trial and the contact page — not an empty sweep.
-      expect(found.length, `${half}: links found`).toBeGreaterThanOrEqual(LEARN_ARTICLES.length + 2);
+      // Control: the tour, the trial and the contact page — not an empty sweep.
+      expect(found.length, `${half}: links found`).toBeGreaterThanOrEqual(3);
       for (const u of found) {
         const q = new URL(u).searchParams;
         expect(q.get('utm_source'), `${half}: ${u}`).toBe(WELCOME_UTM.utm_source);
