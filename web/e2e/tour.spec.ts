@@ -22,7 +22,7 @@ test.afterAll(async () => {
 });
 
 const days = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
-type Saved = { status: string; step: number; market?: string; run?: string; stock?: string };
+type Saved = { status: string; step: number; market?: string; run?: string; stock?: string; scored?: number; good?: number };
 const saved = async (u: ThrowawayUser) => (await u.read<{ tour_progress: Saved | null }>('tour_progress')).tour_progress;
 
 async function reader(label: string, profile: Record<string, unknown> = {}, usedScreens = 0): Promise<ThrowawayUser> {
@@ -272,6 +272,30 @@ test('the welcome email\'s button (/run#tour) opens the tour, even through sign-
   // And signed in, the mark opens it straight away.
   await page.goto('/run#tour');
   await expectStep(page, 4);
+});
+
+test('back after "Finish later" with a newer screen of their own: the tour reads that list', async ({ page }) => {
+  test.setTimeout(240_000);
+  // Owner, 2026-12-20: someone who puts the tour off, runs a different screen, and comes
+  // back from the welcome email reads the NEWER list, so the counts the last page recaps
+  // must follow it, not the screen the tour began with.
+  const u = await reader('newer', { tour_progress: { status: 'later', step: 7, market: 'asx200', run: 'real', scored: 1, good: 1 } });
+  await stubScreens(page);
+  await start(page, u);
+  await page.locator('.run-list-card[data-list="sp500"]').click();
+  await page.locator('button:has-text("Run Analysis")').last().click();
+  // A finished screen stays on the Screener with a button to its results. Never reload
+  // while it runs: a full page load cuts the run off.
+  await page.getByRole('button', { name: /view full results/i }).or(page.getByRole('link', { name: /view full results/i })).click({ timeout: 180_000 });
+  await page.waitForURL(/\/results/);
+  await expect
+    .poll(() => page.locator('[data-results-list] [data-row]').count(), { timeout: 180_000 })
+    .toBeGreaterThan(1);
+  const rows = await page.locator('[data-results-list] [data-row]').count();
+  await page.goto('/run#tour');
+  await expectStep(page, 7);
+  await expect(page).toHaveURL(/\/results/);
+  await expect.poll(async () => (await saved(u))?.scored, { timeout: 15_000 }).toBe(rows);
 });
 
 test('a tour opened from Account ends on Account, not on the Screener', async ({ page }) => {
