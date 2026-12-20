@@ -3,16 +3,6 @@
 import { CHART_INK, CHART_TOOLTIP } from '@/lib/chartTheme';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Legend,
-  Line,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import { BENCHMARKS, trimBenchmarks, type BenchmarkSeries } from '@/lib/benchmarks';
@@ -401,9 +391,10 @@ export function RelativePerformance({
         ) : (
           <div className="chart-canvas-wrap chart-h-sm" ref={chartBoxRef}>
             <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
-              <ComposedChart data={rows} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#F0F4F8" vertical={false} />
-                <XAxis
+              {(R) => (
+              <R.ComposedChart data={rows} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
+                <R.CartesianGrid stroke="#F0F4F8" vertical={false} />
+                <R.XAxis
                   dataKey="ts"
                   type="number"
                   scale="time"
@@ -415,7 +406,7 @@ export function RelativePerformance({
                   tickLine={false}
                   minTickGap={28}
                 />
-                <YAxis
+                <R.YAxis
                   orientation="right"
                   width={CHART_RIGHT_AXIS_WIDTH}
                   tickMargin={6}
@@ -425,7 +416,7 @@ export function RelativePerformance({
                   tickLine={false}
                   domain={['auto', 'auto']}
                 />
-                <Tooltip
+                <R.Tooltip
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const ts = payload[0]!.payload.ts as number;
@@ -445,7 +436,7 @@ export function RelativePerformance({
                     );
                   }}
                 />
-                <Legend
+                <R.Legend
                   wrapperStyle={{ fontSize: 10, fontFamily: 'Sora', paddingTop: 4, cursor: 'pointer' }}
                   iconSize={10}
                   onClick={(data) => {
@@ -462,7 +453,7 @@ export function RelativePerformance({
                     );
                   }}
                 />
-                <Area
+                <R.Area
                   dataKey="stock"
                   name={tickerToUrlParts(ticker).symbol}
                   type="monotone"
@@ -474,7 +465,7 @@ export function RelativePerformance({
                   hide={hidden.has('stock')}
                 />
                 {activeBenchTickers.map((t) => (
-                  <Line
+                  <R.Line
                     key={t}
                     dataKey={t}
                     name={BENCHMARKS.find((b) => b.ticker === t)?.label ?? t}
@@ -488,7 +479,8 @@ export function RelativePerformance({
                     hide={hidden.has(t)}
                   />
                 ))}
-              </ComposedChart>
+              </R.ComposedChart>
+              )}
             </LazyResponsiveContainer>
           </div>
         )}

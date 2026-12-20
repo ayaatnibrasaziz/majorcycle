@@ -1,14 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import {
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
-  Tooltip,
-} from 'recharts';
 import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import type { CycleAnalysis } from '@/lib/types';
@@ -336,20 +328,21 @@ export function SnowflakeRadar({ cycle }: Props) {
               </div>
             ) : (
             <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 260 }}>
-              <RadarChart data={data} outerRadius={radius ?? '52%'} margin={{ top: 18, right: 18, bottom: 18, left: 18 }}>
-                <PolarGrid gridType="polygon" stroke="#E2E8F0" />
-                <PolarAngleAxis dataKey="subject" tick={labelled ? <AngleAxisTick /> : false} />
+              {(R) => (
+              <R.RadarChart data={data} outerRadius={radius ?? '52%'} margin={{ top: 18, right: 18, bottom: 18, left: 18 }}>
+                <R.PolarGrid gridType="polygon" stroke="#E2E8F0" />
+                <R.PolarAngleAxis dataKey="subject" tick={labelled ? <AngleAxisTick /> : false} />
                 {/* Full 0–100 scale (a maxed pillar reaches the outer grid ring);
                     the labels are placed in the margin beyond the ring via the
                     outward-anchored custom tick. */}
-                <PolarRadiusAxis
+                <R.PolarRadiusAxis
                   angle={90}
                   domain={[0, 100]}
                   tick={false}
                   axisLine={false}
                   tickCount={6}
                 />
-                <Radar
+                <R.Radar
                   dataKey="value"
                   fill="rgba(30,92,179,.15)"
                   stroke="#1E5CB3"
@@ -357,7 +350,7 @@ export function SnowflakeRadar({ cycle }: Props) {
                   dot={<ScoreDot />}
                   activeDot={<ScoreDot r={7} />}
                 />
-                <Tooltip
+                <R.Tooltip
                   formatter={(value, _name, entry) =>
                     [`${value ?? 0}/100`, (entry as { payload?: { subject?: string } }).payload?.subject ?? 'Score']
                   }
@@ -374,7 +367,8 @@ export function SnowflakeRadar({ cycle }: Props) {
                     fontSize: 11,
                   }}
                 />
-              </RadarChart>
+              </R.RadarChart>
+              )}
             </LazyResponsiveContainer>
             )}
           </div>

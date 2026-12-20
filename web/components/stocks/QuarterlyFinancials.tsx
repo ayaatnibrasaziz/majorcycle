@@ -3,14 +3,6 @@
 import { CANDLE, CHART_INK, CHART_TOOLTIP } from '@/lib/chartTheme';
 import { useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import type { Currency, FinancialStatement } from '@/lib/types';
@@ -274,17 +266,18 @@ export function QuarterlyFinancials({
         ) : (
         <div className="chart-canvas-wrap chart-h-sm">
           <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
-            <BarChart
+            {(R) => (
+            <R.BarChart
               data={chartData}
               margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
             >
-              <XAxis
+              <R.XAxis
                 dataKey="label"
                 tick={{ fill: CHART_INK, fontSize: 10, fontFamily: 'Sora' }}
                 axisLine={false}
                 tickLine={false}
               />
-              <YAxis
+              <R.YAxis
                 orientation="right"
                 tick={{
                   fill: CHART_INK,
@@ -296,7 +289,7 @@ export function QuarterlyFinancials({
                 tickLine={false}
                 width={CHART_RIGHT_AXIS_WIDTH}
               />
-              <Tooltip
+              <R.Tooltip
                 cursor={{ fill: 'rgba(46,125,232,.05)' }}
                 content={({ active, payload, label }) => {
                   if (!active || !payload?.length) return null;
@@ -360,17 +353,18 @@ export function QuarterlyFinancials({
                   );
                 }}
               />
-              <Bar dataKey="val" name={MODE_LABELS[mode]} radius={[3, 3, 0, 0]}>
+              <R.Bar dataKey="val" name={MODE_LABELS[mode]} radius={[3, 3, 0, 0]}>
                 {chartData.map((row, idx) => (
-                  <Cell
+                  <R.Cell
                     key={idx}
                     fill={row.isFirst ? '#1E5CB3' : row.isUp ? '#228B22' : '#B22222'}
                     stroke={row.isFirst ? '#1A3A6E' : row.isUp ? CANDLE.up : CANDLE.down}
                     strokeWidth={1.5}
                   />
                 ))}
-              </Bar>
-            </BarChart>
+              </R.Bar>
+            </R.BarChart>
+            )}
           </LazyResponsiveContainer>
         </div>
         )}

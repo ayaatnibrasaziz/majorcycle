@@ -3,15 +3,6 @@
 import { CANDLE, CHART_INK, CHART_TOOLTIP } from '@/lib/chartTheme';
 import { useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
-import {
-  Bar,
-  ComposedChart,
-  Legend,
-  Line,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import type { FinancialStatement, FundamentalsSnapshot } from '@/lib/types';
@@ -145,17 +136,18 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
         {hasChart && chartData.length > 0 && (
           <div className="chart-canvas-wrap chart-h-sm">
             <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
-              <ComposedChart
+              {(R) => (
+              <R.ComposedChart
                 data={chartData}
                 margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
               >
-                <XAxis
+                <R.XAxis
                   dataKey="label"
                   tick={{ fill: CHART_INK, fontSize: 10, fontFamily: 'Sora' }}
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis
+                <R.YAxis
                   orientation="right"
                   tick={{
                     fill: CHART_INK,
@@ -170,7 +162,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
                   tickLine={false}
                   width={CHART_RIGHT_AXIS_WIDTH}
                 />
-                <Tooltip
+                <R.Tooltip
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (
@@ -209,7 +201,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
                     );
                   }}
                 />
-                <Legend
+                <R.Legend
                   wrapperStyle={{ fontSize: 10, fontFamily: 'Sora', paddingTop: 4, cursor: 'pointer' }}
                   iconSize={10}
                   onClick={(data) => {
@@ -230,7 +222,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
                     );
                   }}
                 />
-                <Bar
+                <R.Bar
                   dataKey="cash"
                   name="Cash & Equivalents"
                   stackId="assets"
@@ -246,7 +238,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
                   radius={[0, 0, 0, 0]}
                   hide={hidden.has('cash')}
                 />
-                <Bar
+                <R.Bar
                   dataKey="other"
                   name="Other Assets"
                   stackId="assets"
@@ -256,7 +248,7 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
                   radius={[3, 3, 0, 0]}
                   hide={hidden.has('other')}
                 />
-                <Line
+                <R.Line
                   dataKey="debt"
                   name="Total Debt"
                   type="monotone"
@@ -266,7 +258,8 @@ export function BalanceSheet({ balanceSheetAnnual, fundamentals }: Props) {
                   activeDot={{ r: 7 }}
                   hide={hidden.has('debt')}
                 />
-              </ComposedChart>
+              </R.ComposedChart>
+              )}
             </LazyResponsiveContainer>
           </div>
         )}
