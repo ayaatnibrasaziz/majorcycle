@@ -88,6 +88,8 @@ export interface Target {
   lit: string;
   /** What inside it must stay in sight on a small screen. Default: the block itself. */
   must?: string;
+  /** How much of `must` has to be in sight, when less than all of it will do. */
+  peek?: number;
   /** A second, inner ring on the control to press, when the block is bigger than it. */
   press?: string;
   /** What answers a press. Everything else on the page does not. */
@@ -101,10 +103,11 @@ const LIST = '[data-results-list]';
 export function targetOf(step: number, page: PageState): Target | null {
   switch (step) {
     case 3:
-      return { lit: 'section[aria-labelledby="run-lists-title"]', allow: '.run-list-card' };
+      return { lit: 'section[aria-labelledby="run-lists-title"]', must: '.run-list-grid', allow: '.run-list-card' };
     case 4:
       return {
         lit: 'section[aria-labelledby="run-horizon-title"]',
+        must: 'section[aria-labelledby="run-horizon-title"] .card-body',
         allow: '.preset-btn[data-preset="long"]',
         press: '.preset-btn[data-preset="long"]',
       };
@@ -127,7 +130,9 @@ export function targetOf(step: number, page: PageState): Target | null {
         ? { lit: '[data-filter-sheet] .rf-select', allow: '[data-filter-sheet] .rf-select' }
         : { lit: '[data-filter-sheet] .rf-show', allow: '[data-filter-sheet] .rf-show, [data-filter-sheet] .rf-select' };
     case 9:
-      return { lit: LIST, allow: '[data-row], .result-card-open', wide: true };
+      // The first stock's name has to show, so there is something to tap: on a phone held
+      // sideways (844 x 390) the card covered every stock in the list (2026-12-20).
+      return { lit: LIST, must: '[data-row], .result-card', peek: 72, allow: '[data-row], .result-card-open', wide: true };
     case 10:
       return {
         lit: '.card:has([data-price-chart])',

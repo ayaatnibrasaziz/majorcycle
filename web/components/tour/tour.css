@@ -63,6 +63,9 @@ html[data-tour='coach'] main { padding-bottom: 75vh; }
  */
 .tour-ring[data-anchor='page'], .tour-press[data-anchor='page'] { position: absolute; }
 .tour-root[data-kind='coach'][data-lit='on'] .tour-ring { opacity: 1; }
+/* Off quickly, on gently: a light left fading where a control USED to be (the filter button
+   as the phone's Sort & filter sheet slides over it) reads as pointing at the wrong thing. */
+.tour-root[data-lit='off'] .tour-ring { transition-duration: .12s; }
 .tour-press {
   position: fixed; left: 0; top: 0; will-change: translate; width: 0; height: 0; border-radius: 8px; opacity: 0;
   box-shadow: 0 0 0 2px var(--brand-bright), 0 0 0 6px rgba(46, 125, 232, .25);
