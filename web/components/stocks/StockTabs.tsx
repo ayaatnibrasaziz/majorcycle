@@ -7,6 +7,7 @@ import { ChevronRight, Download, Loader2, Lock, MoreHorizontal, ShieldCheck } fr
 import { UpgradeDialog } from '@/components/UpgradeDialog';
 import { warmReportExample } from '@/components/UpgradeExample';
 import { MethodologyModal } from '@/components/stocks/MethodologyModal';
+import { useHistorySettled } from '@/components/stocks/PriceHistory';
 import { StockTabPanels } from '@/components/stocks/StockTabPanels';
 import { Dialog, DialogSheetContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { downloadInteractiveReport, prefetchReportBundle, prefetchReportData } from '@/lib/report-download';
@@ -179,8 +180,14 @@ function useStockActions({
    * ONLY when the browser is idle (Lighthouse put this page at 58 when it ran on mount
    * for everyone, 2026-08-22). A free account warms the 31 KB example picture its lock
    * window shows instead (owner, 2026-12-05).
+   *
+   * ⚠️ And only once the full price history is in (2026-12-20). On a slow phone the 5 s idle
+   * timeout fired while that history was still arriving, so the warm-up shared the connection
+   * with the very data the charts and the tour were waiting for.
    */
+  const historySettled = useHistorySettled();
   useEffect(() => {
+    if (!historySettled) return;
     const warm = entitled ? prefetchReportBundle : warmReportExample;
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -192,7 +199,7 @@ function useStockActions({
     }
     const t = setTimeout(warm, 2_000);
     return () => clearTimeout(t);
-  }, [entitled]);
+  }, [entitled, historySettled]);
 
   const warm = useCallback(() => {
     if (!entitled) {

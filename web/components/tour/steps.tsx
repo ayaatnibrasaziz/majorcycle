@@ -36,6 +36,37 @@ export interface PageState {
   last: string | null;
 }
 
+// ⚠️ Was 3 s. Since the stock page builds a closed tab only when it opens (StockTabPanels,
+// <Activity>), the chart starts AFTER the tour opens the Cycle tab, and on a phone that
+// took longer than 3 s, so a stock that HAS a chart was called "No chart to read here".
+// A genuinely missing chart now says so itself (`data-drawdown-wait="failed"`, page.tsx),
+// so this timer is only the last resort.
+export const NO_CHART_MS = 12_000;
+
+/**
+ * Has this stock got a chart for the tour to read? `wait` while its page is still coming.
+ *
+ * ⚠️ Until 20 Dec a page with no tabs yet was called chartless 12 s after the tap. On a
+ * budget phone the stock page had not drawn its tabs by then, so a stock that HAS a chart
+ * was called "No chart to read here" and the reader was sent back to the list (19 Dec: 2
+ * of the 3 who reached a stock left there; reproduced at a 6x slower processor on a slow
+ * network, where the tabs took ~14 s and the chart ~27 s). Only the page's own "not in our
+ * coverage" (`data-stock-missing`) or a failed history may say no before the tabs exist.
+ */
+export function chartVerdict(p: {
+  card: boolean;
+  failed: boolean;
+  loading: boolean;
+  tab: boolean;
+  missing: boolean;
+  tabWithoutChartMs: number;
+}): PageState['chart'] {
+  if (p.card) return 'ok';
+  if (p.failed) return 'none';
+  if (p.loading || !p.tab) return p.missing && !p.loading ? 'none' : 'wait';
+  return p.tabWithoutChartMs > NO_CHART_MS ? 'none' : 'wait';
+}
+
 export const EMPTY_PAGE: PageState = {
   ready: false,
   narrow: false,
