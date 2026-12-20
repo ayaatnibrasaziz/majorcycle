@@ -430,7 +430,13 @@ export function Tour({
       if (!page.ready) {
         body =
           step >= 10 && step <= 15 ? (
-            <p className="tour-text">Opening the stock’s page. On a slow connection this can take half a minute.</p>
+            // Already on the stock's page (Max pressed, the chart redrawing with every year):
+            // only the history is still on its way.
+            /^\/stocks\/[^/]+\/[^/]+/.test(pathname) ? (
+              <p className="tour-text">Loading every year of its history. On a slow connection this can take a few seconds.</p>
+            ) : (
+              <p className="tour-text">Opening the stock’s page. On a slow connection this can take half a minute.</p>
+            )
           ) : null;
       }
       foot = <Turn>{opening ? 'Opening…' : 'Loading…'}</Turn>;

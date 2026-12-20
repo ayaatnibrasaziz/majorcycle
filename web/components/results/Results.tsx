@@ -181,7 +181,13 @@ export function Results({
     }
   };
 
-  const toList = () => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // ⚠️ Not while the tour is showing the page (owner, 2026-12-20): the tour scrolls the page
+  // itself, and this jump fought it, so step 7's filter sent the page 270px in one frame on a
+  // phone before the tour scrolled it back.
+  const toList = () => {
+    if (document.documentElement.dataset.tour) return;
+    tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // A tier badge on a row or card: just that tier, and its chip says so.
   const onTierFilter = (label: OverallLabel) => {

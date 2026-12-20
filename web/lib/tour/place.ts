@@ -40,6 +40,8 @@ export interface Placement {
 }
 
 const GAP = 14;
+/** Between the card and what it marks, beside or above: closer on a short screen. */
+export const cardGap = (vh: number) => (vh < 480 ? 8 : GAP);
 const MIN_BESIDE = 300;
 
 /** The scroll that puts [t, t+h] inside [from, to]; a block that does not fit aligns its top. */
@@ -97,6 +99,9 @@ export function placeCard(i: PlaceInput): Placement {
 
   const areaB = i.vh - i.bottom - 12;
   const room = areaB - areaT;
+  // A phone held sideways (390px tall) missed fitting the card under the horizon buttons by
+  // 2px and fell to the corner over Short and Medium (2026-12-20): a short screen sits closer.
+  const gap = cardGap(i.vh);
   const beside = i.vw - (lit.l + lit.w) - 28;
   if (!i.wide && beside >= MIN_BESIDE && cardH <= room) {
     const scroll = i.pinned ? 0 : into(lit.t, lit.h, areaT, areaB);
@@ -104,15 +109,15 @@ export function placeCard(i: PlaceInput): Placement {
     return { mode: 'right', x: lit.l + lit.w + 16, y, w: Math.min(i.cardW, beside), scroll };
   }
   const x = clamp(i.wide ? lit.l : must.l, 12, i.vw - i.cardW - 12);
-  if (!i.wide && lit.h + GAP + cardH <= room) {
-    const scroll = i.pinned ? 0 : into(lit.t, lit.h + GAP + cardH, areaT, areaB);
-    return { mode: 'below', x, y: lit.t - scroll + lit.h + GAP, w: i.cardW, scroll };
+  if (!i.wide && lit.h + gap + cardH <= room) {
+    const scroll = i.pinned ? 0 : into(lit.t, lit.h + gap + cardH, areaT, areaB);
+    return { mode: 'below', x, y: lit.t - scroll + lit.h + gap, w: i.cardW, scroll };
   }
   const need = must.t + must.h - lit.t;
-  if (Math.min(lit.h, need) + GAP + cardH <= room) {
-    const from = areaT + cardH + GAP;
+  if (Math.min(lit.h, need) + gap + cardH <= room) {
+    const from = areaT + cardH + gap;
     const scroll = into(lit.t, lit.h, from, areaB);
-    return { mode: 'above', x, y: lit.t - scroll - GAP - cardH, w: i.cardW, scroll };
+    return { mode: 'above', x, y: lit.t - scroll - gap - cardH, w: i.cardW, scroll };
   }
   // A wide card whose whole block does not fit under the card: the card may sit over the
   // block's own heading, just above the part that matters (the chart). Owner, 2026-12-19:
@@ -122,6 +127,18 @@ export function placeCard(i: PlaceInput): Placement {
     const from = areaT + cardH + GAP;
     const scroll = into(must.t, must.h, from, areaB);
     return { mode: 'above', x, y: must.t - scroll - GAP - cardH, w: i.cardW, scroll };
+  }
+  // A short screen where what matters is small (the four market buttons, on a phone held
+  // sideways): scroll it up so the card sits below it, rather than over its lower half.
+  const below = areaB - cardH - gap;
+  if (!i.wide && !i.pinned && must.h <= below - areaT) {
+    return {
+      mode: 'corner',
+      x: clamp(lit.l + 12, 12, i.vw - i.cardW - 12),
+      y: Math.max(areaT, areaB - cardH),
+      w: i.cardW,
+      scroll: into(must.t, must.h, areaT, below),
+    };
   }
   // A short screen: keep what matters at the top and put the card in the lower-left
   // corner, over the oldest part of a chart rather than over today.

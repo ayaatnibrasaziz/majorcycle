@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 import { SHELL_DESKTOP_MIN_PX } from '@/lib/shell';
-import { placeCard, type Box, type Placement } from '@/lib/tour/place';
+import { cardGap, placeCard, type Box, type Placement } from '@/lib/tour/place';
 
 import { chartVerdict, EMPTY_PAGE, isNarrow, targetOf, type PageState, type Target } from './steps';
 
@@ -168,10 +168,18 @@ export function useStage({
     let userMoved = false;
     let tries = 0;
     let place: Placement | null = null;
-    let scroll: { from: number; to: number; at: number } | null = null;
+    let scroll: { from: number; to: number; at: number; ms: number } | null = null;
     // `sy`: the page's scroll when the glide began. A glide on the page layer starts from a
     // place ON THE PAGE, so a reader scrolling mid-glide carries its start along too.
-    let glide: { from: Box | null; at: number; to: string; ms: number; sy?: number } = { from: null, at: 0, to: '', ms: GLIDE_MS };
+    /*
+     * `screen`: a glide to a NEW control on a phone, drawn on the screen rather than on the
+     * page. It runs from where the light is to where the control WILL be once the page has
+     * scrolled, in step with that scroll, so the eye follows one straight move. Drawn on the
+     * page instead, the light crossed every row between the two controls as the page slid
+     * under it, and at step 6 to 7 it dipped below the search box before climbing back to
+     * the rating chips (owner, 2026-12-20).
+     */
+    let glide: { from: Box | null; at: number; to: string; ms: number; sy?: number; screen?: boolean } = { from: null, at: 0, to: '', ms: GLIDE_MS };
     /*
      * Where the ring and the card were aimed last frame, and the page's scroll then. When the
      * thing they mark grows, shrinks or moves on its own (a list filling in, a card's words
@@ -293,9 +301,26 @@ export function useStage({
       else if (step === 14) wish.current = null;
     };
 
+    let lastTick = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       frameNo += 1;
+      /*
+       * ⚡ A frame that took far longer than a frame (a phone busy drawing a page that has just
+       * arrived) is time the reader never saw move. Every glide and scroll is moved forward by
+       * it, so they carry on from where the reader last saw them instead of leaping to where
+       * they would have been (owner, 2026-12-20: "in the phone, it is still jumpy"). Measured
+       * on the stock page's arrival: one 400 ms frame turned the scroll to the chart into a
+       * single 330px jump.
+       */
+      const tickAt = performance.now();
+      const stalled = lastTick ? tickAt - lastTick - 1000 / 60 : 0;
+      lastTick = tickAt;
+      if (stalled > 20) {
+        if (scroll) scroll.at += stalled;
+        if (glide.from) glide.at += stalled;
+        if (cardGlide) cardGlide.at += stalled;
+      }
       const rootEl = root.current;
       const ringEl = ring.current;
       const pressEl = press.current;
@@ -312,7 +337,14 @@ export function useStage({
           : targetOf(step, seen);
       target.current = aim;
       const tabOpen = spot || step < 10 || step > 15 || !!$('#tab-cycle[aria-selected="true"]');
-      const lit = aim && tabOpen ? visible(aim.lit) : null;
+      let lit = aim && tabOpen ? visible(aim.lit) : null;
+      // A control in a pop-up that is still sliding open (the phone's Sort & filter sheet at
+      // step 8) is not lit until the pop-up has stopped: chasing a moving target sent the
+      // light wandering across the top of the screen. Then it travels from the card to it.
+      const opening = lit?.closest<HTMLElement>('[role="dialog"]');
+      // Only an animation that ENDS counts: a spinner inside would otherwise hold it forever.
+      const sliding = (a: Animation) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity;
+      if (opening && opening.getAnimations({ subtree: true }).some(sliding)) lit = null;
       seen.ready = !!lit;
       // The pointer to the Account row waits for the Account PAGE before it counts as lost:
       // on a slow machine the move from the Screener alone can take longer than SLOW_MS.
@@ -381,7 +413,7 @@ export function useStage({
       const settled = (b: Box): Box => ({ ...b, t: b.t - pending });
       const litBox = boxOf(lit);
       const must = boxOf((aim?.must ? visible(aim.must) : null) ?? lit);
-      must.h = Math.min(must.h, 260); // a tall list needs only its beginning in sight
+      must.h = Math.min(must.h, aim?.peek ?? 260); // a tall list needs only its beginning in sight
       const forStep = `${ready}|${vw}|${Math.round(vh / 120)}|${seen.sheet}|${seen.mode}`;
       const all = `${forStep}|${cardH}|${Math.round((litBox.t + window.scrollY) / 4)}|${Math.round(Math.min(litBox.h, 1200) / 4)}`;
       const fresh = forStep !== layout.step || nudged !== nudge.current;
@@ -412,13 +444,13 @@ export function useStage({
       if ((changed || short) && !userMoved && Math.abs(place.scroll) > 2) {
         const max = html.scrollHeight - vh;
         const to = Math.max(0, Math.min(max, window.scrollY + pending + place.scroll));
-        scroll = { from: window.scrollY, to, at: now };
+        scroll = { from: window.scrollY, to, at: now, ms: SCROLL_MS };
         tries += 1;
       }
       nudged = nudge.current;
       layout = { step: forStep, all };
       if (scroll) {
-        const t = still ? 1 : Math.min(1, (now - scroll.at) / SCROLL_MS);
+        const t = still ? 1 : Math.min(1, (now - scroll.at) / scroll.ms);
         window.scrollTo({ top: scroll.from + (scroll.to - scroll.from) * ease(t), behavior: 'instant' });
         if (t >= 1) scroll = null;
       }
@@ -482,7 +514,12 @@ export function useStage({
           ? Math.hypot(from.l + from.w / 2 - (goal.l + goal.w / 2), from.t + from.h / 2 - (goal.t + goal.h / 2)) +
             (Math.abs(from.w - goal.w) + Math.abs(from.h - goal.h)) / 4
           : 0;
-        glide = { from, at: now, to: aim!.lit, ms: travelMs(dist), sy };
+        glide = { from, at: now, to: aim!.lit, ms: travelMs(dist), sy, screen: phone && !!from };
+        if (glide.screen && scroll) {
+          // One move, not two: the scroll and the light start and land together.
+          if (scroll.at === now) scroll.ms = glide.ms;
+          else glide.ms = Math.max(glide.ms, scroll.at + scroll.ms - now);
+        }
       } else if (lastGoal && !still && ringBox.current) {
         // The smaller of the two readings, so a fixed control (which does not move with the
         // page) and an ordinary one (which does) are both judged fairly.
@@ -506,12 +543,18 @@ export function useStage({
       ringShown.current = true;
       const g = still || !glide.from ? 1 : Math.min(1, (now - glide.at) / glide.ms);
       const mix = (a: number, b: number) => a + (b - a) * ease(g);
-      const from = glide.from && onPage && glide.sy !== undefined ? { ...glide.from, t: glide.from.t - (sy - glide.sy) } : glide.from;
+      const onScreen = !!glide.screen && g < 1;
+      const from =
+        glide.from && onPage && !onScreen && glide.sy !== undefined ? { ...glide.from, t: glide.from.t - (sy - glide.sy) } : glide.from;
+      // On a screen glide the light aims at where the control will be when the scroll ends.
+      const left = onScreen && scroll ? scroll.to - window.scrollY : 0;
+      const dest = left ? { ...goal, t: goal.t - left } : goal;
       ringBox.current =
         from && g < 1
-          ? { l: mix(from.l, goal.l), t: mix(from.t, goal.t), w: mix(from.w, goal.w), h: mix(from.h, goal.h) }
+          ? { l: mix(from.l, dest.l), t: mix(from.t, dest.t), w: mix(from.w, dest.w), h: mix(from.h, dest.h) }
           : goal;
-      paint(ringEl, cut(ringBox.current), onPage);
+      paint(ringEl, onScreen ? ringBox.current : cut(ringBox.current), onPage && !onScreen);
+      if (!onScreen && glide.screen) glide.screen = false;
       const round = parseFloat(getComputedStyle(lit).borderTopLeftRadius) || 6;
       put(ringEl, 'border-radius', `${round + pad}px`);
       const inner = aim?.press ? visible(aim.press) : null;
@@ -527,9 +570,9 @@ export function useStage({
           place.mode === 'right'
             ? b.t
             : place.mode === 'below'
-              ? b.t + b.h + 14
+              ? b.t + b.h + cardGap(vh)
               : place.mode === 'above'
-                ? b.t - 14 - cardH
+                ? b.t - cardGap(vh) - cardH
                 : place.y;
         const most = vh - bottom - 8 - cardH;
         const want = Math.min(most, Math.max(top + 6, y));
