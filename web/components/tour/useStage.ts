@@ -476,7 +476,10 @@ export function useStage({
       // has landed the bar is lifted again, which changes nothing where the light is not.
       // Only a bar that was ALREADY under the light: one lifted and dimmed until now (the
       // phone's tab bar under a tall list) would flash bright for the move and dim again.
-      const moving = !!glide.from && now - glide.at < glide.ms ? ringBox.current : null;
+      // ⚠️ Asked of where the light IS, not of whether it is moving (owner, 2026-12-20, a
+      // 1536 x 647 window): the step changes a few frames before the move begins, and a
+      // rule that waited for the move let the bar go in those frames and never took it back.
+      const moving = ringShown.current ? ringBox.current : null;
       const crossing = (bar: HTMLElement) => {
         if (!moving || !bar.hasAttribute('data-tour-holds')) return false;
         const r = bar.getBoundingClientRect();
