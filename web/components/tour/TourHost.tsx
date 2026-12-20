@@ -39,19 +39,35 @@ export function TourHost({ seed, freeLeft }: { seed: TourSeed; freeLeft: number 
     setOpen(null);
   }, []);
 
-  useEffect(
-    () =>
-      onTourRequested(() => {
-        const p = latest.current;
-        // "Finish later" carries on from where it stopped; otherwise from the beginning.
-        const resume = p?.status === 'later';
-        setOpen({
-          from: resume ? { ...p, status: 'active', from: 'account' } : { status: 'active', step: 1, from: 'account' },
-          source: resume ? 'resume' : 'replay',
-        });
-      }),
-    [],
-  );
+  const ask = useCallback(() => {
+    const p = latest.current;
+    // "Finish later" carries on from where it stopped; otherwise from the beginning.
+    const resume = p?.status === 'later';
+    setOpen({
+      from: resume ? { ...p, status: 'active', from: 'account' } : { status: 'active', step: 1, from: 'account' },
+      source: resume ? 'resume' : 'replay',
+    });
+  }, []);
+  useEffect(() => onTourRequested(ask), [ask]);
+
+  // The welcome email's button (`/run#tour`, lib/email/welcomeEmail.ts) opens the tour on
+  // arrival, as Account → Take the tour does. A `#` rather than a `?`: Analytics loads
+  // only on addresses whose query is campaign tags (lib/analytics.ts). The mark is wiped
+  // at once, so Back or a reload does not open it again.
+  // Read on arrival and on a change of `#` alone (already on /run, the link changes no page).
+  useEffect(() => {
+    if (!hydrated) return;
+    const check = () => {
+      if (window.location.hash !== '#tour') return;
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      // A tour that opens by itself (a brand-new account) is already on its way.
+      if (latest.current && tourOpensItself(latest.current)) return;
+      ask();
+    };
+    check();
+    window.addEventListener('hashchange', check);
+    return () => window.removeEventListener('hashchange', check);
+  }, [hydrated, ask]);
 
   // A reader who signed up for a plan is taken to it first (`?plan=`), and one coming back
   // from Stripe reads what happened. The tour opens on the next page they go to.

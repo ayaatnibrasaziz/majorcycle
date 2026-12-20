@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { formErrorReason, track } from '@/lib/analytics';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { friendlyAuthError } from '@/lib/authErrors';
-import { safeNextPath } from '@/lib/url';
+import { safeNextPath, withTourMark } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
 import { useCaptcha } from '@/components/Turnstile';
 
@@ -128,7 +128,7 @@ export function LoginForm() {
       // Hard navigation (not router.push) so the freshly-set auth cookies are
       // sent with the request for `next`; a client transition can race cookie
       // propagation and bounce through /login before the session is visible.
-      window.location.assign(next);
+      window.location.assign(withTourMark(next, window.location.hash));
     }
   }
 
