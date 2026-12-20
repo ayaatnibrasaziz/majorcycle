@@ -282,12 +282,15 @@ test('back after "Finish later" with a newer screen of their own: the tour reads
   const u = await reader('newer', { tour_progress: { status: 'later', step: 7, market: 'asx200', run: 'real', scored: 1, good: 1 } });
   await stubScreens(page);
   await start(page, u);
-  await page.locator('.run-list-card[data-list="all"]').click();
+  await page.locator('.run-list-card[data-list="sp500"]').click();
   await page.locator('button:has-text("Run Analysis")').last().click();
-  await expect(async () => {
-    if (!page.url().includes('/results')) await page.goto('/results');
-    expect(await page.locator('[data-results-list] [data-row]').count()).toBeGreaterThan(1);
-  }).toPass({ timeout: 120_000 });
+  // A finished screen stays on the Screener with a button to its results. Never reload
+  // while it runs: a full page load cuts the run off.
+  await page.getByRole('button', { name: /view full results/i }).or(page.getByRole('link', { name: /view full results/i })).click({ timeout: 180_000 });
+  await page.waitForURL(/\/results/);
+  await expect
+    .poll(() => page.locator('[data-results-list] [data-row]').count(), { timeout: 180_000 })
+    .toBeGreaterThan(1);
   const rows = await page.locator('[data-results-list] [data-row]').count();
   await page.goto('/run#tour');
   await expectStep(page, 7);
