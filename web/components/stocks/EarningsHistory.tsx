@@ -3,15 +3,6 @@
 import { CANDLE, CHART_INK, CHART_TOOLTIP } from '@/lib/chartTheme';
 import { useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Legend,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import { CHART_RIGHT_AXIS_WIDTH, fmtPerShare } from '@/lib/format';
@@ -130,18 +121,19 @@ export function EarningsHistory({ earningsHistory, currency, currencyNote }: Pro
       <div className="card-body">
         <div className="chart-canvas-wrap chart-h-sm">
           <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
-            <BarChart
+            {(R) => (
+            <R.BarChart
               data={data}
               barGap={2}
               margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
             >
-              <XAxis
+              <R.XAxis
                 dataKey="label"
                 tick={{ fill: CHART_INK, fontSize: 10, fontFamily: 'Sora' }}
                 axisLine={false}
                 tickLine={false}
               />
-              <YAxis
+              <R.YAxis
                 orientation="right"
                 tick={{
                   fill: CHART_INK,
@@ -153,7 +145,7 @@ export function EarningsHistory({ earningsHistory, currency, currencyNote }: Pro
                 tickLine={false}
                 width={CHART_RIGHT_AXIS_WIDTH}
               />
-              <Tooltip
+              <R.Tooltip
                 content={({ active, payload, label }) => {
                   if (!active || !payload?.length) return null;
                   const row = data.find((d) => d.label === label);
@@ -205,7 +197,7 @@ export function EarningsHistory({ earningsHistory, currency, currencyNote }: Pro
                   colours a reader actually sees; clicking either Actual entry toggles the
                   actual bars, as before. Labels keep readable ink: the Estimate fill is a
                   20% wash, which as text measured 1.19:1. */}
-              <Legend
+              <R.Legend
                 content={() => (
                   <div className="earnings-legend">
                     {LEGEND_ITEMS.map((it) => {
@@ -232,7 +224,7 @@ export function EarningsHistory({ earningsHistory, currency, currencyNote }: Pro
                   </div>
                 )}
               />
-              <Bar
+              <R.Bar
                 dataKey="est"
                 name="Estimate"
                 fill="rgba(139,157,168,.20)"
@@ -241,17 +233,18 @@ export function EarningsHistory({ earningsHistory, currency, currencyNote }: Pro
                 radius={[2, 2, 0, 0]}
                 hide={hidden.has('est')}
               />
-              <Bar dataKey="act" name="Actual" radius={[2, 2, 0, 0]} hide={hidden.has('act')}>
+              <R.Bar dataKey="act" name="Actual" radius={[2, 2, 0, 0]} hide={hidden.has('act')}>
                 {data.map((row, idx) => (
-                  <Cell
+                  <R.Cell
                     key={idx}
                     fill={row.beat ? '#228B22' : '#B22222'}
                     stroke={row.beat ? CANDLE.up : CANDLE.down}
                     strokeWidth={1.5}
                   />
                 ))}
-              </Bar>
-            </BarChart>
+              </R.Bar>
+            </R.BarChart>
+            )}
           </LazyResponsiveContainer>
         </div>
 

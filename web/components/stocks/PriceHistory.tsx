@@ -49,6 +49,15 @@ function useHistory(): History {
   return hydrated ? h.current : h.initial;
 }
 
+/**
+ * True once the full history has arrived, or will not: the moment anything else this page
+ * fetches for later stops competing with it for a slow phone's connection.
+ */
+export function useHistorySettled(): boolean {
+  const { complete, failed } = useHistory();
+  return complete || failed;
+}
+
 export function PriceHistoryProvider({
   ticker,
   recent,

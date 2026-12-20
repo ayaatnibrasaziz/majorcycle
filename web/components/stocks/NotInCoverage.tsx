@@ -21,7 +21,8 @@ import { RequestThisTicker } from '@/components/stocks/RequestThisTicker';
 
 export default function NotInCoverage() {
   return (
-    <div className="flex items-center justify-center py-16">
+    // The tour reads this to tell "not one of ours" from "still loading" (components/tour/useStage).
+    <div className="flex items-center justify-center py-16" data-stock-missing>
       <div className="text-center max-w-sm">
         <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-[var(--bg-stripe)] border border-[var(--border)] flex items-center justify-center">
           <svg

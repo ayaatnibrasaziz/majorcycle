@@ -4,18 +4,7 @@ import { CHART_INK, CHART_TOOLTIP, OPPORTUNITY_ZONES } from '@/lib/chartTheme';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import {
-  Cell,
-  ReferenceArea,
-  ReferenceLine,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-  ZAxis,
-} from 'recharts';
+import { WithRecharts } from '@/components/charts/LazyResponsiveContainer';
 
 import { InfoTip } from '@/components/ui/InfoTip';
 import { OVERALL_LABELS, scoreColor, tierFromLabel } from '@/lib/ratings';
@@ -63,7 +52,7 @@ const ZONE_PAD_PX = 14;
 /**
  * The four quadrants: where each sits, what tints it, and what names it.
  *
- * ⚠️ ONE table, read twice — once by the `<ReferenceArea>` that paints the tint
+ * ⚠️ ONE table, read twice — once by the `<R.ReferenceArea>` that paints the tint
  * and once by the legend under the chart. Two lists would drift the moment a
  * threshold or a colour moved, and the colour is the ONLY thing tying a legend
  * row to the region it names (11c: one rule, one place).
@@ -174,6 +163,9 @@ export function OpportunityMap({
    * once the webfont is in, because before that it measures the fallback face.
    */
   const [namesFitInside, setNamesFitInside] = useState(true);
+  // The chart parts load after the map opens (components/charts/rechartsParts.ts), and the
+  // plot's width can only be read once the chart is drawn, so measure again then.
+  const [chartDrawn, setChartDrawn] = useState(false);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -204,7 +196,7 @@ export function OpportunityMap({
     void whenFontsReady().then(measure);
     measure();
     return () => { alive = false; ro.disconnect(); };
-  }, []);
+  }, [chartDrawn]);
   const popRef = useRef<HTMLDivElement>(null);
   const mouse = useRef({ x: 0, y: 0 }); // last click point, for popover anchoring
 
@@ -392,8 +384,10 @@ export function OpportunityMap({
               })}
             </ul>
             <div className="opp-map-plot">
-            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 300 }}>
-              <ScatterChart margin={{ top: 14, right: 18, bottom: 26, left: 6 }}>
+            <WithRecharts onReady={() => setChartDrawn(true)}>
+              {(R) => (
+            <R.ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 300 }}>
+              <R.ScatterChart margin={{ top: 14, right: 18, bottom: 26, left: 6 }}>
                 {/* Quadrant tints.
                     ⚠️ The four LABELS are solid ink, not a tinted colour at 70–80%
                     alpha as they were until 2026-08-22. Fading a label is the
@@ -413,7 +407,7 @@ export function OpportunityMap({
                     legend row to its quadrant, so the fills keep their tokens
                     and the swatches read the SAME constants (11c). */}
                 {ZONES.map((z) => (
-                  <ReferenceArea
+                  <R.ReferenceArea
                     key={z.label}
                     x1={z.x1} x2={z.x2} y1={z.y1} y2={z.y2}
                     fill={z.fill} fillOpacity={z.fillOpacity} stroke="none"
@@ -427,10 +421,10 @@ export function OpportunityMap({
                     }
                   />
                 ))}
-                <ReferenceLine x={SPLIT} stroke={OPPORTUNITY_ZONES.split} strokeDasharray="4 4" />
-                <ReferenceLine y={SPLIT} stroke={OPPORTUNITY_ZONES.split} strokeDasharray="4 4" />
+                <R.ReferenceLine x={SPLIT} stroke={OPPORTUNITY_ZONES.split} strokeDasharray="4 4" />
+                <R.ReferenceLine y={SPLIT} stroke={OPPORTUNITY_ZONES.split} strokeDasharray="4 4" />
 
-                <XAxis
+                <R.XAxis
                   type="number"
                   dataKey="health"
                   name="Financial Health"
@@ -441,7 +435,7 @@ export function OpportunityMap({
                   tickLine={false}
                   label={{ value: 'Financial Health →', position: 'insideBottom', offset: -14, fill: CHART_INK, fontSize: 10 }}
                 />
-                <YAxis
+                <R.YAxis
                   type="number"
                   dataKey="valuation"
                   name="Valuation"
@@ -456,9 +450,9 @@ export function OpportunityMap({
                 {/* Smaller bubble range so a 100–200 stock run doesn't crowd: with
                     lower opacity, overlapping points at the same grid cell read as a
                     denser/darker cluster rather than one giant blob. */}
-                <ZAxis type="number" dataKey="overall" range={[18, 200]} domain={[0, 100]} />
+                <R.ZAxis type="number" dataKey="overall" range={[18, 200]} domain={[0, 100]} />
 
-                <Tooltip
+                <R.Tooltip
                   cursor={false}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
@@ -481,7 +475,7 @@ export function OpportunityMap({
                 />
 
                 {series.map((s) => (
-                  <Scatter
+                  <R.Scatter
                     key={s.label}
                     name={s.label}
                     data={s.points}
@@ -493,12 +487,14 @@ export function OpportunityMap({
                     isAnimationActive={false}
                   >
                     {s.points.map((p) => (
-                      <Cell key={p.ticker} fill={scoreColor(p.overall)} fillOpacity={0.55} stroke={scoreColor(p.overall)} strokeWidth={1} />
+                      <R.Cell key={p.ticker} fill={scoreColor(p.overall)} fillOpacity={0.55} stroke={scoreColor(p.overall)} strokeWidth={1} />
                     ))}
-                  </Scatter>
+                  </R.Scatter>
                 ))}
-              </ScatterChart>
-            </ResponsiveContainer>
+              </R.ScatterChart>
+            </R.ResponsiveContainer>
+              )}
+            </WithRecharts>
             </div>
           </div>
 

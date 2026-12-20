@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import example from '../lib/tour/example-screen.json';
 import { placeCard, type PlaceInput } from '../lib/tour/place';
 import { furtherToLow, parseTourProgress, tourGroup, tourOpensItself, usesExample } from '../lib/tour/progress';
-import { EMPTY_PAGE, stepAfter, stepBefore, targetOf } from '../components/tour/steps';
+import { chartVerdict, EMPTY_PAGE, NO_CHART_MS, stepAfter, stepBefore, targetOf } from '../components/tour/steps';
 
 /** The onboarding tour's rules (docs/onboarding-plan.md), as pure functions: no browser. */
 
@@ -163,4 +163,21 @@ test('the tour stylesheet has no :has() — it made every page under the tour re
   // Measured 2026-12-18: html:has([data-support-dialog]) .tour-root cost 10 ms of style work for
   // every label a chart measured, and opening a stock froze a mid-range phone for 10 s.
   expect(css).not.toContain(':has(');
+});
+
+test.describe('a stock with no chart', () => {
+  const page = { card: false, failed: false, loading: false, tab: false, missing: false, tabWithoutChartMs: 0 };
+  test('a stock page still drawing is waited for, however long it takes', () => {
+    // 19 Dec: budget phones took longer than 12 s to draw the tabs, and the tour gave up.
+    expect(chartVerdict(page)).toBe('wait');
+    expect(chartVerdict({ ...page, loading: true })).toBe('wait');
+    expect(chartVerdict({ ...page, tab: true, loading: true })).toBe('wait');
+    expect(chartVerdict({ ...page, tab: true, tabWithoutChartMs: NO_CHART_MS - 1 })).toBe('wait');
+  });
+  test('it says no only when the page does, or the chart never comes', () => {
+    expect(chartVerdict({ ...page, missing: true })).toBe('none');
+    expect(chartVerdict({ ...page, failed: true })).toBe('none');
+    expect(chartVerdict({ ...page, tab: true, tabWithoutChartMs: NO_CHART_MS + 1 })).toBe('none');
+    expect(chartVerdict({ ...page, card: true, missing: true })).toBe('ok');
+  });
 });

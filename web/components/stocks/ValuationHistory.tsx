@@ -2,14 +2,6 @@
 
 import { CHART_INK, CHART_TOOLTIP } from '@/lib/chartTheme';
 import { InfoTip } from '@/components/ui/InfoTip';
-import {
-  Area,
-  ComposedChart,
-  ReferenceLine,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { LazyResponsiveContainer } from '@/components/charts/LazyResponsiveContainer';
 
 import { CHART_RIGHT_AXIS_WIDTH } from '@/lib/format';
@@ -169,18 +161,19 @@ export function ValuationHistory({ peHistory, currentPe, unavailableReason, loss
           <>
             <div className="chart-canvas-wrap chart-h-sm">
               <LazyResponsiveContainer width="100%" height="100%" initialDimension={{ width: 0, height: 200 }}>
-                <ComposedChart
+                {(R) => (
+                <R.ComposedChart
                   data={chartData}
                   margin={{ top: 6, right: 0, left: 0, bottom: 0 }}
                 >
-                  <XAxis
+                  <R.XAxis
                     dataKey="label"
                     tick={{ fill: CHART_INK, fontSize: 10, fontFamily: 'Sora' }}
                     axisLine={false}
                     tickLine={false}
                     interval="preserveStartEnd"
                   />
-                  <YAxis
+                  <R.YAxis
                     orientation="right"
                     tick={{
                       fill: CHART_INK,
@@ -192,7 +185,7 @@ export function ValuationHistory({ peHistory, currentPe, unavailableReason, loss
                     tickLine={false}
                     width={CHART_RIGHT_AXIS_WIDTH}
                   />
-                  <Tooltip
+                  <R.Tooltip
                     content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null;
                       return (
@@ -215,7 +208,7 @@ export function ValuationHistory({ peHistory, currentPe, unavailableReason, loss
                     }}
                   />
                   {avg !== null && (
-                    <ReferenceLine
+                    <R.ReferenceLine
                       y={avg}
                       /* ⚠️ REFERENCE_INK, not INK.neutral. This rule IS the
                          historical average — a baseline, not a verdict — and
@@ -228,7 +221,7 @@ export function ValuationHistory({ peHistory, currentPe, unavailableReason, loss
                     />
                   )}
                   {curr !== null && (
-                    <ReferenceLine
+                    <R.ReferenceLine
                       y={curr}
                       stroke={INK.brand}
                       strokeWidth={2}
@@ -236,7 +229,7 @@ export function ValuationHistory({ peHistory, currentPe, unavailableReason, loss
                       label={{ value: `Current ${curr.toFixed(1)}x`, position: currLabelPos, fill: INK.brand, fontSize: 9, fontFamily: "'JetBrains Mono', monospace" }}
                     />
                   )}
-                  <Area
+                  <R.Area
                     dataKey="pe"
                     name="P/E Ratio"
                     fill="rgba(30,92,179,.08)"
@@ -246,7 +239,8 @@ export function ValuationHistory({ peHistory, currentPe, unavailableReason, loss
                     activeDot={{ r: 4, fill: '#1E5CB3', stroke: 'white', strokeWidth: 2 }}
                     type="monotone"
                   />
-                </ComposedChart>
+                </R.ComposedChart>
+                )}
               </LazyResponsiveContainer>
             </div>
 

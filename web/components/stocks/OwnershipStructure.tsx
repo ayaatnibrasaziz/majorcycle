@@ -1,7 +1,7 @@
 'use client';
 
 import { FoldList } from '@/components/stocks/Fold';
-import { Cell, Pie, PieChart, Tooltip } from 'recharts';
+import { WithRecharts } from '@/components/charts/LazyResponsiveContainer';
 
 import { holdersWorthShowing } from '@/lib/ownership';
 import type { FundamentalsSnapshot, TopHolder } from '@/lib/types';
@@ -94,8 +94,11 @@ export function OwnershipStructure({ topHolders, fundamentals }: Props) {
                 role="img"
                 aria-label={`Ownership breakdown: Institutions ${fmt(inst)}%, Insiders ${fmt(insider)}%, Public Float ${fmt(float)}%`}
               >
-                <PieChart width={160} height={160}>
-                  <Pie
+                {/* The donut keeps its 160px box while the chart parts load, so nothing moves. */}
+                <WithRecharts fallback={<div style={{ width: 160, height: 160 }} />}>
+                  {(R) => (
+                <R.PieChart width={160} height={160}>
+                  <R.Pie
                     data={donutData}
                     cx={75}
                     cy={75}
@@ -105,10 +108,10 @@ export function OwnershipStructure({ topHolders, fundamentals }: Props) {
                     strokeWidth={0}
                   >
                     {donutData.map((_, i) => (
-                      <Cell key={i} fill={DONUT_COLORS[i]} />
+                      <R.Cell key={i} fill={DONUT_COLORS[i]} />
                     ))}
-                  </Pie>
-                  <Tooltip
+                  </R.Pie>
+                  <R.Tooltip
                     content={({ active, payload }) => {
                       if (!active || !payload?.length) return null;
                       const d = payload[0]!;
@@ -120,7 +123,9 @@ export function OwnershipStructure({ topHolders, fundamentals }: Props) {
                       );
                     }}
                   />
-                </PieChart>
+                </R.PieChart>
+                  )}
+                </WithRecharts>
               </div>
               {/* Colour legend */}
               <div style={{ display: 'flex', justifyContent: 'center', columnGap: 14, rowGap: 4, marginTop: 10, marginBottom: 0, flexWrap: 'wrap' }}>

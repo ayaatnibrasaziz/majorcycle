@@ -427,7 +427,12 @@ export function Tour({
       foot = <Turn>A minute or two</Turn>;
       canBack = false;
     } else if (opening || !page.ready) {
-      if (!page.ready) body = null;
+      if (!page.ready) {
+        body =
+          step >= 10 && step <= 15 ? (
+            <p className="tour-text">Opening the stock’s page. On a slow connection this can take half a minute.</p>
+          ) : null;
+      }
       foot = <Turn>{opening ? 'Opening…' : 'Loading…'}</Turn>;
     }
     card = (

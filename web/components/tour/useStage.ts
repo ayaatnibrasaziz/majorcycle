@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { SHELL_DESKTOP_MIN_PX } from '@/lib/shell';
 import { placeCard, type Box, type Placement } from '@/lib/tour/place';
 
-import { EMPTY_PAGE, isNarrow, targetOf, type PageState, type Target } from './steps';
+import { chartVerdict, EMPTY_PAGE, isNarrow, targetOf, type PageState, type Target } from './steps';
 
 /**
  * The tour's eyes and hands: on every frame it reads the page, keeps the ring on the lit
@@ -14,12 +14,8 @@ export type Trouble = 'run' | 'example' | 'slow' | 'nochart' | null;
 
 /** How long a page may take before the card says so, and a stock may be without a chart. */
 const SLOW_MS = 12_000;
-// ⚠️ Was 3 s. Since the stock page builds a closed tab only when it opens (StockTabPanels,
-// <Activity>), the chart starts AFTER the tour opens the Cycle tab, and on a phone that
-// took longer than 3 s, so a stock that HAS a chart was called "No chart to read here".
-// A genuinely missing chart now says so itself (`data-drawdown-wait="failed"`, page.tsx),
-// so this timer is only the last resort.
-const NO_CHART_MS = 12_000;
+/** A stock page is the heaviest page we have: on a budget phone it can take half a minute. */
+const SLOW_STOCK_MS = 45_000;
 const SCROLL_MS = 480;
 const GLIDE_MS = 520;
 /**
@@ -254,17 +250,18 @@ export function useStage({
       const dd = $('[data-drawdown-card]');
       let chart: PageState['chart'] = 'wait';
       if (step >= 10 && !spot) {
-        const loading = $('[data-drawdown-wait="loading"]');
-        if (dd) chart = 'ok';
-        else if ($('[data-drawdown-wait="failed"]')) chart = 'none';
-        else if (loading || !$('#tab-cycle')) {
-          noChartSince = 0;
-          // Not a stock page at all: it was refused, or is not covered.
-          if (!loading && now - started > SLOW_MS) chart = 'none';
-        } else {
-          noChartSince ||= now;
-          if (now - noChartSince > NO_CHART_MS) chart = 'none';
-        }
+        const loading = !!$('[data-drawdown-wait="loading"]');
+        const tab = !!$('#tab-cycle');
+        if (loading || !tab) noChartSince = 0;
+        else noChartSince ||= now;
+        chart = chartVerdict({
+          card: !!dd,
+          failed: !!$('[data-drawdown-wait="failed"]'),
+          loading,
+          tab,
+          missing: !!$('[data-stock-missing]'),
+          tabWithoutChartMs: noChartSince ? now - noChartSince : 0,
+        });
       }
       const sheet = $('[data-filter-sheet][data-state="open"]');
       const sort = sheet?.querySelector<HTMLSelectElement>('.rf-select')?.value;
@@ -326,7 +323,8 @@ export function useStage({
         state = text;
         setPage(seen);
       }
-      const lost = !lit && now - seenAt > SLOW_MS;
+      const stockStep = !spot && step >= 10 && step <= 15;
+      const lost = !lit && now - seenAt > (stockStep ? SLOW_STOCK_MS : SLOW_MS);
       // It arrived after all: carry on as if it had never been slow.
       if ((trouble === 'slow' && lit) || (trouble === 'nochart' && seen.chart === 'ok')) onTrouble(null);
       if (spot) {
