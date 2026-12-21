@@ -161,6 +161,28 @@ function addressesClean(): boolean {
   return isShareableAddress(window.location.href) && isShareableAddress(document.referrer);
 }
 
+/**
+ * OUR copy of the ad click id, in the form Meta documents for a site that builds it
+ * itself (`fb.1.<ms>.<fbclid>`), kept 90 days as Meta advises.
+ *
+ * Events Manager, 2026-12-21: the browser id on 100% of our server events, the click id on
+ * NONE of them. ⚠️ The cause for real readers was not observed. Two things were measured:
+ * our server refused any id over 400 characters (Meta documents no maximum), and an
+ * invented id survives on the live site even when the reader taps on before Meta's script
+ * arrives — so "they left too soon" is NOT it. This copy does not depend on Meta's script
+ * at all. Whether it worked is a number to read, not to assume: the fbc coverage of
+ * CompleteRegistration in Events Manager once real ad clicks arrive.
+ * It is a separate name because Meta asks sites not to touch `_fbc`; the server reads
+ * `_fbc` first and this only when that is missing or unreadable.
+ */
+export const OWN_CLICK_COOKIE = '_mc_fbc';
+
+function saveAdClickId(): void {
+  const id = new URLSearchParams(window.location.search).get('fbclid');
+  if (!id || !/^[A-Za-z0-9_.-]{1,1000}$/.test(id)) return;
+  document.cookie = `${OWN_CLICK_COOKIE}=fb.1.${Date.now()}.${id}; path=/; max-age=${90 * 86_400}; samesite=lax; secure`;
+}
+
 /** Events recorded before the pixel was installed (same idea as GA's queue). */
 const pending: MetaEvent[] = [];
 
@@ -174,6 +196,7 @@ export function installMetaPixel(): boolean {
   const w = window as Window & { fbq?: Fbq; _fbq?: Fbq };
   if (w.fbq) return true;
   if (!addressesClean()) return false;
+  saveAdClickId();
   // Meta's documented loader, written out: a queue that fbevents.js drains on arrival.
   const f: Fbq = function fbqShim(...args: unknown[]) {
     if (f.callMethod) f.callMethod(...args);

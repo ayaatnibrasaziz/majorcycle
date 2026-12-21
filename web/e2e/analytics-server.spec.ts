@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PRICE_TABLE } from '../lib/pricing';
 import type Stripe from 'stripe';
 
 import { gaClientIdFromCookie, gaHitForStripeEvent, gaSessionIdFromCookie } from '../lib/analyticsServer';
@@ -15,7 +16,7 @@ const CID = '123456789.1700000000';
 const sub = (over: Record<string, unknown> = {}) => ({
   id: 'sub_1', customer: 'cus_1', status: 'trialing', currency: 'aud', cancel_at_period_end: false,
   trial_end: 2_000, ended_at: null, metadata: { user_id: 'uuid-of-user', ga_client_id: CID, ga_session_id: '1794785244' },
-  items: { data: [{ price: { unit_amount: 1900, recurring: { interval: 'month' } } }] },
+  items: { data: [{ price: { currency: 'aud', unit_amount: 1900, recurring: { interval: 'month' } } }] },
   cancellation_details: { reason: null }, ...over,
 });
 const ev = (type: string, object: unknown, extra: Record<string, unknown> = {}) =>
@@ -42,6 +43,21 @@ test.describe('billing events → Google Analytics', () => {
     expect(gaHitForStripeEvent(ev('customer.subscription.created', sub({ status: 'active' })))?.events[0]?.name)
       .toBe('subscription_started');
     expect(gaHitForStripeEvent(ev('customer.subscription.created', sub({ status: 'incomplete' })))).toBeNull();
+  });
+
+  test('every currency reports the price THAT reader pays, not the A$ one under its name', () => {
+    // Stripe's Price keeps its own currency and amount (A$) whatever the reader is charged
+    // in; a ₱299 trial went out as "PHP 19" until 2026-12-21.
+    for (const [currency, row] of Object.entries(PRICE_TABLE)) {
+      for (const [interval, cents, want] of [['month', 1900, row.monthly], ['year', 15900, row.annual]] as const) {
+        const s = sub({ currency, items: { data: [{ price: { currency: 'aud', unit_amount: cents, recurring: { interval } } }] } });
+        const params = gaHitForStripeEvent(ev('customer.subscription.created', s))?.events[0]?.params;
+        expect(params, `${currency} ${interval}`).toMatchObject({ currency: currency.toUpperCase(), value: want });
+      }
+    }
+    // Control: a currency we do not price in says nothing rather than guessing.
+    const odd = gaHitForStripeEvent(ev('customer.subscription.created', sub({ currency: 'eur' })))?.events[0]?.params;
+    expect(odd).not.toHaveProperty('value');
   });
 
   test('a trial converting, a cancellation asked for and undone, and nothing for an ordinary update', () => {

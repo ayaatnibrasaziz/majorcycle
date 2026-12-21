@@ -96,6 +96,21 @@ test.describe('the head tag boot — the compiled file, on the live hostname', (
 
   // A DECISION, measured (lib/tagBoot.ts): starting Google's ~160 KB too made the sign-up
   // form come alive ~2 s later on a slow phone. Google stays with React, after `load`.
+  test('the click id is saved in <head>, before Meta\'s script has arrived', async ({ page }) => {
+    // The stubbed fbevents.js never runs, which is a reader who taps on before it lands.
+    await land(page, AD_LANDING);
+    const kept = (await page.context().cookies(LIVE)).find((c) => c.name === '_mc_fbc');
+    expect(kept?.value).toMatch(/^fb\.1\.\d{13}\.IwAR0abc$/);
+    expect(kept!.expires - Date.now() / 1000).toBeGreaterThan(80 * 86_400);
+  });
+
+  test('no click id, a dirty address, or an opt-out saves nothing', async ({ page }) => {
+    for (const url of [`${LIVE}/signup?utm_source=meta`, `${AD_LANDING}&token_hash=x`, `${AD_LANDING}#analytics-off`]) {
+      await land(page, url);
+      expect((await page.context().cookies(LIVE)).map((c) => c.name), url).not.toContain('_mc_fbc');
+    }
+  });
+
   test('it does NOT start Google — that would slow the page down for every visitor', async ({ page }) => {
     const seen = await land(page, AD_LANDING);
     expect(seen.google, 'gtag.js requested by the head boot').toBe(false);
