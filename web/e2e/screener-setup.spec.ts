@@ -163,7 +163,10 @@ test.describe('the Screener setup', () => {
     // strip, so it sits in the page instead.
     await page.setViewportSize({ width: 740, height: 360 });
     await expect.poll(() => dock.evaluate((el) => getComputedStyle(el).position)).toBe('static');
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--run-dock-h').trim())).toBe('0px');
+    // Polled: the page gives the space back a moment after the dock lets go (flaky on CI, 21 Dec).
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--run-dock-h').trim()))
+      .toBe('0px');
   });
 });
 
