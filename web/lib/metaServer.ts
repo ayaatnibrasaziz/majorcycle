@@ -5,6 +5,8 @@ import type Stripe from 'stripe';
 import { planAmount } from '@/lib/billing/planAmount';
 import { META_PIXEL_ID, metaPixelIdValid, OWN_CLICK_COOKIE } from '@/lib/metaPixel';
 import { reportIssue } from '@/lib/observability';
+import { PRICE_TABLE } from '@/lib/pricing';
+import type { BillingCurrency } from '@/lib/stripe';
 import { SITE_ORIGIN } from '@/lib/url';
 
 /**
@@ -183,6 +185,11 @@ function source(ud: Record<string, string | string[]>, inBrowser: boolean): Pick
   return inBrowser && ud['client_user_agent']
     ? { action_source: 'website', event_source_url: `${SITE_ORIGIN}/account` }
     : { action_source: 'system_generated' };
+}
+
+/** What opening the payment page is worth: the plan's price in the reader's own money. */
+export function checkoutValue(currency: BillingCurrency, plan: 'monthly' | 'annual'): Record<string, string | number> {
+  return { currency: currency.toUpperCase(), content_name: plan, value: PRICE_TABLE[currency][plan] };
 }
 
 function planValue(sub: Stripe.Subscription): Record<string, string | number> {

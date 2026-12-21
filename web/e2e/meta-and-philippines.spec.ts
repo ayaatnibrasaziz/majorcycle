@@ -12,6 +12,7 @@ import {
   metaEventsForStripeEvent,
   metaHash,
   metaWebsiteEvent,
+  checkoutValue,
   unreadableClickId,
   sendToMeta,
 } from '@/lib/metaServer';
@@ -230,6 +231,22 @@ test.describe('Meta Conversions API (server)', () => {
     // Test-mode events (previews, CI, the owner's test purchases) never reach Meta.
     expect(metaEventsForStripeEvent(ev('customer.subscription.created', sub(), {}, false))).toEqual([]);
     expect(metaEventsForStripeEvent(ev('invoice.paid', inv(), {}, false))).toEqual([]);
+  });
+
+  test('opening the payment page tells Meta the same price as the trial that follows', () => {
+    for (const [cur, row] of Object.entries(PRICE_TABLE)) {
+      for (const plan of ['monthly', 'annual'] as const) {
+        const opened = checkoutValue(cur as keyof typeof PRICE_TABLE, plan);
+        expect(opened, `${cur} ${plan}`).toEqual({ currency: cur.toUpperCase(), content_name: plan, value: row[plan] });
+        const [trial] = metaEventsForStripeEvent(ev('customer.subscription.created', sub({
+          currency: cur,
+          items: { data: [{ price: { currency: 'aud', unit_amount: plan === 'annual' ? 15900 : 1900, recurring: { interval: plan === 'annual' ? 'year' : 'month' } } }] },
+        })));
+        expect(trial?.custom_data, `${cur} ${plan}`).toEqual(opened);
+      }
+    }
+    // The route is what sends it.
+    expect(readFileSync(resolve(__dirname, '../app/api/checkout/route.ts'), 'utf8')).toContain('customData: checkoutValue(currency, plan)');
   });
 
   test('the events Meta must not hear', () => {

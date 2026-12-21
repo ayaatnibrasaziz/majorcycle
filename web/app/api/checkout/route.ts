@@ -1,7 +1,7 @@
 import { after, NextResponse } from 'next/server';
 
 import { gaClientIdFromCookie, gaSessionIdFromCookie } from '@/lib/analyticsServer';
-import { clientIpFrom, metaCheckoutMetadata, metaWebsiteEvent, sendToMeta } from '@/lib/metaServer';
+import { checkoutValue, clientIpFrom, metaCheckoutMetadata, metaWebsiteEvent, sendToMeta } from '@/lib/metaServer';
 import { reportIssue } from '@/lib/observability';
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
 import { getSiteURL } from '@/lib/url';
@@ -272,7 +272,8 @@ export async function POST(request: Request) {
             userAgent,
             ip: clientIp,
             country: billingCountry,
-            customData: { currency: currency.toUpperCase(), content_name: String(plan) },
+            // The price in the reader's own money, as the trial and payment events carry it.
+            customData: checkoutValue(currency, plan),
           }),
         ]),
       );
