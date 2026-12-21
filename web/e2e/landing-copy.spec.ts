@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import LANDING from '../app/landing-snapshot.json';
 import LEARN from '../app/learn-snapshot.json';
 import MAG7_SNAP from '../app/mag7-snapshot.json';
+import { FILM_RUN_AS_OF } from '../lib/landingFilm';
 import { type Mag7Snapshot, mag7Facts, pct1 } from '../lib/mag7';
 
 /**
@@ -37,8 +38,6 @@ import { type Mag7Snapshot, mag7Facts, pct1 } from '../lib/mag7';
  * assert the relationship, not the rows.** A regeneration that breaks the premise
  * now goes red instead of shipping a confident lie.
  */
-
-const facts = mag7Facts();
 
 test.describe('the two worked examples describe the same day', () => {
   test('landing-snapshot and mag7-snapshot carry the same asOf', () => {
@@ -174,32 +173,36 @@ test.describe('/learn reads the LIVE figures, not the frozen ones', () => {
   });
 });
 
-test.describe("the callout's premise still holds", () => {
-  // The callout contrasts the DEEPEST FALLER with the TOP-RANKED company (rewritten
-  // 2026-10-10, 9 Oct data: Tesla −23.3%, seventh, Health 49.8; Alphabet −13.8%,
-  // first, Health 89.9). Each test below is one clause of that sentence; if a
-  // regeneration makes any clause false, this fails rather than the page lying.
-  const ranked = [...MAG7_SNAP.rows].sort((a, b) => b.overallRating - a.overallRating);
-
-  test('the deepest faller and the top-ranked company are different companies', () => {
-    // Otherwise the copy contrasts a company with itself.
-    expect(facts.deepestFall.ticker).not.toBe(facts.top.ticker);
+test.describe('the film ends on the run in the table', () => {
+  test('the date drawn into the film is the snapshot date', () => {
+    expect(FILM_RUN_AS_OF, 'mag7-snapshot.json moved: re-export the landing film (lib/landingFilm.ts)').toBe(
+      MAG7_SNAP.asOf,
+    );
   });
 
-  test('"the ranking puts it" near the bottom', () => {
-    const at = ranked.findIndex((r) => r.ticker === facts.deepestFall.ticker);
-    expect(at, 'rank of the deepest faller (0 = first)').toBeGreaterThanOrEqual(ranked.length - 2);
+  test('scene 9 of the film source draws exactly the table rows', () => {
+    // The film is pixels, so this reads the code it is rendered from.
+    const film = readFileSync(join(__dirname, '..', '..', 'reference', 'landing-concept', 'film.js'), 'utf8');
+    const drawn = [...film.matchAll(/\['([A-Z]+)', (\d+), \d, '([A-Za-z ]+)'\]/g)].map((m) => [m[1], Number(m[2]), m[3]]);
+    const table = [...MAG7_SNAP.rows]
+      .sort((a, b) => b.overallRating - a.overallRating)
+      .map((r) => [r.ticker, Math.round(r.overallRating), r.overallLabel]);
+    expect(drawn).toEqual(table);
   });
+});
 
-  test('the top-ranked company really fell less', () => {
-    // "The bigger discount" has to be visibly bigger, not a rounding difference.
-    const gap = facts.top.currentDrawdownPct - facts.deepestFall.currentDrawdownPct;
-    expect(gap, 'points of drawdown between them').toBeGreaterThanOrEqual(5);
-  });
-
-  test('"the bigger discount sits on the weaker business"', () => {
-    const healthGap = facts.top.healthScore - facts.deepestFall.healthScore;
-    expect(healthGap, 'Financial Health points apart').toBeGreaterThanOrEqual(15);
+test.describe('the page makes no claim about WHICH company did what', () => {
+  // The callout contrasting the deepest faller with the top-ranked company left the page
+  // in the simplify work, and the four tests of its premise went on 22 Dec 2026: on the
+  // 18 Dec data the deepest faller IS the top-ranked company (Nvidia, -41.9%, 89), so
+  // they were failing for a sentence nobody could read. If a relationship between rows is
+  // ever written back into the page, this goes red: assert that sentence's premise here.
+  test('the landing page does not use mag7Facts', () => {
+    const src = readFileSync(join(__dirname, '..', 'app', '(public)', 'page.tsx'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+    expect(src, 'control: this is the page that draws the run').toContain('MAG7');
+    expect(src).not.toContain('mag7Facts');
   });
 });
 
@@ -229,7 +232,6 @@ test.describe('controls — the guard can actually fail', () => {
     const f = mag7Facts(snap);
     expect(f.deepestFall.ticker).toBe('BBB');
     expect(f.weakest.ticker).toBe('BBB');
-    // …which is exactly what the first assertion in this file forbids.
     expect(f.deepestFall.ticker === f.weakest.ticker).toBe(true);
   });
 
