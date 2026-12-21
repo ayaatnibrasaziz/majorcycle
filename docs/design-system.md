@@ -2921,6 +2921,9 @@ The earlier generated Learn images are still in `web/public/learn/` and unused.
 - The nine lines are real text, timed from `lib/landingFilm.ts`: laid over the
   picture when the film is 520px or wider, set under it when narrower. They are not
   in the video. `e2e/landing.spec.ts` holds the timings against the file's duration.
+- **The last scene shows real scores, and they are pixels.** Rebuilding `mag7-snapshot.json`
+  means re-exporting the film: edit scene 9 in `film.js`, export, copy the old audio streams
+  in, and set `FILM_RUN_AS_OF`. `e2e/landing-copy.spec.ts` fails until all of them agree.
 - No `autoplay` attribute. Script starts the film muted, and only for a reader who
   has not asked for reduced motion or data saving; that reader gets the last frame
   and a play button. It pauses off screen and in a background tab.

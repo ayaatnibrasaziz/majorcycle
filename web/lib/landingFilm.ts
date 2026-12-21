@@ -8,6 +8,17 @@
  */
 export const FILM_SECONDS = 35;
 
+/**
+ * The trading date drawn into the film's last scene ("Real run · 18 Dec 2026").
+ *
+ * The page says the film ends on the run in the table below it, so the two must be the
+ * same run. Rebuild `mag7-snapshot.json` and the film goes stale in silence: its scores
+ * are pixels. `e2e/landing-copy.spec.ts` holds this against the snapshot's `asOf`; when it
+ * fails, update the rows and date in `reference/landing-concept/film.js` (scene 9) and
+ * re-export all four files and `still.webp`, not just this line.
+ */
+export const FILM_RUN_AS_OF = '2026-12-18';
+
 type Line = { at: number; title: string; n?: number; sub?: string; inPicture?: boolean };
 
 export const FILM_LINES: readonly Line[] = [

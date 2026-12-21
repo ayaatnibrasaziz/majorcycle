@@ -240,10 +240,10 @@ function s8(u) {
 
 /* ── 9 · the shortlist ──────────────────────────────────────────────── */
 function s9(u) {
-  const rows = [['GOOGL', 81, 0, 'High Conviction'], ['NVDA', 66, 1, 'Constructive'], ['META', 63, 2, 'Neutral'], ['AMZN', 62, 2, 'Neutral'], ['MSFT', 59, 2, 'Neutral'], ['AAPL', 57, 2, 'Neutral'], ['TSLA', 57, 2, 'Neutral']];
+  const rows = [['NVDA', 89, 0, 'High Conviction'], ['MSFT', 78, 1, 'Constructive'], ['GOOGL', 76, 1, 'Constructive'], ['META', 67, 1, 'Constructive'], ['AAPL', 57, 2, 'Neutral'], ['AMZN', 53, 2, 'Neutral'], ['TSLA', 52, 2, 'Neutral']];
   const pp = pop(seg(u, .3, .85)), sip = eio(seg(u, 1.3, 1.9)) - eio(seg(u, 2.7, 3.3));
   const panel = pp ? `<g transform="translate(${f1(lerp(520, 760, pp))} ${f1(lerp(600, 170, pp))}) scale(${pp.toFixed(3)})"><rect width="600" height="476" rx="22" fill="#F4F8FF" stroke="${O}" stroke-width="7"/><rect width="600" height="56" rx="22" fill="#1A3A6E"/><rect y="30" width="600" height="26" fill="#1A3A6E"/>
-    <text x="24" y="37" font-family="Sora" font-weight="700" font-size="22" fill="#fff">Results</text><text x="576" y="36" text-anchor="end" font-family="JetBrains Mono" font-size="15" fill="#C9D8F2">Real run · 9 Oct 2026</text>
+    <text x="24" y="37" font-family="Sora" font-weight="700" font-size="22" fill="#fff">Results</text><text x="576" y="36" text-anchor="end" font-family="JetBrains Mono" font-size="15" fill="#C9D8F2">Real run · 18 Dec 2026</text>
     ${rows.map((r, i) => { const a = seg(u, .95 + i * .13, 1.12 + i * .13); return `<g transform="translate(${f1((1 - eo(a)) * 30)} ${70 + i * 57})" opacity="${f1(a)}">${i ? `<path d="M20 0h560" stroke="#D5DEEA" stroke-width="2"/>` : ''}<text x="28" y="38" font-family="JetBrains Mono" font-size="20" fill="#626B77">${i + 1}</text><text x="70" y="38" font-family="JetBrains Mono" font-weight="700" font-size="22" fill="${O}">${r[0]}</text>
       <text x="190" y="38" font-family="Sora" font-weight="600" font-size="19" fill="#4A5568">${r[3]}</text><rect x="500" y="10" width="72" height="38" rx="10" fill="${TIER[r[2]]}"/><text x="536" y="37" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="22" fill="#fff">${r[1]}</text></g>`; }).join('')}
     <ellipse cx="300" cy="128" rx="322" ry="76" fill="none" stroke="#2E7DE8" stroke-width="7" stroke-linecap="round" ${draw(eio(seg(u, 2.9, 3.7)))} transform="rotate(-1.5 300 126)"/></g>` : '';
