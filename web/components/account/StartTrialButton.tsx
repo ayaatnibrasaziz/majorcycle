@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,19 @@ interface StartTrialButtonProps {
  * free trial, the label and modal switch to an honest "subscribe, billed today" flow.
  */
 export function StartTrialButton({ currency, trialUsed = false, initialPlan, freeRunsLeft = 0 }: StartTrialButtonProps) {
-  const [open, setOpen] = useState(false);
+  // A reader who pressed "Start 7-day free trial" on /pricing and then made an account has
+  // already asked for this window, so it is open when they arrive (2026-12-21: they landed
+  // on a page saying "Free plan" and had to find and press the same button again).
+  const [open, setOpen] = useState(initialPlan !== undefined);
+  // Once only: the plan leaves the address, so a reload or coming Back from Stripe does not
+  // reopen it over the page (or over the "What stopped you?" question).
+  useEffect(() => {
+    if (initialPlan === undefined) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('plan')) return;
+    url.searchParams.delete('plan');
+    window.history.replaceState(window.history.state, '', url);
+  }, [initialPlan]);
 
   return (
     <>

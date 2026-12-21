@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 
 import type Stripe from 'stripe';
 
-import { META_PIXEL_ID, metaPixelIdValid } from '@/lib/metaPixel';
+import { planAmount } from '@/lib/billing/planAmount';
+import { META_PIXEL_ID, metaPixelIdValid, OWN_CLICK_COOKIE } from '@/lib/metaPixel';
 import { reportIssue } from '@/lib/observability';
 import { SITE_ORIGIN } from '@/lib/url';
 
@@ -54,24 +55,54 @@ export interface MetaServerEvent {
   custom_data: Record<string, string | number>;
 }
 
-const FBP = /^fb\.\d\.\d{10,16}\.\d{1,20}$/;
-// ⚠️ Bounded so the WHOLE value stays under Stripe's 500-character metadata limit: a
-// longer value would make Stripe refuse the checkout session, i.e. the cookie would
-// break the one revenue path. Real click ids are ~60–200 characters.
-const FBC = /^fb\.\d\.\d{10,16}\.[A-Za-z0-9_-]{1,400}$/;
+// Meta documents an optional short "appendix" after either value (its parameter builder).
+const FBP = /^fb\.\d\.\d{10,16}\.\d{1,20}(?:\.[A-Za-z0-9_-]{1,8})?$/;
+// Meta states NO maximum length for a click id. This said 400 until 2026-12-21, sized to
+// Stripe's metadata limit, and quietly dropped anything longer; the value is now split
+// across metadata keys instead (`clickIdMetadata`), so Stripe's limit no longer decides.
+const FBC = /^fb\.\d\.\d{10,16}\.[A-Za-z0-9_.-]{1,1000}$/;
+/** Stripe refuses a metadata value over 500 characters, and with it the whole checkout. */
+const STRIPE_VALUE_MAX = 500;
+const FBC_KEYS = ['meta_fbc', 'meta_fbc_2', 'meta_fbc_3'] as const;
 
 /** A `_fbp` / `_fbc` cookie value, or null when absent or not the shape Meta writes. */
 export function metaCookieFrom(cookieHeader: string | null, name: '_fbp' | '_fbc'): string | null {
-  if (!cookieHeader) return null;
-  const m = new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(cookieHeader);
+  const v = rawCookie(cookieHeader, name);
+  if (v !== null && (name === '_fbp' ? FBP : FBC).test(v)) return v;
+  if (name === '_fbp') return null;
+  // Meta's cookie is missing or unreadable: our own copy, saved in <head> on the ad click.
+  const own = rawCookie(cookieHeader, OWN_CLICK_COOKIE);
+  return own !== null && FBC.test(own) ? own : null;
+}
+
+function rawCookie(cookieHeader: string | null, name: string): string | null {
+  const m = cookieHeader ? new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(cookieHeader) : null;
   if (!m) return null;
-  let v: string;
   try {
-    v = decodeURIComponent(m[1]!);
+    return decodeURIComponent(m[1]!);
   } catch {
     return null;
   }
-  return (name === '_fbp' ? FBP : FBC).test(v) ? v : null;
+}
+
+/**
+ * Meta wrote a click id we could not read: say so, by SHAPE only (length and parts, never
+ * the id). A refused id looks exactly like a reader who never clicked an ad, which is why
+ * nobody noticed for three weeks.
+ */
+export function unreadableClickId(cookieHeader: string | null): { length: string; parts: string } | null {
+  const v = rawCookie(cookieHeader, '_fbc');
+  return v === null || FBC.test(v) ? null : { length: String(v.length), parts: String(v.split('.').length) };
+}
+
+/** The click id across as many metadata values as Stripe's 500-character limit needs. */
+function clickIdMetadata(fbc: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  FBC_KEYS.forEach((k, i) => {
+    const part = fbc?.slice(i * STRIPE_VALUE_MAX, (i + 1) * STRIPE_VALUE_MAX);
+    if (part) out[k] = part;
+  });
+  return out;
 }
 
 /**
@@ -103,6 +134,7 @@ export function metaCheckoutMetadata(
   userAgent: string | null,
   ip: string | null = null,
   country: string | null = null,
+  email: string | null = null,
 ): Record<string, string> {
   const fbp = metaCookieFrom(cookieHeader, '_fbp');
   const fbc = metaCookieFrom(cookieHeader, '_fbc');
@@ -110,10 +142,13 @@ export function metaCheckoutMetadata(
   const cc = countryCode(country);
   return {
     ...(fbp ? { meta_fbp: fbp } : {}),
-    ...(fbc ? { meta_fbc: fbc } : {}),
+    ...clickIdMetadata(fbc),
     ...(ua ? { meta_ua: ua } : {}),
     ...(ip ? { meta_ip: ip } : {}),
     ...(cc ? { meta_country: cc } : {}),
+    // Hashed HERE, so a trial start can be matched by email as a payment already is: the
+    // subscription Stripe sends us carries no address.
+    ...(email ? { meta_em: metaHash(email) } : {}),
   };
 }
 
@@ -132,8 +167,10 @@ function userData(meta: Record<string, string> | null | undefined, email: string
   const external = userId || customer;
   if (external) ud['external_id'] = [metaHash(external)];
   if (email) ud['em'] = [metaHash(email)];
+  else if (/^[0-9a-f]{64}$/.test(meta?.['meta_em'] ?? '')) ud['em'] = [meta!['meta_em']!];
   if (meta?.['meta_fbp']) ud['fbp'] = meta['meta_fbp'];
-  if (meta?.['meta_fbc']) ud['fbc'] = meta['meta_fbc'];
+  const fbc = FBC_KEYS.map((k) => meta?.[k] ?? '').join('');
+  if (fbc) ud['fbc'] = fbc;
   if (meta?.['meta_ua']) ud['client_user_agent'] = meta['meta_ua'];
   if (meta?.['meta_ip']) ud['client_ip_address'] = meta['meta_ip'];
   const cc = countryCode(meta?.['meta_country']);
@@ -149,10 +186,11 @@ function source(ud: Record<string, string | string[]>, inBrowser: boolean): Pick
 }
 
 function planValue(sub: Stripe.Subscription): Record<string, string | number> {
-  const price = sub.items?.data?.[0]?.price as { unit_amount?: number | null; recurring?: { interval?: string } | null } | undefined;
+  const price = sub.items?.data?.[0]?.price;
   const plan = price?.recurring?.interval === 'year' ? 'annual' : price?.recurring?.interval === 'month' ? 'monthly' : 'unknown';
   const out: Record<string, string | number> = { currency: sub.currency.toUpperCase(), content_name: plan };
-  if (price?.unit_amount != null) out['value'] = price.unit_amount / 100;
+  const value = planAmount(sub);
+  if (value !== null) out['value'] = value;
   return out;
 }
 
@@ -223,6 +261,8 @@ export function metaWebsiteEvent(opts: {
   customData?: Record<string, string | number>;
   now?: Date;
 }): MetaServerEvent {
+  const unread = unreadableClickId(opts.cookieHeader);
+  if (unread) reportIssue('meta: a click id we could not read', { level: 'warning', tags: unread });
   const meta = { user_id: opts.userId, ...metaCheckoutMetadata(opts.cookieHeader, opts.userAgent, opts.ip, opts.country ?? null) };
   const ud = userData(meta, opts.email, null);
   return {

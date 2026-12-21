@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type Stripe from 'stripe';
 
 import { GA_MEASUREMENT_ID } from '@/lib/analytics';
+import { planAmount } from '@/lib/billing/planAmount';
 import { reportIssue } from '@/lib/observability';
 
 /**
@@ -107,10 +108,9 @@ function planOf(sub: Stripe.Subscription): string {
  */
 function planCommerce(sub: Stripe.Subscription): Record<string, string | number | Array<Record<string, string | number>>> {
   const plan = planOf(sub);
-  const cents = (sub.items?.data?.[0]?.price as { unit_amount?: number | null } | undefined)?.unit_amount;
+  const value = planAmount(sub);
   const currency = sub.currency.toUpperCase();
-  if (cents == null) return { plan, currency };
-  const value = cents / 100;
+  if (value === null) return { plan, currency };
   return {
     plan,
     currency,

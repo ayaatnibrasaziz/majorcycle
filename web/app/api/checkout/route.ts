@@ -186,6 +186,7 @@ export async function POST(request: Request) {
     request.headers.get('user-agent'),
     clientIp,
     billingCountry,
+    user.email ?? null,
   );
 
   try {

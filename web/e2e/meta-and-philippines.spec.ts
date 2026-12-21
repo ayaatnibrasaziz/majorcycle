@@ -12,6 +12,7 @@ import {
   metaEventsForStripeEvent,
   metaHash,
   metaWebsiteEvent,
+  unreadableClickId,
   sendToMeta,
 } from '@/lib/metaServer';
 import { formErrorReason } from '@/lib/analytics';
@@ -173,7 +174,8 @@ const UA = 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36';
 const META = { user_id: 'uuid-of-user', meta_fbp: FBP, meta_fbc: FBC, meta_ua: UA };
 const sub = (over: Record<string, unknown> = {}) => ({
   id: 'sub_1', customer: 'cus_1', status: 'trialing', currency: 'php', metadata: META,
-  items: { data: [{ price: { unit_amount: 89900, recurring: { interval: 'year' } } }] }, ...over,
+  // As Stripe really sends it: the Price's own currency and amount are the A$ ones.
+  items: { data: [{ price: { currency: 'aud', unit_amount: 15900, recurring: { interval: 'year' } } }] }, ...over,
 });
 const inv = (over: Record<string, unknown> = {}) => ({
   id: 'in_1', customer: 'cus_1', amount_paid: 89900, currency: 'php', billing_reason: 'subscription_cycle',
@@ -252,18 +254,49 @@ test.describe('Meta Conversions API (server)', () => {
       expect(metaCookieFrom(junk, '_fbp'), junk).toBeNull();
     }
     expect(metaCookieFrom(null, '_fbp')).toBeNull();
-    // Every value we put in Stripe metadata must fit its 500-character limit, or Stripe
-    // refuses the checkout. The longest click id we accept still fits; one longer is dropped.
-    const longest = `fb.1.1764201234567.${'a'.repeat(400)}`;
-    expect(metaCookieFrom(`_fbc=${longest}`, '_fbc')).toBe(longest);
-    expect(longest.length).toBeLessThanOrEqual(500);
-    expect(metaCookieFrom(`_fbc=fb.1.1764201234567.${'a'.repeat(401)}`, '_fbc')).toBeNull();
+    // Meta states no maximum length for a click id, so a long one must SURVIVE — and every
+    // value we put in Stripe metadata must fit its 500-character limit, or Stripe refuses
+    // the checkout. Both at once: it is split across keys, and comes back whole.
+    for (const n of [180, 401, 700, 1000]) {
+      const long = `fb.1.1764201234567.${'aB3_-'.repeat(200).slice(0, n)}`;
+      expect(metaCookieFrom(`_fbc=${long}`, '_fbc'), `${n}`).toBe(long);
+      const md = metaCheckoutMetadata(`_fbc=${long}`, null);
+      for (const [k, v] of Object.entries(md)) expect(v.length, k).toBeLessThanOrEqual(500);
+      const [e] = metaEventsForStripeEvent(ev('customer.subscription.created', sub({ metadata: { user_id: 'u', ...md } })));
+      expect(e?.user_data['fbc'], `${n} through Stripe`).toBe(long);
+    }
+    // Control: unbounded is not the rule either.
+    expect(metaCookieFrom(`_fbc=fb.1.1764201234567.${'a'.repeat(1001)}`, '_fbc')).toBeNull();
+    // Meta's documented appendix on either cookie.
+    expect(metaCookieFrom(`_fbc=${FBC}.AQYBAQIA`, '_fbc')).toBe(`${FBC}.AQYBAQIA`);
+    expect(metaCookieFrom(`_fbp=${FBP}.AQYBAQIA`, '_fbp')).toBe(`${FBP}.AQYBAQIA`);
     // Stripe caps a metadata value at 500 characters.
     const md = metaCheckoutMetadata(header, 'x'.repeat(900));
     expect(md).toEqual({ meta_fbp: FBP, meta_fbc: FBC, meta_ua: 'x'.repeat(500) });
     expect(metaCheckoutMetadata(null, null)).toEqual({});
     expect(metaCheckoutMetadata(null, null, '203.0.113.7', 'PH')).toEqual({ meta_ip: '203.0.113.7', meta_country: 'ph' });
     expect(metaCheckoutMetadata(null, null, null, 'Philippines')).toEqual({});
+  });
+
+  test("our own copy of the click id stands in only when Meta's is missing or unreadable", () => {
+    const own = 'fb.1.1764201234999.IwOWN_copy';
+    expect(metaCookieFrom(`_fbp=${FBP}; _mc_fbc=${own}`, '_fbc')).toBe(own);
+    expect(metaCookieFrom(`_fbc=nonsense; _mc_fbc=${own}`, '_fbc')).toBe(own);
+    expect(metaCookieFrom(`_mc_fbc=${own}; _fbc=${FBC}`, '_fbc')).toBe(FBC);
+    expect(metaCookieFrom(`_mc_fbc=${own}`, '_fbp')).toBeNull();
+    // An id Meta wrote and we cannot read is reported by its shape, never its value.
+    expect(unreadableClickId('_fbc=fb.1.abc.SECRET')).toEqual({ length: '15', parts: '4' });
+    expect(unreadableClickId(`_fbc=${FBC}`)).toBeNull();
+    expect(unreadableClickId(`_mc_fbc=${own}`)).toBeNull();
+  });
+
+  test('a trial start carries the hashed email, through Stripe, and never the address', () => {
+    const md = metaCheckoutMetadata(null, null, null, null, ' Reader@Example.com ');
+    expect(md).toEqual({ meta_em: metaHash('reader@example.com') });
+    const [e] = metaEventsForStripeEvent(ev('customer.subscription.created', sub({ metadata: { user_id: 'u', ...md } })));
+    expect(e).toMatchObject({ event_name: 'StartTrial', user_data: { em: [metaHash('reader@example.com')] } });
+    const [bad] = metaEventsForStripeEvent(ev('customer.subscription.created', sub({ metadata: { user_id: 'u', meta_em: 'reader@example.com' } })));
+    expect(bad?.user_data['em']).toBeUndefined();
   });
 
   test('the IP is read from the platform header, and only a real address is kept', () => {
