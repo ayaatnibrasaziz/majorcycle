@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
+import { CheckoutQuestionHost } from '@/components/account/CheckoutQuestionHost';
 import { BottomTabBar } from '@/components/AppNav';
 import { Header } from '@/components/Header';
 import { PaymentBanner } from '@/components/PaymentBanner';
@@ -119,6 +120,7 @@ export function AppShell({
           {children}
           {tour && userId && <TourHost seed={tour} freeLeft={freeLeft} />}
         </AnalysisProvider>
+        {userId && <CheckoutQuestionHost />}
       </main>
 
       <BottomTabBar />

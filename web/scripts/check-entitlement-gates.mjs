@@ -502,6 +502,7 @@ const PREMIUM_KEYS = [
   for (const [label, file] of [
     ['app/api/portal/route.ts', ['app', 'api', 'portal', 'route.ts']],
     ['app/api/checkout/route.ts', ['app', 'api', 'checkout', 'route.ts']],
+    ['app/api/checkout-feedback/route.ts', ['app', 'api', 'checkout-feedback', 'route.ts']],
     ['app/api/search/route.ts', ['app', 'api', 'search', 'route.ts']],
     ['app/api/listings/search/route.ts', ['app', 'api', 'listings', 'search', 'route.ts']],
     ['app/api/listings/status/route.ts', ['app', 'api', 'listings', 'status', 'route.ts']],

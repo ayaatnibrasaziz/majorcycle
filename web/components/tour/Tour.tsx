@@ -245,10 +245,32 @@ export function Tour({
   // ── The right page for this step ──────────────────────────────────────────
   const leaving = useRef(false);
   const onList = useRef(false);
+  /** The last pages (16, 17) are up over the stock's page. */
+  const atEnd = useRef(false);
   const scene = spot ? 'account' : sceneOf(step);
   const want = { account: '/account', run: '/run', results: '/results', stock: `/stocks/${p.stock}` }[scene];
   useEffect(() => {
     const id = window.setTimeout(() => {
+      const onPage = decodeURIComponent(pathname) === want;
+      /*
+       * The last pages are the end of the tour, so the browser's Back there means "let me
+       * out". It used to send the reader back to step 9 (or, picked up on another device,
+       * straight back to this page): two people from the ads left the site there on
+       * 20 Dec 2026. The tour ends and leaves them where Back took them.
+       */
+      if (scene === 'stock' && step >= 16 && onPage) atEnd.current = true;
+      else if (atEnd.current && scene === 'stock' && step >= 16) {
+        if (!leaving.current) {
+          track('tour_choice', { step: 'back' });
+          const done: TourProgress = { ...p, status: 'done' };
+          onProgress(done);
+          saveTourProgress(done);
+        }
+        // The example's list is only there while the tour is.
+        if (example && pathname === '/results') router.replace('/run');
+        onExit();
+        return;
+      } else atEnd.current = false;
       if (leaving.current) {
         if (pathname === '/account') onExit();
         return;
@@ -268,14 +290,13 @@ export function Tour({
         return;
       }
       const flag = example && (scene === 'run' || scene === 'results');
-      const here = decodeURIComponent(pathname) === want;
-      if (here && (!flag || new URLSearchParams(window.location.search).get('tour') === '1')) return;
+      if (onPage && (!flag || new URLSearchParams(window.location.search).get('tour') === '1')) return;
       const url = want + (flag ? '?tour=1' : scene === 'stock' ? LONG : '');
-      if (here) router.replace(url);
+      if (onPage) router.replace(url);
       else router.push(url);
     }, 0);
     return () => window.clearTimeout(id);
-  }, [pathname, want, scene, spot, step, example, router, goTo, onExit]);
+  }, [pathname, want, scene, spot, step, example, p, router, goTo, onProgress, onExit]);
 
   // ── The ending ────────────────────────────────────────────────────────────
   const needPlan = step >= 15 || spot;

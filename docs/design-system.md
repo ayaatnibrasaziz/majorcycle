@@ -2634,7 +2634,7 @@ brand tokens/typography, and reframes it as a single
 
 **Simplified, 2026-12 (simplify plan, Stage 2 — supersedes the layout above; the
 components and their behaviour are kept).** The page now shows four things: a line of
-intro, **four list cards** (ASX 200 / S&P 500 / S&P/TSX 60 / All stocks — `ListCards`,
+intro, **four list cards** (the reader's own market first: ASX 200 in Australia, S&P/TSX 60 in Canada, S&P 500 everywhere else; All stocks last — `ListCards`,
 styled as `.preset-btn`; two by two on a phone, one row from 600px), the **three horizon
 cards**, and **"› Customise"**. A list card **replaces** the selection and stays pressed
 until the selection changes another way; the reader's own market's list is chosen on

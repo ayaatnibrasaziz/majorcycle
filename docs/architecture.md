@@ -879,6 +879,7 @@ deleted (FK delete rules read live from `information_schema`):
 | `profiles` | email, display_name, country, Stripe customer/subscription ids, billing state, `free_views_date` / `free_views_tickers` | **CASCADE** |
 | `analysis_runs` | user_id, the tickers screened and the full `results` blob | **CASCADE** |
 | `referrals` | `referrer_id`, **`friend_email`**, **`message`** | **CASCADE** |
+| `checkout_feedback` | user_id, the reason tapped, country | **CASCADE** |
 | `ticker_requests` | `requested_by` | SET NULL |
 | `universe_log` | `added_by_user` | SET NULL |
 | `stripe_events` | user_id, customer/subscription ids | SET NULL |

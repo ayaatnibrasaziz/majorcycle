@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { buildListCards, defaultListFor } from '../lib/baskets';
 import { signIn } from './lib/session';
 import { closeCustomise, openCustomise, runButton } from './lib/screener';
 
@@ -86,6 +87,14 @@ test.describe('the Screener setup', () => {
     await expect(runButton(page)).toBeEnabled();
   });
 
+  // Owner, 2026-12-21: the reader's own market first, and the S&P 500 for everyone else.
+  test('the list cards start with the reader’s own market', () => {
+    const order = (country: string | null) => buildListCards({} as never, defaultListFor(country)).map((b) => b.id);
+    expect(order('AU')).toEqual(['asx200', 'sp500', 'tsx60', 'all']);
+    expect(order('ca')).toEqual(['tsx60', 'sp500', 'asx200', 'all']);
+    for (const c of ['PH', 'US', 'IN', 'GB', null]) expect(order(c)).toEqual(['sp500', 'asx200', 'tsx60', 'all']);
+  });
+
   test('a search with no match says so', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page);
@@ -154,7 +163,10 @@ test.describe('the Screener setup', () => {
     // strip, so it sits in the page instead.
     await page.setViewportSize({ width: 740, height: 360 });
     await expect.poll(() => dock.evaluate((el) => getComputedStyle(el).position)).toBe('static');
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--run-dock-h').trim())).toBe('0px');
+    // Polled: the page gives the space back a moment after the dock lets go (flaky on CI, 21 Dec).
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--run-dock-h').trim()))
+      .toBe('0px');
   });
 });
 

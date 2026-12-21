@@ -111,11 +111,14 @@ export function buildQuickBaskets(membership: IndexMembership): Basket[] {
 /**
  * The Screener's four list cards (simplify plan, Stage 2): the three markets and every
  * company we cover. A card REPLACES the selection; everything in Customise ADDS to it.
- * Order as approved — the markets first, then All stocks.
+ * The reader's own market first (`defaultListFor`), then the other two, then All stocks
+ * (owner, 2026-12-21): with ASX 200 always first, readers in the Philippines tapped it and
+ * met companies they had never heard of.
  */
-export function buildListCards(membership: IndexMembership): Basket[] {
+export function buildListCards(membership: IndexMembership, first: ListCardId): Basket[] {
   const byId = new Map(buildIndexBaskets(membership).map((b) => [b.id, b]));
-  return [byId.get('asx200')!, byId.get('sp500')!, byId.get('tsx60')!, ALL_BASKET];
+  const order = [first, ...(['sp500', 'asx200', 'tsx60'] as const).filter((id) => id !== first)];
+  return [...order.map((id) => byId.get(id)!), ALL_BASKET];
 }
 
 /** Customise's "More lists": they ADD to the selection, as the quick baskets always did. */

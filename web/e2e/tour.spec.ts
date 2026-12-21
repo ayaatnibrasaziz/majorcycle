@@ -223,6 +223,48 @@ test('a paying reader is sold nothing', async ({ page }) => {
   await expectStep(page, 'spot');
 });
 
+for (const at of [16, 17]) {
+  test(`the browser's Back on page ${at} ends the tour on the reader's own list`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const u = await reader(`end${at}`);
+    await stubScreens(page);
+    await start(page, u, { width: 390, height: 844 });
+    await walk(page, at);
+    await page.goBack();
+    await page.waitForURL(/\/results$/);
+    await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+    await expect(page.locator('.result-card').first()).toBeVisible();
+    // It stays gone: no push to another page, no tour opening again.
+    await page.waitForTimeout(1_500);
+    await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+    expect(new URL(page.url()).pathname).toBe('/results');
+    await expect.poll(async () => (await saved(u))?.status).toBe('done');
+  });
+}
+
+test('picked up at the last page on another device, Back still lets the reader out', async ({ page }) => {
+  test.setTimeout(180_000);
+  const u = await reader('endresume', { tour_progress: { status: 'active', step: 17, market: 'sp500', run: 'real', stock: 'us/AAPL' } });
+  await start(page, u, { width: 390, height: 844 });
+  await expectStep(page, 17);
+  await expect(page).toHaveURL(/\/stocks\/us\/AAPL/, { timeout: 90_000 });
+  await settled(page);
+  await page.goBack();
+  await expect(page.locator('[data-tour-root]')).toHaveCount(0);
+  await page.waitForTimeout(1_500);
+  expect(new URL(page.url()).pathname).not.toMatch(/AAPL/);
+});
+
+test('before the last pages, Back from a stock still means "let me pick another"', async ({ page }) => {
+  test.setTimeout(240_000);
+  const u = await reader('pick');
+  await stubScreens(page);
+  await start(page, u, { width: 390, height: 844 });
+  await walk(page, 11);
+  await page.goBack();
+  await expectStep(page, 9);
+});
+
 test('Finish later puts it away, and Account brings it back to the same step', async ({ page }) => {
   test.setTimeout(180_000);
   const u = await reader('later');

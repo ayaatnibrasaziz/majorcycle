@@ -1924,6 +1924,11 @@ state sync; checkout just links the customer:
   invoice's `amount_due`; date = `current_period_end`, written in the plan currency's zone
   (`renewalTimeZone`). Resend key `<sub>:annual_renewal:<period end ms>` — one per renewal.
   Stripe's own "upcoming renewal" email stays OFF (it would also email every monthly plan).
+- **`checkout_feedback`** (table, 2026-12-21; migration `20261221000000`): why a reader left
+  Stripe's payment page, one row per ACCOUNT holding the latest answer — `user_id` (pk →
+  auth.users, cascade), `reason` (an id from `web/lib/checkoutFeedback.ts`, never typed text),
+  `country`, `answered_at`. Server-only; written by `/api/checkout-feedback`. The wallets
+  offered (GCash, Maya, UPI…) come from the reader's billing country.
 - **`billing_disputes`** (table, 2026-10-07; migration `20261007010000`): one row per REAL
   dispute — `dispute_id` (pk), `user_id` (→ auth.users, cascade), `state` (`open`/`won`/`lost`),
   `updated_at`. Server-only (RLS on, no grants to `anon`/`authenticated`). A win lifts the hold

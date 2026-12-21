@@ -23,6 +23,7 @@ import {
 
 import { track } from '@/lib/analytics';
 import { toCamel } from '@/lib/case';
+import { CHECKOUT_LEFT_KEY } from '@/lib/checkoutMarker';
 import { FREE_RUN_HEADER, FREE_RUN_WINDOW_MINUTES, freeRunTicketValid } from '@/lib/freeRuns';
 import { PRESETS } from '@/lib/presets';
 // ⚠️ `createBrowserClient` is imported ON DEMAND at its two call sites below, not
@@ -121,7 +122,7 @@ export function clearStoredRuns(): void {
       const doomed: string[] = [];
       for (let i = 0; i < s.length; i++) {
         const k = s.key(i);
-        if (k && (k.startsWith(LAST_RUN_PREFIX) || k === SNAPSHOT_KEY || k === RUNNING_KEY)) doomed.push(k);
+        if (k && (k.startsWith(LAST_RUN_PREFIX) || k === SNAPSHOT_KEY || k === RUNNING_KEY || k === CHECKOUT_LEFT_KEY)) doomed.push(k);
       }
       for (const k of doomed) s.removeItem(k);
     } catch {

@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       // clause and the complaints paragraph, which apply whatever is switched on —
       // so the date is no longer conditional (it was, while the latest change was).
       // 27 November 2026: Meta advertising measurement — only when it is switched on.
-      updated={META_ON ? '27 November 2026' : '16 November 2026'}
+      updated={'21 December 2026'}
       intro={
         <p>
           This policy explains what personal information MajorCycle collects, how we
@@ -70,6 +70,8 @@ export default function PrivacyPage() {
                   standard technical data (such as log and device information) needed
                   to operate and secure the Service;
                 </li>
+                {/* Added 2026-12-21: components/account/CheckoutQuestion.tsx. */}
+                <li>your answer, if we ask why you left the payment page and you choose to tell us;</li>
                 {/* Added 2026-11-15 with Google Analytics (lib/analytics.ts). */}
                 <li>
                   how the website is used — which pages are visited, roughly where
