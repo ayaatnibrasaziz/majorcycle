@@ -23,7 +23,7 @@ import {
 
 import { track } from '@/lib/analytics';
 import { toCamel } from '@/lib/case';
-import { CHECKOUT_LEFT_KEY } from '@/lib/checkoutFeedback';
+import { CHECKOUT_LEFT_KEY } from '@/lib/checkoutMarker';
 import { FREE_RUN_HEADER, FREE_RUN_WINDOW_MINUTES, freeRunTicketValid } from '@/lib/freeRuns';
 import { PRESETS } from '@/lib/presets';
 // ⚠️ `createBrowserClient` is imported ON DEMAND at its two call sites below, not

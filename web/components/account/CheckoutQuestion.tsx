@@ -10,20 +10,15 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogSheetContent, DialogSheetHeader } from '@/components/ui/dialog';
 import { track } from '@/lib/analytics';
 import { invalidateBillingContext, loadBillingContext, type BillingContext } from '@/lib/billingContextClient';
-import {
-  cameBackUnpaid,
-  checkoutAsked,
-  checkoutReasons,
-  forgetCheckout,
-  type CheckoutReason,
-} from '@/lib/checkoutFeedback';
+import { checkoutReasons, type CheckoutReason } from '@/lib/checkoutFeedback';
+import { cameBackUnpaid, checkoutAsked, forgetCheckout } from '@/lib/checkoutMarker';
 import { screensPhrase } from '@/lib/freeScreenOffer';
 import { PH_CARD_TIP_BODY, PH_CARD_TIP_LEAD } from '@/lib/pricing';
 import { useRestored } from '@/lib/useRestored';
 
 /**
  * "What stopped you?", one tap, for a reader who left Stripe's payment page without paying
- * (lib/checkoutFeedback.ts). It stands in the signed-in shell, so it is asked wherever they
+ * (lib/checkoutFeedback.ts). `CheckoutQuestionHost` stands in the signed-in shell, so it is asked wherever they
  * come back to. Never of someone who did pay: the plan is read afresh first.
  */
 export function CheckoutQuestion() {

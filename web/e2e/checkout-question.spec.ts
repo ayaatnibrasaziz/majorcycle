@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { CHECKOUT_LEFT_KEY, checkoutReasons, isCheckoutReason } from '../lib/checkoutFeedback';
+import { checkoutReasons, isCheckoutReason } from '../lib/checkoutFeedback';
+import { CHECKOUT_LEFT_KEY } from '../lib/checkoutMarker';
 import { captureEvents } from './lib/captureEvents';
 import { signInAs } from './lib/session';
 import { createThrowawayUser, HAVE_SERVICE_ROLE, type ThrowawayUser } from './lib/throwawayUser';

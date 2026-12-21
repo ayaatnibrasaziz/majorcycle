@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button';
 import { SHEET_FINE_CLASS, SHEET_HEADER_CLASS } from '@/components/ui/dialog';
 import { track } from '@/lib/analytics';
 import type { BillingContext } from '@/lib/billingContextClient';
-import { leavingForCheckout } from '@/lib/checkoutFeedback';
+import { leavingForCheckout } from '@/lib/checkoutMarker';
 import { DENIAL_COPY, DISPUTE_ENDED_COPY } from '@/lib/denialCopy';
 import { screensPhrase } from '@/lib/freeScreenOffer';
 import {

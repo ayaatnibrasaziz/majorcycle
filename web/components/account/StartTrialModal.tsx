@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics';
-import { leavingForCheckout } from '@/lib/checkoutFeedback';
+import { leavingForCheckout } from '@/lib/checkoutMarker';
 import { useRestored } from '@/lib/useRestored';
 import type { BillingCurrency } from '@/lib/stripe';
 import { PriceFigure } from '@/components/PriceFigure';

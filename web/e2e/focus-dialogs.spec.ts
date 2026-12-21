@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
 import { SNAPSHOT_KEY } from '../lib/analysis';
-import { CHECKOUT_LEFT_KEY } from '../lib/checkoutFeedback';
+import { CHECKOUT_LEFT_KEY } from '../lib/checkoutMarker';
 import { RUN_SNAPSHOT } from './fixtures/runSnapshot';
 import { modeFor, ringFailures, walkFocus } from './lib/focusRing';
 import { signIn, signInAs } from './lib/session';
