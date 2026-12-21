@@ -151,6 +151,8 @@ test.describe('the server-only tables refuse the public roles outright', () => {
     'trial_tombstones',
     // Added 2026-10-07: each payment dispute and how it ended (open/won/lost).
     'billing_disputes',
+    // Added 2026-12-21: why a reader left the payment page.
+    'checkout_feedback',
   ];
 
   for (const table of SERVER_ONLY) {

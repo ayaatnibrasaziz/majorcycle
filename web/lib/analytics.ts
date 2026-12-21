@@ -300,12 +300,16 @@ export type AnalyticsEvent =
   //   tour_step    each step the first time it is reached (`step` = 1…17, `source` =
   //                first | replay | resume), so the step people leave at can be read
   //   tour_later   'Finish later' pressed (`step` = where)
-  //   tour_choice  the last page's answer (`step` = trial | subscribe | free | fix)
+  //   tour_choice  the last page's answer (`step` = trial | subscribe | free | fix,
+  //                or back = the browser's Back button on the last pages)
   | 'tutorial_begin'
   | 'tutorial_complete'
   | 'tour_step'
   | 'tour_later'
-  | 'tour_choice';
+  | 'tour_choice'
+  // Added 2026-12-21: why a reader left Stripe's payment page (`reason` = an id from
+  // lib/checkoutFeedback.ts, or 'closed'). The database keeps its own copy.
+  | 'checkout_feedback';
 
 /**
  * Who the reader is, in the only two terms analytics may know: their PLAN STATE (the

@@ -669,7 +669,7 @@ export function useOnlyTheLitControl({
 
   useEffect(() => {
     const ours = (el: Element) => !!root.current?.contains(el);
-    const supportOpen = () => !!$('[data-support-dialog]');
+    const supportOpen = () => !!$('[data-support-dialog], [data-over-tour]');
     const allowed = (el: Element) => {
       const sel = panel ? null : target.current?.allow;
       const hit = sel ? el.closest(sel) : null;

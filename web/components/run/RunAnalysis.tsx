@@ -112,7 +112,7 @@ export function RunAnalysis({
     void refreshLastRun();
   }, [refreshLastRun]);
 
-  const lists = useMemo(() => buildListCards(membership), [membership]);
+  const lists = useMemo(() => buildListCards(membership, defaultList), [membership, defaultList]);
   const [ownList, setActiveList] = useState<string | null>(defaultList);
   const [ownSelected, setSelected] = useState<string[]>(
     () => lists.find((b) => b.id === defaultList)?.resolve(universe) ?? [],

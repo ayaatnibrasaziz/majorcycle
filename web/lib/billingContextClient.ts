@@ -4,6 +4,8 @@ import type { AccessDenialReason } from '@/lib/entitlement';
 /** What /api/billing-context answers (see that route). */
 export interface BillingContext {
   currency: BillingCurrency;
+  /** The country billing uses for them, which decides the wallets lib/checkoutFeedback.ts names. */
+  country?: string | null;
   trialUsed: boolean;
   hasSubscription: boolean;
   /** Dispute lock. Outranks everything else. */

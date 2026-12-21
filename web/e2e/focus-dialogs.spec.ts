@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
 import { SNAPSHOT_KEY } from '../lib/analysis';
+import { CHECKOUT_LEFT_KEY } from '../lib/checkoutFeedback';
 import { RUN_SNAPSHOT } from './fixtures/runSnapshot';
 import { modeFor, ringFailures, walkFocus } from './lib/focusRing';
 import { signIn, signInAs } from './lib/session';
@@ -32,6 +33,7 @@ const COVERED = [
   'components/UpgradeDialog.tsx',
   'components/SupportDialog.tsx',
   'components/account/StartTrialModal.tsx',
+  'components/account/CheckoutQuestion.tsx',
   'components/account/DeleteAccountCard.tsx',
   'components/stocks/MethodologyModal.tsx',
   'components/OnboardingModal.tsx',
@@ -97,6 +99,17 @@ test.describe('every dialog shows focus at 375px', () => {
     await expect(page.locator('[data-plan-card]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: /start free trial|^subscribe$/i }).click();
     await walkDialog(page, browserName, 'the trial modal');
+  });
+
+  /** The marker a reader leaves on their way to Stripe is what opens it. Nothing is tapped. */
+  test('the "what stopped you" question, after an unfinished checkout', async ({ page, browserName }) => {
+    test.setTimeout(240_000);
+    await page.addInitScript((k) => localStorage.setItem(k, String(Date.now())), CHECKOUT_LEFT_KEY);
+    await signIn(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/account?checkout=cancelled');
+    await expect(page.locator('[data-checkout-question]')).toBeVisible({ timeout: 30_000 });
+    await walkDialog(page, browserName, 'the checkout question');
   });
 
   /** Opening it never submits anything: the walk only presses Tab. */

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Sparkles, AlertCircle, Loader2, CreditCard } from 'lucide-react';
 import { FeatureTick } from '@/components/FeatureTick';
 
@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics';
+import { leavingForCheckout } from '@/lib/checkoutFeedback';
+import { useRestored } from '@/lib/useRestored';
 import type { BillingCurrency } from '@/lib/stripe';
 import { PriceFigure } from '@/components/PriceFigure';
 import { rememberOfferChoice, screensPhrase } from '@/lib/freeScreenOffer';
@@ -74,6 +76,9 @@ export function StartTrialModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Back from Stripe's page can bring this one back exactly as it was left: free the button.
+  useRestored(useCallback(() => setLoading(false), []));
+
   const prices = PRICE_TABLE[currency];
   const isAnnual = plan === 'annual';
   const saving = annualSavingPercent(currency);
@@ -112,6 +117,7 @@ export function StartTrialModal({
         items: [{ item_id: `majorcycle_${plan}`, item_name: `MajorCycle ${plan}`, price: value, quantity: 1 }],
       });
       // Hand off to Stripe's hosted Checkout page.
+      leavingForCheckout();
       window.location.href = data.url;
     } catch {
       setError('Network error. Please check your connection and try again.');

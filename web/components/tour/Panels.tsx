@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { SHEET_FINE_CLASS, SHEET_HEADER_CLASS } from '@/components/ui/dialog';
 import { track } from '@/lib/analytics';
 import type { BillingContext } from '@/lib/billingContextClient';
+import { leavingForCheckout } from '@/lib/checkoutFeedback';
 import { DENIAL_COPY, DISPUTE_ENDED_COPY } from '@/lib/denialCopy';
 import { screensPhrase } from '@/lib/freeScreenOffer';
 import {
@@ -38,9 +39,11 @@ import { cyclePosition, healthColor, scoreColor, tierFromLabel } from '@/lib/rat
 import type { BillingCurrency } from '@/lib/stripe';
 import type { TourGroup } from '@/lib/tour/progress';
 import type { RunResult } from '@/lib/types';
+import { useRestored } from '@/lib/useRestored';
 import { cn } from '@/lib/utils';
 
 import { BackButton, Progress } from './Controls';
+import { useAboveTour } from './useAboveTour';
 
 /*
  * The tour's four full windows: the opening two and the closing two. They wear the live
@@ -368,13 +371,7 @@ export function OfferPanel({
   const [error, setError] = useState<string | null>(null);
 
   // Back from Stripe's page can bring this one back exactly as it was left: free the button.
-  useEffect(() => {
-    const restored = (e: PageTransitionEvent) => {
-      if (e.persisted) setBusy(false);
-    };
-    window.addEventListener('pageshow', restored);
-    return () => window.removeEventListener('pageshow', restored);
-  }, []);
+  useRestored(useCallback(() => setBusy(false), []));
 
   const trialUsed = ctx?.trialUsed ?? group === 'back';
   const returning = ctx?.reason === 'canceled' || group === 'back';
@@ -405,6 +402,7 @@ export function OfferPanel({
         items: [{ item_id: `majorcycle_${plan}`, item_name: `MajorCycle ${plan}`, price: value, quantity: 1 }],
       });
       onCheckout();
+      leavingForCheckout();
       window.location.href = data.url;
     } catch {
       setError('Network error. Please check your connection and try again.');
@@ -574,16 +572,7 @@ export function HoldPanel({
 }) {
   const [support, setSupport] = useState(false);
   // Contact support opens from here: the tour steps behind it (tour.css).
-  useEffect(() => {
-    const root = document.querySelector<HTMLElement>('[data-tour-root]');
-    if (!root || !support) return;
-    root.dataset.support = 'open';
-    document.documentElement.dataset.tourSupport = 'open';
-    return () => {
-      delete root.dataset.support;
-      delete document.documentElement.dataset.tourSupport;
-    };
-  }, [support]);
+  useAboveTour(support);
   const reason = ctx?.reason ?? null;
   const copy =
     ctx?.disputeEnded

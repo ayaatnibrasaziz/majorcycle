@@ -79,13 +79,13 @@ export async function GET() {
   const freeRunsLeft = free?.left ?? 0;
 
   const hdrs = await headers();
-  const currency = currencyForCountry(
-    effectiveBillingCountry(profile?.country ?? null, hdrs.get('x-vercel-ip-country')),
-  );
+  const country = effectiveBillingCountry(profile?.country ?? null, hdrs.get('x-vercel-ip-country'));
+  const currency = currencyForCountry(country);
 
   return NextResponse.json(
     {
       currency,
+      country,
       trialUsed,
       hasSubscription,
       billingBlocked,

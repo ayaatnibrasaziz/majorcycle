@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { buildListCards, defaultListFor } from '../lib/baskets';
 import { signIn } from './lib/session';
 import { closeCustomise, openCustomise, runButton } from './lib/screener';
 
@@ -84,6 +85,14 @@ test.describe('the Screener setup', () => {
     await expect(page.locator('[data-custom-horizon]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Medium-Term/ })).toHaveAttribute('aria-pressed', 'true');
     await expect(runButton(page)).toBeEnabled();
+  });
+
+  // Owner, 2026-12-21: the reader's own market first, and the S&P 500 for everyone else.
+  test('the list cards start with the reader’s own market', () => {
+    const order = (country: string | null) => buildListCards({} as never, defaultListFor(country)).map((b) => b.id);
+    expect(order('AU')).toEqual(['asx200', 'sp500', 'tsx60', 'all']);
+    expect(order('ca')).toEqual(['tsx60', 'sp500', 'asx200', 'all']);
+    for (const c of ['PH', 'US', 'IN', 'GB', null]) expect(order(c)).toEqual(['sp500', 'asx200', 'tsx60', 'all']);
   });
 
   test('a search with no match says so', async ({ page }) => {

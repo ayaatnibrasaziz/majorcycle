@@ -176,7 +176,13 @@ test.describe.serial('stripe webhook contract', () => {
     // with it via ON DELETE CASCADE, leaving zero residue.
     if (admin && userId) {
       await admin.from('stripe_events').delete().like('id', `evt_e2e_${RUN}_%`);
-      await admin.from('trial_tombstones').delete().eq('email_hash', EMAIL_HASH);
+      // ⚠️ Retried and checked: on 19 Dec 2026 this delete failed in silence while the
+      // database was slow, and the row it left read like a real customer's used trial.
+      // Nothing sweeps it later, because a hash cannot be matched to a deleted account.
+      await expect(async () => {
+        const { error } = await admin.from('trial_tombstones').delete().eq('email_hash', EMAIL_HASH);
+        expect(error).toBeNull();
+      }).toPass({ timeout: 30_000 });
       await admin.auth.admin.deleteUser(userId);
     }
   });
