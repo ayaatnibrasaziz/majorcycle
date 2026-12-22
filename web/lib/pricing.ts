@@ -95,6 +95,9 @@ export const PRICE_TABLE: Record<BillingCurrency, PlanPrices> = {
   // pesos. Deliberately NOT the ~30% annual discount the other three carry — the
   // annual plan is three months' price, chosen to make the yearly plan the easy yes.
   php: { monthly: 299, annual: 899 },
+  // South Africa (owner decision 2026-12-23): US$5 a month and US$20 a year, as round
+  // rand stickers. The second deliberate exception to the ~30% annual discount.
+  zar: { monthly: 89, annual: 349 },
 };
 
 /** Symbol shown in front of the amount (kept distinct so US$/A$/C$ never blur together). */
@@ -103,6 +106,7 @@ export const CURRENCY_SYMBOL: Record<BillingCurrency, string> = {
   aud: 'A$',
   cad: 'C$',
   php: '₱',
+  zar: 'R',
 };
 
 /**
@@ -127,6 +131,7 @@ export const CURRENCY_CODE_LABEL: Record<BillingCurrency, string> = {
   aud: 'AUD',
   cad: 'CAD',
   php: 'PHP',
+  zar: 'ZAR',
 };
 
 /**

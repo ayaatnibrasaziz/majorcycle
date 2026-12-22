@@ -296,6 +296,7 @@ test.describe('who is told their annual plan is about to renew', () => {
   test('the renewal date is written in the plan currency’s zone, never UTC', () => {
     expect(renewalTimeZone('aud')).toBe('Australia/Sydney');
     expect(renewalTimeZone('CAD')).toBe('America/Toronto');
+    expect(renewalTimeZone('zar')).toBe('Africa/Johannesburg');
     expect(renewalTimeZone('usd')).toBe('America/New_York');
     expect(renewalTimeZone(null)).toBe('America/New_York');
   });

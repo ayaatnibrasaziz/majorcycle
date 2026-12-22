@@ -472,7 +472,7 @@ These were agreed during planning. Do not relitigate.
 | 15 | Run Analysis presets | Short (-3/+3/63), Medium (-5/+5/252), Long (-8/+8/756), Custom |
 | 16 | Rating labels | High Conviction / Constructive / Neutral / Cautious / Bearish |
 | 17 | Analyst recommendations | Keep verbatim (third-party data) |
-| 18 | Pricing | US$15/mo, AU$19/mo, CA$20/mo. Annual ~30% off. No usage limits. **Philippines (owner, 2026-11-27): ₱299/mo, ₱899/yr** — about US$5/US$15, in pesos, and deliberately NOT ~30% off (a year is three months' price). PH → `php` in `currencyForCountry`; the PHP amounts are currency options on the same two Stripe prices, test and live; `pricing-parity.spec.ts` checks both the amounts and the exception |
+| 18 | Pricing | US$15/mo, AU$19/mo, CA$20/mo. Annual ~30% off. No usage limits. **Philippines (owner, 2026-11-27): ₱299/mo, ₱899/yr** — about US$5/US$15, in pesos, and deliberately NOT ~30% off (a year is three months' price). PH → `php` in `currencyForCountry`; the PHP amounts are currency options on the same two Stripe prices, test and live; `pricing-parity.spec.ts` checks both the amounts and the exception. **South Africa (owner, 2026-12-23): R89/mo, R349/yr** — about US$5/US$20, ZA → `zar`, set up the same way |
 | 19 | Trial | 7 days, card required upfront, auto-converts |
 | 20 | Trial-end UX | 3-day grace period on payment failure, then hard lock |
 | 21 | Refunds | None — standard SaaS |

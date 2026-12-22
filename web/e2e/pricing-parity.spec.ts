@@ -134,9 +134,9 @@ test.describe('the price shown is the price charged (test mode)', () => {
     // relationship it states — "Annual ~30% off" — computed by the same function
     // the "Save N%" badge renders from.
     for (const currency of Object.keys(PRICE_TABLE) as BillingCurrency[]) {
-      // The Philippine price is the one deliberate exception (owner, 2026-11-27): a year
-      // costs three months' price. Asserted separately below, so it cannot drift either.
-      if (currency === 'php') continue;
+      // The two deliberate exceptions: the Philippines (owner, 2026-11-27) and South Africa
+      // (owner, 2026-12-23). Asserted separately below, so they cannot drift either.
+      if (currency === 'php' || currency === 'zar') continue;
       expect(
         annualSavingPercent(currency),
         `${currency.toUpperCase()}: the annual plan no longer saves the ~30% decision #18 ` +
@@ -149,5 +149,11 @@ test.describe('the price shown is the price charged (test mode)', () => {
     const { monthly, annual } = PRICE_TABLE.php;
     expect(annual).toBe(monthly * 3 + 2); // ₱899 against ₱299 × 3 = ₱897 — a round sticker
     expect(annualSavingPercent('php')).toBe(75);
+  });
+
+  test('the South African annual plan is about four months of the monthly price, by design', async () => {
+    const { monthly, annual } = PRICE_TABLE.zar;
+    expect(Math.round(annual / monthly)).toBe(4); // US$20 against US$5
+    expect(annualSavingPercent('zar')).toBe(67);
   });
 });

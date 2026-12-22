@@ -5,7 +5,7 @@ import { CURRENCY_SYMBOL } from '@/lib/pricing';
  * The big sticker price on /pricing and in the trial window — ONE component for both,
  * so the two can never draw it differently (11c).
  *
- * A$, US$ and C$ render exactly as they always have (owner, 2026-11-27: keep them).
+ * A$, US$, C$ and R render exactly as they always have (owner, 2026-11-27: keep them).
  * ₱ is the one exception: JetBrains Mono has no ₱, so the browser draws it from a
  * fallback face that comes out taller and heavier than the digits beside it. Its span
  * is scaled so the symbol stands the same height as the numerals ("the font size just
