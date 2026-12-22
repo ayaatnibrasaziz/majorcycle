@@ -24,9 +24,12 @@ const header = (page: Page) => page.getByRole('banner');
 
 test.describe('the header offers ONE action on a phone', () => {
   for (const [path, label, href] of [
-    ['/', 'Sign in', '/login'],
-    ['/pricing', 'Sign in', '/login'],
-    ['/learn', 'Sign in', '/login'],
+    // New visitors are nearly everyone on a phone (owner, 2026-12-22).
+    ['/', 'Sign up free', '/signup'],
+    ['/pricing', 'Sign up free', '/signup'],
+    ['/learn', 'Sign up free', '/signup'],
+    ['/signup', 'Sign in', '/login'],
+    ['/reset-password', 'Sign in', '/login'],
     ['/login', 'Sign up free', '/signup'],
   ] as const) {
     test(`${path} at 375px shows only "${label}"`, async ({ page }) => {
@@ -42,21 +45,24 @@ test.describe('the header offers ONE action on a phone', () => {
 
   test('below 360px the action moves into the menu', async ({ page }) => {
     await open(page, '/', 340);
-    await expect(header(page).getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true })).toHaveCount(0);
+    const action = header(page).getByRole('link', { name: 'Sign up free', exact: true }).filter({ visible: true });
+    await expect(action).toHaveCount(0);
     await header(page).getByRole('button', { name: 'Open menu' }).click();
+    await expect(action).toHaveCount(1);
     await expect(header(page).getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true })).toHaveCount(1);
   });
 
   test('the phone menu carries ONE account line, never on the sign-in page', async ({ page }) => {
     await open(page, '/', 375);
     await header(page).getByRole('button', { name: 'Open menu' }).click();
-    await expect(header(page).getByRole('link', { name: 'Create a free account' })).toBeVisible();
+    // A returning reader's way in, now that the bar itself offers signing up.
+    await expect(header(page).getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true })).toHaveAttribute('href', '/login');
 
     await open(page, '/login', 375);
     await header(page).getByRole('button', { name: 'Open menu' }).click();
     // Control: the menu is open.
     await expect(header(page).getByRole('link', { name: 'Articles' }).filter({ visible: true })).toHaveCount(1);
-    await expect(header(page).getByRole('link', { name: 'Create a free account' }).filter({ visible: true })).toHaveCount(0);
+    await expect(header(page).getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true })).toHaveCount(0);
   });
 
   test('from 768px: a plain Sign in link and one outlined button', async ({ page }) => {

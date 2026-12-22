@@ -112,9 +112,9 @@ export function PublicHeader() {
               {/* Simplify plan, Stage 7 (owner-approved 10 Dec): ONE main button per
                   screen, and it is the page's own — so neither header action is
                   filled. From 768px: "Sign in" as a plain link and "Create free
-                  account" outlined. Below 768px: one outlined button — "Sign in", or
-                  "Sign up free" on the sign-in page — beside the menu; below 360px it
-                  moves into the menu too. Each hides on the page it would open.
+                  account" outlined. Below 768px: one outlined button — "Sign up free",
+                  or "Sign in" on the pages of somebody who has an account — beside the
+                  menu; below 360px it moves into the menu too. Each hides on the page it would open.
 
                   ⚠️ Tailwind cannot read a constant, so the three breakpoints are
                   literals; `public-responsive.spec.ts` sweeps every width from 320 to
@@ -152,11 +152,19 @@ function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
 }
 
-/** The ONE account action a phone header offers: "Sign in", or "Sign up free" on that page. */
+/** Where the next step is signing in: the reader is signing up already, or has an account. */
+const OFFERS_SIGN_IN = new Set(['/signup', '/reset-password', '/deletion-requested']);
+
+/**
+ * The ONE account action a phone header offers. "Sign up free" since 2026-12-22 (owner):
+ * nearly every phone visitor is new, arriving from an ad, and "Sign in" was the only
+ * button in the bar. New visitors pressed it, and one failed to log in six times to an
+ * account they did not have yet. Sign in is the menu's account line.
+ */
 function phoneAction(pathname: string): { href: string; label: string } {
-  return pathname === '/login'
-    ? { href: '/signup', label: 'Sign up free' }
-    : { href: '/login', label: 'Sign in' };
+  return OFFERS_SIGN_IN.has(pathname)
+    ? { href: '/login', label: 'Sign in' }
+    : { href: '/signup', label: 'Sign up free' };
 }
 
 function PhoneAction({ pathname, className = '' }: { pathname: string; className?: string }) {
@@ -283,9 +291,9 @@ function MenuButton({ pathname }: { pathname: string }) {
           {/* ⚠️ The account offer sits BELOW the links — an owner decision
               (2026-09-06): a menu leads with navigation. Since Stage 7 it is ONE line,
               never repeating what the header already shows: below 768px the header has
-              the phone action, so the menu offers the other one ("New to MajorCycle?
-              Create a free account"); on the sign-in page the header's "Sign up free"
-              already is that, and on the sign-up page there is nothing else to offer.
+              the phone action, so the menu offers the other one ("Already have an
+              account? Sign in"); on the sign-in page the header's "Sign up free" is all
+              there is left to offer, and on the sign-up page there is nothing else to offer.
               Below 360px the header has no room for its button, so it moves here. */}
           <MenuAccount pathname={pathname} />
         </div>
@@ -297,6 +305,9 @@ function MenuButton({ pathname }: { pathname: string }) {
 /** The foot of the phone menu: the header's action below 360px, then the other one. */
 function MenuAccount({ pathname }: { pathname: string }) {
   const other = pathname !== '/login' && pathname !== '/signup';
+  const line = OFFERS_SIGN_IN.has(pathname)
+    ? { ask: 'New to MajorCycle?', href: '/signup', label: 'Create a free account' }
+    : { ask: 'Already have an account?', href: '/login', label: 'Sign in' };
   return (
     <div
       className={`min-[768px]:hidden flex flex-col gap-[8px] pt-[10px] mt-[6px] border-t border-[var(--border)] ${
@@ -306,9 +317,9 @@ function MenuAccount({ pathname }: { pathname: string }) {
       <PhoneAction pathname={pathname} className="w-full min-[360px]:hidden" />
       {other && (
         <p className="m-0 px-[10px] text-[length:var(--rd-small)] leading-snug text-[var(--text-secondary)]">
-          New to MajorCycle?{' '}
-          <Link href="/signup" className="inline-flex items-center min-h-[40px] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)]">
-            Create a free account
+          {line.ask}{' '}
+          <Link href={line.href} className="inline-flex items-center min-h-[40px] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)]">
+            {line.label}
           </Link>
         </p>
       )}

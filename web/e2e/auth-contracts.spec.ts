@@ -135,8 +135,8 @@ test.describe('friendlyAuthError — what a failed sign-in is allowed to say', (
     ['A user with this email address has already been registered', /already exists/],
     ['Email rate limit exceeded', /too many attempts/i],
     ['For security purposes, you can only request this after 51 seconds', /too many attempts/i],
-    ['Password is known to be weak and easy to guess', /known data breach/],
-    ['This password has been found in a data breach', /known data breach/],
+    ['Password is known to be weak and easy to guess', /list of leaked passwords/],
+    ['This password has been found in a data breach', /list of leaked passwords/],
     ['Password should be at least 8 characters', /at least 8 characters/],
     // Turnstile (lib/turnstile.ts). Verbatim from the auth server's verifyCaptcha:
     // a refused check must read as a check, never as a wrong password.

@@ -18,7 +18,9 @@ import {
   friendlyAuthError,
   signUpErrorIsExistingAccount,
   signUpFoundExistingAccount,
+  LEAKED_PASSWORD_MESSAGE,
 } from '@/lib/authErrors';
+import { suggestPassword } from '@/lib/suggestPassword';
 import { POST_AUTH_HOME, getSiteURL, safeNextPath } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
 import { CHECKING_LABEL, useCaptcha } from '@/components/Turnstile';
@@ -68,6 +70,8 @@ export function SignupForm() {
   const hydrated = useHydrated();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // We filled the box (lib/suggestPassword.ts), so it is shown: they have to keep it.
+  const [suggested, setSuggested] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -121,11 +125,18 @@ export function SignupForm() {
     track('check_email', { step: 'change_address', provider: inboxProvider(email) });
     captcha.renew();
     setPassword('');
+    setSuggested(false);
     // The successful submit left the form "loading"; going back must re-arm it.
     setLoading(false);
     setResendNote(null);
     setResendError(null);
     setSent(false);
+  }
+
+  function fillSuggestion() {
+    setPassword(suggestPassword());
+    setSuggested(true);
+    setError(null);
   }
 
   async function handleSignup(e: React.FormEvent) {
@@ -170,7 +181,11 @@ export function SignupForm() {
       // success the form is replaced (see LoginForm for why that matters).
       captcha.renew();
       const message = friendlyAuthError(authError.message);
-      setError(message);
+      setError(
+        message === LEAKED_PASSWORD_MESSAGE
+          ? `${message} Or tap “Suggest a password” above.`
+          : message,
+      );
       track('form_error', { form: 'signup', reason: formErrorReason(message) });
       setLoading(false);
     } else if (data.session) {
@@ -368,18 +383,40 @@ export function SignupForm() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="password">Password</Label>
+            <button
+              type="button"
+              onClick={fillSuggestion}
+              disabled={loading || !hydrated}
+              className="-my-3 py-3 text-[12.5px] font-semibold leading-none text-[var(--brand-mid)] hover:text-[var(--brand-deep)] transition-colors"
+            >
+              Suggest a password
+            </button>
+          </div>
           <Input
             id="password"
-            type="password"
+            // Hidden again while it sends, so a password manager offers to save it.
+            type={suggested && !loading ? 'text' : 'password'}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-describedby={suggested ? 'password-note' : undefined}
             autoComplete="new-password"
             required
             minLength={8}
             value={password}
             ref={adoptEarlyInput(password, setPassword)}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              // Emptied to type their own: back to a hidden box.
+              if (e.target.value === '') setSuggested(false);
+            }}
             placeholder="Minimum 8 characters"
           />
+          <p id="password-note" role="status" className="text-[12px] leading-relaxed text-[var(--text-secondary)] empty:hidden">
+            {suggested ? 'Save this password: you need it to sign in next time.' : null}
+          </p>
         </div>
 
         {error && (
