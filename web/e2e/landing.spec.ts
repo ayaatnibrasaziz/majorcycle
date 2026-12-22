@@ -291,15 +291,20 @@ test.describe('the landing film', () => {
     await context.close();
   });
 
-  test('a phone that is saving data waits to be asked', async ({ page }) => {
+  test('it starts by itself on a phone that is saving data', async ({ page }) => {
     await page.addInitScript(() =>
       Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }),
     );
-    await page.goto('/', { waitUntil: 'networkidle' });
-    const play = page.getByRole('button', { name: 'Play the film' });
-    await expect(play).toBeVisible();
-    await play.click();
-    await expect(page.getByRole('button', { name: 'Pause the film' })).toBeVisible();
+    await page.goto('/');
+    const state = () =>
+      page.evaluate((sel) => {
+        const v = document.querySelector<HTMLVideoElement>(`${sel} video`)!;
+        const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+        return { saving: c?.saveData, playing: !v.paused && v.currentTime > 0, muted: v.muted };
+      }, film);
+    await expect
+      .poll(state, { timeout: 30_000 })
+      .toEqual({ saving: true, playing: true, muted: true });
   });
 
   test('the controls and the lines stay inside the film at every width', async ({ page }) => {

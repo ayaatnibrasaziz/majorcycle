@@ -23,14 +23,14 @@ import { FILM_LINES } from '@/lib/landingFilm';
  *
  * ── How it starts ────────────────────────────────────────────────────────────
  *
- * There is no `autoplay` attribute, on purpose. An attribute plays for everyone,
- * including a reader whose phone is saving data, before any code can ask. So the
- * server renders a still poster with the first line, and this effect starts the
- * film unless data saving is on. Without JavaScript the page shows the poster and the first line,
+ * There is no `autoplay` attribute, on purpose: this effect sets the film silent and
+ * then starts it, so the button, the lines and the picture always agree. The server
+ * renders a still poster with the first line. Without JavaScript the page shows the poster and the first line,
  * which is a complete, static hero.
  *
- * ⚠️ It plays for a reader who asked for reduced motion too (owner, 2026-12-22: they
- * found the still on their own iPhone and want everyone to see the film start). WCAG
+ * ⚠️ It plays for everyone, including a reader who asked for reduced motion or whose
+ * phone is saving data (owner, 2026-12-22: they found the still on their own iPhone and
+ * want everyone to see the film start; a phone downloads the 720p file). WCAG
  * 2.2.2 holds: it starts silent and the pause button is always there. The rest of the
  * page still honours the setting. A phone in Low Power Mode refuses to start any film
  * by itself; it keeps the poster and the play button.
@@ -75,10 +75,6 @@ export function LandingFilm() {
     // React does not reliably write `muted` as an attribute, and a browser only
     // allows a film to start by itself when it is muted.
     v.muted = true;
-
-    const saver =
-      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
-      true;
 
     // Two clocks. Animation frames keep the line within a frame of the cut while
     // the film is on screen; `timeupdate` is the fallback for a tab the browser has
@@ -139,13 +135,11 @@ export function LandingFilm() {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    if (!saver) {
-      wantsPlay.current = true;
-      void v.play().catch(() => {
-        // A browser that refuses leaves the poster and the play button.
-        wantsPlay.current = false;
-      });
-    }
+    wantsPlay.current = true;
+    void v.play().catch(() => {
+      // A browser that refuses leaves the poster and the play button.
+      wantsPlay.current = false;
+    });
 
     return () => {
       window.cancelAnimationFrame(frame);
