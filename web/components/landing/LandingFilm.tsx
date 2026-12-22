@@ -218,11 +218,16 @@ export function LandingFilm() {
           tabIndex={-1}
         >
           {/* Sharpest first for screens that can show it; every browser takes the
-              first source it can play, so the order is also the fallback order. */}
-          <source src="/film/majorcycle-1080.webm" type="video/webm" media="(min-width: 700px)" />
+              first source it says it can play, so the order is also the fallback order.
+              ⚠️ MP4 BEFORE WebM (2026-12-22): WebKit, the engine of every iPhone browser,
+              answers "probably" for WebM and then hung on ours with no error, so it never
+              fell through to the MP4. The film stayed on its poster and the page never
+              finished loading. The WebM is ~20% smaller and is now only the fallback for
+              a browser with no MP4 decoder. */}
           <source src="/film/majorcycle-1080.mp4" type="video/mp4" media="(min-width: 700px)" />
-          <source src="/film/majorcycle-720.webm" type="video/webm" />
+          <source src="/film/majorcycle-1080.webm" type="video/webm" media="(min-width: 700px)" />
           <source src="/film/majorcycle-720.mp4" type="video/mp4" />
+          <source src="/film/majorcycle-720.webm" type="video/webm" />
         </video>
         {/* The reduced-motion still: the film's last frame. A background, so a
             browser only fetches it when the rule that shows it applies. */}

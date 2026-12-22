@@ -7,6 +7,7 @@ import landingSnapshot from '../app/landing-snapshot.json';
 import universeCountFile from '../app/universe-count.json';
 import mag7Snapshot from '../app/mag7-snapshot.json';
 import { FILM_LINES, FILM_SECONDS } from '../lib/landingFilm';
+import { whenLoaded } from '../lib/whenLoaded';
 import { mag7Facts, type Mag7Snapshot } from '../lib/mag7';
 
 /**
@@ -93,6 +94,47 @@ test.describe('the landing page has every approved section', () => {
  * file is a COPY of the scene starts in the film's source, so a re-cut film would
  * leave the lines changing at the wrong moments with nothing red anywhere.
  */
+test.describe('the page finishes loading, film and all', () => {
+  // WebKit says it can play WebM and hung on ours, so an iPhone kept the poster and the
+  // page's `load` never came (2026-12-22). The order is checked in every engine, because
+  // CI has no WebKit; the two below it are the outcome, and WebKit is where they bit.
+  test('every MP4 is offered before the WebM of the same size', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    const order = [...html.matchAll(/<source[^>]*src="\/film\/majorcycle-(\d+)\.(mp4|webm)"/g)].map((m) => `${m[1]}.${m[2]}`);
+    expect(order).toEqual(['1080.mp4', '1080.webm', '720.mp4', '720.webm']);
+  });
+
+  test('the page reaches `load` and the film has a picture', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect.poll(() => page.evaluate(() => document.readyState), { timeout: 25_000 }).toBe('complete');
+    await expect
+      .poll(() => page.evaluate(() => document.querySelector<HTMLVideoElement>('.lp [data-film] video')!.readyState), { timeout: 15_000 })
+      .toBeGreaterThanOrEqual(1);
+  });
+
+  test('a file that never finishes delays the tags by the limit, not for ever', async ({ page }) => {
+    // A page of our own whose one image never answers, so `load` cannot come.
+    await page.route('**/stuck-page', (r) => r.fulfill({ contentType: 'text/html', body: '<p>x</p><img src="/never.png">' }));
+    await page.route('**/never.png', () => undefined);
+    await page.goto('/stuck-page', { waitUntil: 'commit' });
+    const stuck = await page.evaluate(async (src) => {
+      const run = new Function(`return (${src})`)() as typeof whenLoaded;
+      const w = window as unknown as { n: number; cancelled: number };
+      w.n = 0;
+      w.cancelled = 0;
+      run(() => { w.n += 1; }, 400);
+      run(() => { w.cancelled += 1; }, 400)();
+      const before = { state: document.readyState, n: w.n };
+      await new Promise((r) => setTimeout(r, 1200));
+      return { before, n: w.n, cancelled: w.cancelled, state: document.readyState };
+    }, whenLoaded.toString());
+    expect(stuck.state, 'CONTROL: this page really is stuck').not.toBe('complete');
+    expect(stuck.before.n, 'not before the limit').toBe(0);
+    expect(stuck.n, 'once, at the limit').toBe(1);
+    expect(stuck.cancelled, 'a cancelled one never runs').toBe(0);
+  });
+});
+
 test.describe('the landing film', () => {
   const film = '.lp [data-film]';
   const FILES = [
@@ -133,10 +175,17 @@ test.describe('the landing film', () => {
     for (const i of [1, 4, 8, 0]) {
       const at = FILM_LINES[i]!.at + 0.6;
       await page.evaluate(
-        ([sel, t]) => {
+        async ([sel, t]) => {
           const v = document.querySelector<HTMLVideoElement>(`${sel} video`)!;
           v.pause();
           v.currentTime = t;
+          // WebKit fires `seeked` before `currentTime` moves, and a paused film sends
+          // nothing after it. A reader cannot seek this film, so the test says when.
+          const until = performance.now() + 5000;
+          while (Math.abs(v.currentTime - t) > 0.1 && performance.now() < until) {
+            await new Promise((r) => setTimeout(r, 50));
+          }
+          v.dispatchEvent(new Event('timeupdate'));
         },
         [film, at] as const,
       );
@@ -185,10 +234,15 @@ test.describe('the landing film', () => {
     }
   });
 
-  test('the voice track is decoded when the film plays', async ({ page }) => {
-    // The control on the test above for the format this browser can play: a
-    // codec named in the file is not yet sound coming out.
+  test('the voice track is decoded when the film plays', async ({ page, browserName }) => {
+    // Measured: Playwright's WebKit reports 0 bytes for a film playing WITH its sound on.
+    test.skip(browserName === 'webkit', 'this WebKit build does not count decoded audio');
+    // The control on the test above, for the file THIS browser chose on the page: a
+    // codec named in the file is not yet sound coming out. ⚠️ Not a fixed file: naming the
+    // WebM here hung WebKit for two minutes, on the fault the page now avoids (2026-12-22).
     await page.goto('/', { waitUntil: 'networkidle' });
+    const chosen = await page.locator(`${film} video`).evaluate((v: HTMLVideoElement) => v.currentSrc);
+    expect(chosen).toMatch(/\/film\/majorcycle-\d+\.(mp4|webm)$/);
     const decoded = await page.evaluate(async (url) => {
       const v = document.createElement('video');
       v.muted = true;
@@ -200,9 +254,9 @@ test.describe('the landing film', () => {
       await v.play();
       await new Promise((r) => setTimeout(r, 1500));
       return (v as HTMLVideoElement & { webkitAudioDecodedByteCount?: number }).webkitAudioDecodedByteCount ?? -1;
-    }, FILES[2]!);
+    }, chosen);
     test.skip(decoded === -1, 'this engine does not report decoded audio bytes');
-    expect(decoded, 'no audio was decoded from the 720p WebM').toBeGreaterThan(0);
+    expect(decoded, `no audio was decoded from ${chosen}`).toBeGreaterThan(0);
   });
 
   test('a paused film that is asked for its voice plays', async ({ page }) => {
