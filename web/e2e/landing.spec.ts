@@ -270,21 +270,36 @@ test.describe('the landing film', () => {
     await expect.poll(paused).toBe(false);
   });
 
-  test('a reader who asked for less motion gets the still, and can still press play', async ({
-    browser,
-  }) => {
+  test('it starts by itself for a reader who asked for less motion, silent and pausable', async ({ browser }) => {
+    // Owner, 2026-12-22: their own iPhone has Reduce Motion on and showed a still picture.
+    // The pause button is what WCAG 2.2.2 asks of anything that moves by itself.
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
-    await page.goto('/', { waitUntil: 'networkidle' });
-    const paused = () =>
-      page.evaluate((sel) => document.querySelector<HTMLVideoElement>(`${sel} video`)!.paused, film);
-    expect(await paused()).toBe(true);
-    await expect(page.locator(`${film} .film-still`)).toBeVisible();
-    await expect(page.locator(`${film} .film-line`).last()).toHaveCSS('opacity', '1');
-    await page.getByRole('button', { name: 'Play the film' }).click();
-    await expect.poll(paused).toBe(false);
-    await expect(page.locator(`${film} .film-still`)).toBeHidden();
+    await page.goto('/');
+    const state = () =>
+      page.evaluate((sel) => {
+        const v = document.querySelector<HTMLVideoElement>(`${sel} video`)!;
+        return {
+          asked: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          playing: !v.paused && v.currentTime > 0,
+          muted: v.muted,
+        };
+      }, film);
+    await expect.poll(state, { timeout: 30_000 }).toEqual({ asked: true, playing: true, muted: true });
+    await page.getByRole('button', { name: 'Pause the film' }).click();
+    await expect.poll(async () => (await state()).playing).toBe(false);
     await context.close();
+  });
+
+  test('a phone that is saving data waits to be asked', async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }),
+    );
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const play = page.getByRole('button', { name: 'Play the film' });
+    await expect(play).toBeVisible();
+    await play.click();
+    await expect(page.getByRole('button', { name: 'Pause the film' })).toBeVisible();
   });
 
   test('the controls and the lines stay inside the film at every width', async ({ page }) => {

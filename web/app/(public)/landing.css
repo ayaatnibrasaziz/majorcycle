@@ -991,12 +991,6 @@
   height: 100%;
   object-fit: cover;
 }
-.lp .film-still {
-  display: none;
-  position: absolute;
-  inset: 0;
-  background: url('/film/still.webp') center / cover no-repeat;
-}
 .lp .film-toggle {
   position: absolute;
   right: 10px;
@@ -1283,19 +1277,9 @@
   }
   }
 
-/* A reader who asked for less motion gets the film's last frame and its line,
-   until they press play themselves. */
+/* A reader who asked for less motion still sees the film (LandingFilm.tsx says why);
+   its lines change without sliding. */
 @media (prefers-reduced-motion: reduce) {
-  .lp .film:not([data-started]) .film-still {
-    display: block;
-  }
-  .lp .film:not([data-started]) .film-line {
-    opacity: 0;
-  }
-  .lp .film:not([data-started]) .film-line:last-child {
-    opacity: 1;
-    transform: none;
-  }
   .lp .film-line[data-on] {
     transition: none;
   }

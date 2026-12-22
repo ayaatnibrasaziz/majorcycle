@@ -15,7 +15,7 @@ export const FILM_SECONDS = 35;
  * same run. Rebuild `mag7-snapshot.json` and the film goes stale in silence: its scores
  * are pixels. `e2e/landing-copy.spec.ts` holds this against the snapshot's `asOf`; when it
  * fails, update the rows and date in `reference/landing-concept/film.js` (scene 9) and
- * re-export all four files and `still.webp`, not just this line.
+ * re-export all four files, not just this line.
  */
 export const FILM_RUN_AS_OF = '2026-12-18';
 
