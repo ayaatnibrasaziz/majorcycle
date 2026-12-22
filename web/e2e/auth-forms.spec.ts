@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { suggestPassword } from '../lib/suggestPassword';
 import { passCaptchaForTests } from './lib/captcha';
 
 // Once Supabase enforces the human check, a test's form submission must carry
@@ -279,6 +280,58 @@ test.describe('sign-up — the edge cases', () => {
     await expect(page.getByRole('heading', { name: /check your email/i })).toBeVisible();
     // Naming the address is what lets someone spot the typo they just made.
     await expect(page.getByText(email, { exact: false })).toBeVisible();
+  });
+
+  test('a leaked password is explained, and one tap gives one that works', async ({ page }) => {
+    // Three of nine traceable readers left at this refusal (2026-12-22).
+    const sent: string[] = [];
+    await page.route('**/auth/v1/signup**', async (route) => {
+      sent.push((route.request().postDataJSON() as { password: string }).password);
+      await route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        // Verbatim from the auth server.
+        body: JSON.stringify({
+          code: 422,
+          error_code: 'weak_password',
+          msg: 'Password is known to be weak and easy to guess, please choose a different one.',
+          weak_password: { reasons: ['pwned'] },
+        }),
+      });
+    });
+    await page.goto('/signup');
+    const box = page.locator('input#password');
+    await page.fill('input#email', 'someone@example.com');
+    await box.fill('juan12345');
+    await expect(box).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: /create free account/i }).click();
+    await expect(alert(page)).toContainText('public list of leaked passwords');
+    await expect(alert(page)).toContainText('Suggest a password');
+
+    await page.getByRole('button', { name: 'Suggest a password' }).click();
+    await expect(alert(page)).toHaveCount(0);
+    // Shown, because the reader has to be able to keep it, and told to.
+    await expect(box).toHaveAttribute('type', 'text');
+    await expect(page.getByText(/save this password/i)).toBeVisible();
+    const suggested = await box.inputValue();
+    await page.getByRole('button', { name: /create free account/i }).click();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1]).toBe(suggested);
+
+    // Emptied to type their own: hidden again.
+    await box.fill('');
+    await box.fill('something else');
+    await expect(box).toHaveAttribute('type', 'password');
+  });
+
+  test('suggested passwords are strong, readable and never repeat', () => {
+    const made = Array.from({ length: 500 }, () => suggestPassword());
+    for (const p of made) {
+      expect(p).toMatch(/^[A-Z][a-z2-9]{3}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+      expect(p).toMatch(/\d/);
+      expect(p).not.toMatch(/[01loi]/);
+    }
+    expect(new Set(made).size).toBe(made.length);
   });
 
   test('arriving from "Start 7-day free trial" says so, and the card is still named honestly', async ({

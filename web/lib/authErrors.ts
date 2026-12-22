@@ -15,6 +15,10 @@ export function isCaptchaError(message: string): boolean {
   return message.toLowerCase().includes('captcha protection');
 }
 
+/** Its own name because the sign-up form adds a way out of it (lib/suggestPassword.ts). */
+export const LEAKED_PASSWORD_MESSAGE =
+  'That password is on a public list of leaked passwords, so it is easy to guess. Please use a different one.';
+
 export function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
 
@@ -64,7 +68,7 @@ export function friendlyAuthError(message: string): string {
     m.includes('data breach') ||
     m.includes('compromised')
   ) {
-    return 'For your security, choose a password that has not appeared in a known data breach.';
+    return LEAKED_PASSWORD_MESSAGE;
   }
   if (m.includes('should be at least') || (m.includes('password') && m.includes('characters'))) {
     return 'Your password is too short — use at least 8 characters.';

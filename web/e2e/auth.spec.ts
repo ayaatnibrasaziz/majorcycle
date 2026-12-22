@@ -133,7 +133,7 @@ test.describe('auth-aware 404', () => {
     await page.goto('/login/__no_such_page__');
     await page.getByRole('link', { name: /back to majorcycle/i }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('header a[href="/signup"]')).toBeVisible();
+    await expect(page.locator('header a[href="/signup"]').filter({ visible: true })).toHaveCount(1);
   });
 });
 

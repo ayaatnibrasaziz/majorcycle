@@ -1381,8 +1381,8 @@ reader on `/terms` could not reach pricing and could not sign in.
 | Header | `position: sticky; top: 0`, height `--header-h` (58px), `rgba(255,255,255,.9)` + `backdrop-blur(12px)`, 1px bottom border |
 | Lockup | 34px logo (8px radius) + "MajorCycle" 13px bold `--brand-deep` + "FINANCIAL TERMINAL" 9px `--text-muted` (hidden < 520px) |
 | Nav | `--rd-small`, `--text-secondary`; current page `--brand-mid` + 600 and `aria-current="page"`. Hidden < 900px — the footer carries the same links |
-| Actions (since Stage 7) | From 768px: "Sign in" as a plain brand link + "Create free account" `variant="outline"`. Below 768px: ONE outlined button — "Sign in", or "Sign up free" on `/login` — beside the menu; below 360px it moves into the menu. Never a filled button: the page's own main button is the only filled one |
-| Menu (below 900px) | Five links (How it works, Articles, Learn, Pricing, Contact), then ONE line for the other action ("New to MajorCycle? Create a free account"), never repeating the header's button; none on `/login` or `/signup` or from 768px |
+| Actions (since Stage 7) | From 768px: "Sign in" as a plain brand link + "Create free account" `variant="outline"`. Below 768px: ONE outlined button — "Sign up free" (owner, 2026-12-22: nearly every phone visitor is new), or "Sign in" on `/signup`, `/reset-password` and `/deletion-requested` — beside the menu; below 360px it shortens to "Sign up" (owner, 2026-12-22) and stays in the bar. Never a filled button: the page's own main button is the only filled one |
+| Menu (below 900px) | Five links (How it works, Articles, Learn, Pricing, Contact), then ONE line for the other action ("Already have an account? Sign in"), never repeating the header's button; none on `/login` or `/signup` or from 768px |
 | Current page | A section link is current on every page in it (`/learn/…` marks Learn) |
 | Footer | `--bg-surface`, 1px top border, eight links (no "Home": the logo is the way home), then the disclaimer and the copyright |
 
