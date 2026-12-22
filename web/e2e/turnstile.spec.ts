@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { contentSecurityPolicy } from '../lib/csp';
 import { TURNSTILE_ORIGIN } from '../lib/turnstile';
@@ -42,6 +42,11 @@ function code(file: string): string {
 
 const CAPTCHA_CALLS = /\.auth\.(signUp|signInWithPassword|resetPasswordForEmail|signInWithOtp|resend)\(/;
 
+/** The first check has passed: Cloudflare writes the token into its own hidden field. */
+async function checkPassed(page: Page): Promise<void> {
+  await expect(page.locator('input[name="cf-turnstile-response"]').first()).toHaveValue(/.+/, { timeout: 30_000 });
+}
+
 test.describe('every captcha-checked auth call carries a token', () => {
   const callers = ['app', 'components', 'lib']
     .flatMap((d) => sourceFiles(join(ROOT, d)))
@@ -62,9 +67,16 @@ test.describe('every captcha-checked auth call carries a token', () => {
     test(`${name} obtains, sends and renews the token`, () => {
       const src = code(file);
       expect(src, 'mounts the check').toMatch(/useCaptcha\(/);
-      expect(src, 'passes the token to Supabase').toMatch(/\.\.\.captcha\.options|options:\s*captcha\.options/);
+      // Two ways to hold a token: wait for it on press (`take()`, the three public forms),
+      // or keep the button off until it exists (`/account`).
+      const takes = /const checked = await captcha\.take\(\);\s*if \(!checked\) \{/.test(src);
+      expect(name.startsWith('components/') || takes, 'a public form waits for the check on press').toBe(true);
+      expect(src, 'passes the token to Supabase').toMatch(
+        takes ? /\.\.\.checked,|options: checked,/ : /\.\.\.captcha\.options|options:\s*captcha\.options/,
+      );
       expect(src, 'renews it after the attempt — a token is single-use').toMatch(/captcha\.renew\(\)/);
-      expect(src, 'holds the button until a token exists').toMatch(/!captcha\.ready/);
+      expect(src, 'the button is off when there can be no token').toMatch(takes ? /captcha\.failed/ : /!captcha\.ready/);
+      if (takes) expect(src, 'and says so while it waits').toMatch(/captcha\.waiting \? CHECKING_LABEL/);
       expect(src, 'draws the widget').toMatch(/\{captcha\.widget\}/);
     });
   }
@@ -144,6 +156,7 @@ test.describe('the widget, in a browser, with the always-pass test key', () => {
     });
     await page.goto('/signup', { waitUntil: 'commit' });
     await expect(page.getByRole('button', { name: /^create free account$/i })).toBeEnabled({ timeout: 30_000 });
+    await checkPassed(page);
     // ⚠️ Read the timings only once `load` has really happened: before it,
     // `loadEventStart` is 0 and every request compares as "after load" — which is how
     // the first version of this test passed the sabotage.
@@ -194,9 +207,42 @@ test.describe('the widget, in a browser, with the always-pass test key', () => {
       await page.evaluate(() => new URL(performance.getEntriesByType('navigation')[0]!.name).pathname),
       'the click did a full page load, so this proves nothing about a soft navigation',
     ).toBe('/');
+    await checkPassed(page);
     await expect(page.getByRole('button', { name: /^sign in$/i })).toBeEnabled({ timeout: 30_000 });
     await expect(page.getByText(/couldn.t run our quick security check/i)).toHaveCount(0);
     expect(refused, 'the CSP refused Cloudflare after a click-through').toEqual([]);
+  });
+
+  test('a reader who presses before the check is done is told, and the form finishes by itself', async ({ page }) => {
+    // 2026-12-22: the button stayed grey until the check passed and never said why.
+    await passCaptchaForTests(page);
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    await page.route(`${TURNSTILE_ORIGIN}/turnstile/**`, async (route) => {
+      await gate;
+      await route.fallback();
+    });
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (/\/auth\/v1\/token/.test(r.url()) && r.method() === 'POST') {
+        sent.push(JSON.parse(r.postData() ?? '{}')?.gotrue_meta_security?.captcha_token ?? '');
+      }
+    });
+    await page.goto('/login');
+    const button = page.getByRole('button', { name: /^sign in$/i });
+    await expect(button).toBeEnabled({ timeout: 30_000 });
+    await page.fill('input#email', 'nobody-turnstile@example.com');
+    await page.fill('input#password', 'definitely-not-the-password');
+    await button.click();
+    const waiting = page.getByRole('button', { name: /checking you.re human/i });
+    await expect(waiting).toBeVisible();
+    await expect(waiting).toBeDisabled();
+    // Nothing leaves without a token.
+    await page.waitForTimeout(500);
+    expect(sent).toEqual([]);
+    release();
+    await expect.poll(() => sent.length, { timeout: 30_000 }).toBe(1);
+    expect(sent[0]!.length, 'the attempt carried a token').toBeGreaterThan(0);
   });
 
   test('after a failed attempt the form gets a FRESH check and can be retried', async ({ page }) => {
@@ -217,6 +263,7 @@ test.describe('the widget, in a browser, with the always-pass test key', () => {
     });
     await page.goto('/login');
     const button = page.getByRole('button', { name: /^sign in$/i });
+    await checkPassed(page);
     await expect(button).toBeEnabled({ timeout: 30_000 });
     const before = challenges;
     expect(before, 'the first check never reached Cloudflare').toBeGreaterThan(0);
@@ -246,6 +293,7 @@ test.describe('the widget, in a browser, with the always-pass test key', () => {
     });
     await page.goto('/login');
     const button = page.getByRole('button', { name: /^sign in$/i });
+    await checkPassed(page);
     await expect(button).toBeEnabled({ timeout: 30_000 });
     const before = challenges;
     // CONTROL: the counter must be able to see a check at all, or "no new one"

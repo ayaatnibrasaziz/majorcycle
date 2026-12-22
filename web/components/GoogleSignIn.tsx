@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { preconnect } from 'react-dom';
 import Script from 'next/script';
 import { Loader2 } from 'lucide-react';
 import { GoogleButton } from '@/components/GoogleButton';
@@ -41,6 +42,10 @@ declare global {
     google?: { accounts: { id: GoogleIdApi } };
   }
 }
+
+const SUPABASE_ORIGIN = process.env['NEXT_PUBLIC_SUPABASE_URL']
+  ? new URL(process.env['NEXT_PUBLIC_SUPABASE_URL']).origin
+  : null;
 
 interface GoogleSignInProps {
   /** Where to land after a successful sign-in. */
@@ -102,6 +107,11 @@ function installGsiLogFilter() {
  */
 export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' }: GoogleSignInProps) {
   const clientId = process.env['NEXT_PUBLIC_GOOGLE_CLIENT_ID'];
+  // Open the two connections a sign-in needs before the reader presses anything: Google's
+  // script and Supabase's token exchange. Here, not in the public layout, so the pages
+  // without this button do not spend a slow phone's first second on them.
+  if (clientId) preconnect('https://accounts.google.com');
+  if (SUPABASE_ORIGIN) preconnect(SUPABASE_ORIGIN, { crossOrigin: 'anonymous' });
   const buttonRef = useRef<HTMLDivElement>(null);
   const rawNonceRef = useRef<string>('');
   const initializedRef = useRef(false);

@@ -1,6 +1,4 @@
-import * as Sentry from '@sentry/nextjs';
-
-import { BROWSER_NOISE, isGoogleSignInNoise, sharedOptions } from '@/lib/sentryOptions';
+import { startBrowserMonitoring } from '@/lib/sentryLater';
 
 /**
  * Sentry, in the reader's browser.
@@ -19,21 +17,10 @@ import { BROWSER_NOISE, isGoogleSignInNoise, sharedOptions } from '@/lib/sentryO
  * therefore asserts that this file exists and that `sentry.client.config.ts` does
  * NOT, because the wrong one being present is the state that looks like coverage.
  *
+ * The SDK itself loads after the page works — `lib/sentryLater.ts` says why, and what
+ * stands in until then. Its options are in `lib/sentryClient.ts`.
+ *
  * ⚠️ With no `NEXT_PUBLIC_SENTRY_DSN` this is a no-op and no network request is
  * made — see `lib/sentryOptions.ts`.
  */
-Sentry.init({
-  ...sharedOptions,
-  ignoreErrors: [...BROWSER_NOISE],
-  // Google's sign-in script failing inside itself is not ours to fix (MAJORCYCLE-WEB-F).
-  beforeSend: (event) => (isGoogleSignInNoise(event) ? null : sharedOptions.beforeSend(event)),
-});
-
-/**
- * Report slow or failed client-side route changes.
- *
- * Exported because Next looks for it by name; it is a no-op while the SDK is
- * disabled. It is the one piece of navigation instrumentation kept with tracing
- * off, because it costs nothing until an error actually occurs.
- */
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+startBrowserMonitoring();

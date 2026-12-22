@@ -1,5 +1,11 @@
-import { ARTICLES_INDEX_PATH } from '@/lib/articles';
-import { PUBLIC_PAGES } from '@/lib/seo';
+/**
+ * ⚠️ NO IMPORT from `lib/articles`, `lib/learn` or `lib/seo` here (2026-12-22). The
+ * header and the footer are client components, so whatever this file imports is
+ * downloaded by every visitor on every public page. One import of a path constant
+ * brought the whole text of both registries with it: 76 KB (22 KB on the wire) of
+ * article summaries on the home page. `e2e/public-chrome.spec.ts` fails if one returns.
+ */
+const ARTICLES_INDEX_PATH = '/articles';
 
 /**
  * The public site's navigation, in ONE place.
@@ -85,14 +91,32 @@ export const FOOTER_LINKS = [
   ...LEGAL_DOCS,
 ] as const;
 
-const OPEN_TO_STRANGERS = new Set(PUBLIC_PAGES.map((p) => p.path));
+/** Every public page that is not one Learn piece or one article. */
+const OPEN_TO_STRANGERS: ReadonlySet<string> = new Set([
+  '/',
+  '/pricing',
+  '/contact',
+  '/learn',
+  ARTICLES_INDEX_PATH,
+  '/disclaimer',
+  '/terms',
+  '/privacy',
+  '/login',
+  '/signup',
+  '/reset-password',
+  '/deletion-requested',
+]);
+
+/** One Learn piece or one article: exactly one segment under either section. */
+const ONE_PIECE = /^\/(?:learn|articles)\/[^/]+$/;
 
 /**
  * Should this page show the full header — nav plus "Sign in" and "Create free
  * account" — or only the logo?
  *
- * DERIVED from PUBLIC_PAGES rather than listed again, because it is the same
- * question asked once: *may a reader with no session open this page?* If yes, the
+ * The same set as PUBLIC_PAGES, written out because that list cannot be imported here
+ * (see the top of this file). `public-chrome.spec.ts` holds the two equal, both ways.
+ * The question is: *may a reader with no session open this page?* If yes, the
  * sign-in links are the right offer. If no, the reader already has a session and
  * is being held somewhere deliberately.
  *
@@ -110,7 +134,7 @@ const OPEN_TO_STRANGERS = new Set(PUBLIC_PAGES.map((p) => p.path));
  * calls it.
  */
 export function showsFullChrome(pathname: string): boolean {
-  return OPEN_TO_STRANGERS.has(pathname === HOME_AS_REBUILT ? '/' : pathname);
+  return OPEN_TO_STRANGERS.has(pathname === HOME_AS_REBUILT ? '/' : pathname) || ONE_PIECE.test(pathname);
 }
 
 /**

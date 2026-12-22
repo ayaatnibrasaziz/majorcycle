@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 
+import { TRIAL_DAYS } from '@/lib/pricing';
 import { SITE_ORIGIN } from '@/lib/url';
 
 /**
@@ -55,7 +56,7 @@ export const PLAN_LOOKUP_KEYS: Record<PlanKey, string> = {
 };
 
 /** 7-day free trial, applied in checkout code (NOT on the Price) so the abuse guard can drop it. */
-export const TRIAL_PERIOD_DAYS = 7;
+export const TRIAL_PERIOD_DAYS = TRIAL_DAYS;
 
 const _priceIdCache = new Map<PlanKey, string>();
 

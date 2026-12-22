@@ -2369,6 +2369,8 @@ Seventeen steps standing on the LIVE pages, not on copies of them.
   off-screen card is not laid out until it scrolls near (`content-visibility` on `.results-cards`). At 4×
   CPU the freeze when results first appear went 3.3 s → 0.3 s, a sort 3.6 s → 0.9 s.
 
+**The button never waits in silence (2026-12-22).** The three public forms (sign-up, sign-in, reset) let the reader press as soon as the page works. If Cloudflare's check has not finished, the button says "Checking you're human…" and the form sends itself when the token arrives (`take()` in `components/Turnstile.tsx`). Nothing leaves without a token. `/account`'s password form still waits.
+
 ### 7.6b Tor exits are refused site-wide (2026-09-25)
 
 Turnstile stopped the automated sign-ups but not all of them: three more arrived on 24–25 Sep,

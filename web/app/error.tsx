@@ -1,6 +1,6 @@
 'use client';
 
-import * as Sentry from '@sentry/nextjs';
+import { reportBrowserError } from '@/lib/sentryLater';
 import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ export default function GlobalError({ error, reset }: ErrorProps) {
     // browser nobody is watching. The console line stays because it is the one
     // instrument that works with the SDK off, behind an ad blocker, and locally.
     console.error(error);
-    Sentry.captureException(error);
+    reportBrowserError(error);
   }, [error]);
 
   // The same card as Page not found (simplify plan, Stage 7 — owner-approved

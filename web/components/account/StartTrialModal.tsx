@@ -25,6 +25,7 @@ import {
   PREMIUM_UNLOCKS,
   PH_CARD_TIP_BODY,
   PH_CARD_TIP_LEAD,
+  trialTodayNote,
   annualPerMonth,
   annualSavingPercent,
   type PlanPrices,
@@ -82,14 +83,12 @@ export function StartTrialModal({
   const prices = PRICE_TABLE[currency];
   const isAnnual = plan === 'annual';
   const saving = annualSavingPercent(currency);
+  const today = trialTodayNote(currency, plan);
 
-  // The last feature line depends on whether a free week applies.
-  const features = [
-    ...PREMIUM_UNLOCKS,
-    trialUsed
-      ? 'Cancel anytime — your plan runs to the end of the paid period'
-      : 'Cancel anytime — no charge until day 7',
-  ];
+  // A trial says what cancelling does under the price (`trialTodayNote`), once.
+  const features = trialUsed
+    ? [...PREMIUM_UNLOCKS, 'Cancel anytime — your plan runs to the end of the paid period']
+    : PREMIUM_UNLOCKS;
 
   async function startCheckout() {
     setLoading(true);
@@ -142,7 +141,7 @@ export function StartTrialModal({
           description={
             trialUsed
               ? 'Full access to MajorCycle, billed today — your free trial has already been used.'
-              : 'Full access for 7 days. Your card is needed now and isn’t charged until the trial ends.'
+              : 'Full access for 7 days. A card is needed to start.'
           }
         />
 
@@ -184,7 +183,7 @@ export function StartTrialModal({
           </div>
 
           {/* Price */}
-          <div className="mt-6 flex items-baseline gap-1.5">
+          <div className="mt-4 flex items-baseline gap-1.5">
             <PriceFigure amount={isAnnual ? prices.annual : prices.monthly} currency={currency} />
             <span className="text-[13px] font-medium text-[var(--text-muted)]">
               {isAnnual ? '/year' : '/month'}
@@ -193,11 +192,24 @@ export function StartTrialModal({
               {CURRENCY_CODE_LABEL[currency]}
             </span>
           </div>
-          <p className="mt-1.5 h-4 text-[12px] text-[var(--text-muted)]">
-            {isAnnual
-              ? `Works out to ${money(annualPerMonth(currency), currency)}/month, billed once a year.`
-              : 'Billed monthly.'}
-          </p>
+          {/* What is paid TODAY, straight under the price: the price is the first figure
+              read, and a trial does not charge it now. Up here rather than beside the button,
+              which it pushed off the bottom of a small phone (2026-12-22). */}
+          {(isAnnual || trialUsed) && (
+            <p className="mt-1.5 text-[12px] text-[var(--text-muted)]">
+              {isAnnual
+                ? `Works out to ${money(annualPerMonth(currency), currency)}/month, billed once a year.`
+                : 'Billed monthly.'}
+            </p>
+          )}
+          {!trialUsed && (
+            <p
+              data-testid="trial-today"
+              className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]"
+            >
+              <strong className="text-[var(--text-primary)]">{today.lead}</strong> {today.body}
+            </p>
+          )}
 
           {/* Know-before-you-pay: a repeat customer sees, BEFORE checkout, that this
               starts billing today with no free week (Step 7 — no surprise charge). */}
@@ -215,7 +227,7 @@ export function StartTrialModal({
           )}
 
           {/* Features */}
-          <ul className="mt-6 flex flex-col gap-2.5">
+          <ul className="mt-3.5 flex flex-col gap-1.5">
             {features.map((f) => (
               <li
                 key={f}
@@ -228,7 +240,7 @@ export function StartTrialModal({
           </ul>
 
           {/* CTA */}
-          <div className="mt-6">
+          <div className="mt-4">
             {/* The server's own reason, ABOVE the button it is about, so a reader who
                 pressed it sees why nothing happened without scrolling past it. */}
             {error && (

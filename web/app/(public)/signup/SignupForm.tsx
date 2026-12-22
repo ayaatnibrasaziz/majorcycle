@@ -21,7 +21,7 @@ import {
 } from '@/lib/authErrors';
 import { POST_AUTH_HOME, getSiteURL, safeNextPath } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
-import { useCaptcha } from '@/components/Turnstile';
+import { CHECKING_LABEL, useCaptcha } from '@/components/Turnstile';
 import { RESEND_COOLDOWN_S, elsewhereFolders, inboxFor, inboxProvider } from '@/lib/emailInbox';
 import { FREE_SCREENER_RUNS } from '@/lib/freeRuns';
 
@@ -137,13 +137,19 @@ export function SignupForm() {
     }
     setLoading(true);
     setError(null);
+    // The human check may still be running; the button says so while it does.
+    const checked = await captcha.take();
+    if (!checked) {
+      setLoading(false);
+      return;
+    }
     const supabase = createBrowserClient();
     const { data, error: authError } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectTo,
-        ...captcha.options,
+        ...checked,
       },
     });
     // The address already has an account. Supabase says so in one of two ways, by
@@ -391,10 +397,10 @@ export function SignupForm() {
         <Button
           type="submit"
           size="lg"
-          disabled={loading || !hydrated || !captcha.ready}
+          disabled={loading || !hydrated || captcha.failed}
           className="w-full mt-1"
         >
-          {loading ? 'Creating account…' : 'Create free account'}
+          {captcha.waiting ? CHECKING_LABEL : loading ? 'Creating account…' : 'Create free account'}
         </Button>
       </form>
 

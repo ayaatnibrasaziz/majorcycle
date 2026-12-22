@@ -270,7 +270,7 @@ test.describe('scrub — what may leave this machine', () => {
     }
     // And the client actually receives the list — an exported constant nobody passes
     // to Sentry.init is the inert-line defect (11ak).
-    const client = readFileSync(join(__dirname, '..', 'instrumentation-client.ts'), 'utf8');
+    const client = readFileSync(join(__dirname, '..', 'lib', 'sentryClient.ts'), 'utf8');
     expect(client).toMatch(/ignoreErrors:\s*\[\.\.\.BROWSER_NOISE\]/);
   });
 
@@ -287,7 +287,7 @@ test.describe('scrub — what may leave this machine', () => {
     expect(isGoogleSignInNoise(ev(sentryWrap))).toBe(false);
     expect(isGoogleSignInNoise({ message: 'pa' })).toBe(false);
     // And the client really applies it, AFTER which the privacy scrub still runs.
-    const client = readFileSync(join(__dirname, '..', 'instrumentation-client.ts'), 'utf8');
+    const client = readFileSync(join(__dirname, '..', 'lib', 'sentryClient.ts'), 'utf8');
     expect(client).toMatch(/isGoogleSignInNoise\(event\)\s*\?\s*null\s*:\s*sharedOptions\.beforeSend\(event\)/);
   });
 });
@@ -362,7 +362,7 @@ test.describe('the wiring — a rule nobody receives is not a rule', () => {
     // 11c-iv is this repo's most repeated defect: the rule existed and one consumer
     // never received it. Three init files, one privacy posture.
     for (const file of [
-      'instrumentation-client.ts',
+      'lib/sentryClient.ts',
       'sentry.server.config.ts',
       'sentry.edge.config.ts',
     ]) {
@@ -373,6 +373,20 @@ test.describe('the wiring — a rule nobody receives is not a rule', () => {
         `${file} sets its own PII option — there must be exactly one answer to that question`,
       ).not.toMatch(/sendDefaultPii|dataCollection/);
     }
+  });
+
+  test('the browser SDK is fetched late, and never by a static import', () => {
+    // 2026-12-22: ~55 KB that stood between a slow phone and its first working button.
+    // One static import in any browser file puts it back, and every page still works.
+    const code = (f: string) =>
+      readFileSync(join(WEB, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const pages = ['app/error.tsx', 'app/global-error.tsx', 'app/(app)/error.tsx'];
+    for (const f of [...pages, 'instrumentation-client.ts', 'lib/sentryLater.ts']) {
+      expect(code(f), `${f} imports the SDK statically`).not.toMatch(/from '(?:@sentry\/nextjs|[^']*sentryClient)'/);
+    }
+    for (const f of pages) expect(code(f), `${f} no longer reports`).toContain('reportBrowserError(error)');
+    expect(code('instrumentation-client.ts')).toMatch(/^startBrowserMonitoring\(\);/m);
+    expect(code('lib/sentryLater.ts')).toContain("import('./sentryClient')");
   });
 
   test('turning monitoring ON turns the privacy disclosure on with it', () => {
@@ -481,7 +495,7 @@ test.describe('no failure path has gone back to shouting into a console', () => 
    *
    * - `lib/observability.ts` IS the console line — it writes it on purpose.
    * - the three error boundaries are client components that call
-   *   `Sentry.captureException` directly and keep the console line beside it; the
+   *   `reportBrowserError` (lib/sentryLater.ts) and keep the console line beside it; the
    *   test asserts they do both.
    */
   const CONSOLE_ALLOWED = [
@@ -540,7 +554,7 @@ test.describe('no failure path has gone back to shouting into a console', () => 
         continue;
       }
       expect(src, `${rel} logs to the console and never captures`).toContain(
-        'Sentry.captureException',
+        'reportBrowserError(error)',
       );
       expect(src, `${rel} no longer writes the console line the exemption is for`).toContain(
         'console.error',
