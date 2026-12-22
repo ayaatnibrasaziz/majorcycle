@@ -128,7 +128,18 @@ export function StartTrialModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* A sheet from the bottom on a phone, centred from 768px, with the ✕ to close
           (simplify plan, Stage 4) — the same shell as the lock window that opens it. */}
-      <DialogSheetContent data-trial-dialog>
+      <DialogSheetContent
+        data-trial-dialog
+        onOpenAutoFocus={(e) => {
+          // Focus the plan that is CHOSEN. The default is the first control, Monthly, so a
+          // window that opened itself on Annual drew the blue focus ring round Monthly
+          // beside the yearly price (2026-12-23).
+          const chosen = (e.target as HTMLElement | null)?.querySelector<HTMLElement>('[aria-pressed="true"]');
+          if (!chosen) return;
+          e.preventDefault();
+          chosen.focus();
+        }}
+      >
         <DialogSheetHeader
           icon={
             <Sparkles

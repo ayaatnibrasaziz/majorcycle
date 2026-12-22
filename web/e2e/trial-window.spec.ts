@@ -29,6 +29,8 @@ test.describe('the trial window after /pricing', () => {
     await expect(dialog).toContainText('Start your 7-day free trial');
     await expect(dialog.getByRole('button', { name: /annual/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog).toContainText('\u20b1899');
+    // The focus ring sits on the chosen plan, never on Monthly beside a yearly price.
+    await expect(dialog.getByRole('button', { name: /annual/i })).toBeFocused();
     await expect.poll(() => new URL(page.url()).search).toBe('');
 
     // What is paid today is said under the price, and never at the cost of the button:
