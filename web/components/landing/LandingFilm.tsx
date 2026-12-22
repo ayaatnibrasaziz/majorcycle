@@ -24,14 +24,16 @@ import { FILM_LINES } from '@/lib/landingFilm';
  * ── How it starts ────────────────────────────────────────────────────────────
  *
  * There is no `autoplay` attribute, on purpose. An attribute plays for everyone,
- * including a reader who has asked their device for less motion, before any code
- * can ask. So the server renders a still poster with the first line, and this
- * effect starts the film only when the reader has not asked for reduced motion or
- * data saving. Without JavaScript the page shows the poster and the first line,
+ * including a reader whose phone is saving data, before any code can ask. So the
+ * server renders a still poster with the first line, and this effect starts the
+ * film unless data saving is on. Without JavaScript the page shows the poster and the first line,
  * which is a complete, static hero.
  *
- * A reader who asked for reduced motion gets the film's LAST frame (the shortlist)
- * with its line, and a play button if they want to watch after all.
+ * ⚠️ It plays for a reader who asked for reduced motion too (owner, 2026-12-22: they
+ * found the still on their own iPhone and want everyone to see the film start). WCAG
+ * 2.2.2 holds: it starts silent and the pause button is always there. The rest of the
+ * page still honours the setting. A phone in Low Power Mode refuses to start any film
+ * by itself; it keeps the poster and the play button.
  *
  * ── The voice ────────────────────────────────────────────────────────────────
  *
@@ -63,7 +65,6 @@ export function LandingFilm() {
   const wantsPlay = useRef(false);
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [started, setStarted] = useState(false);
   const [sound, setSound] = useState(false);
 
   useEffect(() => {
@@ -75,7 +76,6 @@ export function LandingFilm() {
     // allows a film to start by itself when it is muted.
     v.muted = true;
 
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const saver =
       (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
       true;
@@ -91,7 +91,6 @@ export function LandingFilm() {
     };
     const onPlay = () => {
       setPlaying(true);
-      setStarted(true);
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(tick);
     };
@@ -140,11 +139,10 @@ export function LandingFilm() {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    if (!still && !saver) {
+    if (!saver) {
       wantsPlay.current = true;
       void v.play().catch(() => {
-        // A browser that refuses leaves the poster and the play button, which is
-        // the same state a reduced-motion reader starts in.
+        // A browser that refuses leaves the poster and the play button.
         wantsPlay.current = false;
       });
     }
@@ -194,7 +192,6 @@ export function LandingFilm() {
       ref={figure}
       className="film"
       data-film
-      data-started={started ? '' : undefined}
       aria-label="A short film showing how MajorCycle works"
     >
       {/* The stage holds the picture AND its lines, so that on a wide screen the
@@ -229,9 +226,6 @@ export function LandingFilm() {
           <source src="/film/majorcycle-720.mp4" type="video/mp4" />
           <source src="/film/majorcycle-720.webm" type="video/webm" />
         </video>
-        {/* The reduced-motion still: the film's last frame. A background, so a
-            browser only fetches it when the rule that shows it applies. */}
-        <div className="film-still" aria-hidden="true" />
         <button
           type="button"
           className="film-toggle"

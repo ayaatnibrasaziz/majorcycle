@@ -2924,9 +2924,10 @@ The earlier generated Learn images are still in `web/public/learn/` and unused.
 - **The last scene shows real scores, and they are pixels.** Rebuilding `mag7-snapshot.json`
   means re-exporting the film: edit scene 9 in `film.js`, export, copy the old audio streams
   in, and set `FILM_RUN_AS_OF`. `e2e/landing-copy.spec.ts` fails until all of them agree.
-- No `autoplay` attribute. Script starts the film muted, and only for a reader who
-  has not asked for reduced motion or data saving; that reader gets the last frame
-  and a play button. It pauses off screen and in a background tab.
+- No `autoplay` attribute. Script starts the film muted for everyone, reduced motion
+  included (owner, 2026-12-22; the pause button is what WCAG 2.2.2 needs). A phone
+  saving data waits for the play button, and one in Low Power Mode refuses to start
+  any film by itself, so it shows the poster and the play button too. It pauses off screen and in a background tab.
 - **The voice.** Each file carries a narration track: the owner-approved marketing script
   (one line per scene), read by Kokoro's "Heart" voice (open-source, Apache-2.0; chosen by
   the owner on 15 Nov 2026 over the channel's Chatterbox narrator, which suits investing
