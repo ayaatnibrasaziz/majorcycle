@@ -73,7 +73,7 @@ export function PublicHeader() {
           specified, 8.75 where 10 was, 5.25/10.5 where 7/11 was. Individually
           invisible; together the chrome read tighter than the artifact. Same
           trap that hung the landing's dark band 2.5px off-screen. */}
-      <div className="h-full w-full max-w-[var(--measure-wide)] mx-auto px-[20px] flex items-center gap-[22px]">
+      <div className="h-full w-full max-w-[var(--measure-wide)] mx-auto px-[20px] flex items-center gap-[22px] max-[359px]:gap-[10px]">
         {full ? (
           <Link href="/" className="group flex-none">
             {lockup}
