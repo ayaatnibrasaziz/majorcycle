@@ -169,8 +169,10 @@ function phoneAction(pathname: string): { href: string; label: string } {
 
 function PhoneAction({ pathname, className = '' }: { pathname: string; className?: string }) {
   const a = phoneAction(pathname);
+  // Narrower sides below 390px: at 360px, the commonest Android width, "Sign up free"
+  // filled the bar to the last pixel (public-responsive.spec.ts keeps 12px spare).
   return (
-    <Button asChild variant="outline" className={`${HEADER_BTN} ${className}`}>
+    <Button asChild variant="outline" className={`${HEADER_BTN} max-[389px]:px-[10px] ${className}`}>
       <Link href={a.href}>{a.label}</Link>
     </Button>
   );
