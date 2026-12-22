@@ -114,7 +114,7 @@ export function PublicHeader() {
                   filled. From 768px: "Sign in" as a plain link and "Create free
                   account" outlined. Below 768px: one outlined button — "Sign up free",
                   or "Sign in" on the pages of somebody who has an account — beside the
-                  menu; below 360px it moves into the menu too. Each hides on the page it would open.
+                  menu, shortened to "Sign up" below 360px. Each hides on the page it would open.
 
                   ⚠️ Tailwind cannot read a constant, so the three breakpoints are
                   literals; `public-responsive.spec.ts` sweeps every width from 320 to
@@ -136,7 +136,7 @@ export function PublicHeader() {
                   <Link href="/signup">Create free account</Link>
                 </Button>
               )}
-              <PhoneAction pathname={pathname} className="hidden min-[360px]:inline-flex min-[768px]:hidden" />
+              <PhoneAction pathname={pathname} className="inline-flex min-[768px]:hidden" />
               <MenuButton pathname={pathname} />
             </div>
           </>
@@ -161,10 +161,10 @@ const OFFERS_SIGN_IN = new Set(['/signup', '/reset-password', '/deletion-request
  * button in the bar. New visitors pressed it, and one failed to log in six times to an
  * account they did not have yet. Sign in is the menu's account line.
  */
-function phoneAction(pathname: string): { href: string; label: string } {
+function phoneAction(pathname: string): { href: string; label: string; short?: string } {
   return OFFERS_SIGN_IN.has(pathname)
     ? { href: '/login', label: 'Sign in' }
-    : { href: '/signup', label: 'Sign up free' };
+    : { href: '/signup', label: 'Sign up free', short: 'Sign up' };
 }
 
 function PhoneAction({ pathname, className = '' }: { pathname: string; className?: string }) {
@@ -173,7 +173,18 @@ function PhoneAction({ pathname, className = '' }: { pathname: string; className
   // filled the bar to the last pixel (public-responsive.spec.ts keeps 12px spare).
   return (
     <Button asChild variant="outline" className={`${HEADER_BTN} max-[389px]:px-[10px] ${className}`}>
-      <Link href={a.href}>{a.label}</Link>
+      <Link href={a.href}>
+        {a.short ? (
+          // Below 360px the full label does not fit; "Sign up" does, so the offer stays
+          // in the bar instead of behind the menu (owner, 2026-12-22).
+          <>
+            <span className="min-[360px]:hidden">{a.short}</span>
+            <span className="max-[359px]:hidden">{a.label}</span>
+          </>
+        ) : (
+          a.label
+        )}
+      </Link>
     </Button>
   );
 }
@@ -186,11 +197,9 @@ function PhoneAction({ pathname, className = '' }: { pathname: string; className
  * the only way to reach Pricing, Learn, Articles or Contact was the footer, at the
  * bottom of documents up to 9,300px tall. Measured on every public page.
  *
- * ⚠️ WHY AN ACTION MOVES IN HERE BELOW 360px. The header row was
- * `20 + lockup 118 + CTA 178 + 20 = 336`, which is why every public page overflowed by
- * 18px at 320px (5A-154). Since Stage 7 the phone header carries one outlined button
- * rather than the 178px call-to-action, which fits from 360px; below that it is the
- * first thing in the menu, one tap away. The lockup is the brand, so it never yields.
+ * The header's own button stays in the bar at every width: a 178px call-to-action once
+ * pushed every public page 18px too wide at 320px (5A-154), so below 360px its label is
+ * shortened rather than moved in here. The lockup is the brand, so it never yields.
  *
  * ⚠️ NO-JAVASCRIPT: this panel needs JS, and `/login` + `/signup` are required to
  * work without it. Navigation is not lost — the footer nav is server-rendered on
@@ -295,8 +304,7 @@ function MenuButton({ pathname }: { pathname: string }) {
               never repeating what the header already shows: below 768px the header has
               the phone action, so the menu offers the other one ("Already have an
               account? Sign in"); on the sign-in page the header's "Sign up free" is all
-              there is left to offer, and on the sign-up page there is nothing else to offer.
-              Below 360px the header has no room for its button, so it moves here. */}
+              there is left to offer, and on the sign-up page there is nothing else to offer. */}
           <MenuAccount pathname={pathname} />
         </div>
       )}
@@ -304,27 +312,20 @@ function MenuButton({ pathname }: { pathname: string }) {
   );
 }
 
-/** The foot of the phone menu: the header's action below 360px, then the other one. */
+/** The foot of the phone menu: the account offer the header is not already making. */
 function MenuAccount({ pathname }: { pathname: string }) {
-  const other = pathname !== '/login' && pathname !== '/signup';
+  if (pathname === '/login' || pathname === '/signup') return null;
   const line = OFFERS_SIGN_IN.has(pathname)
     ? { ask: 'New to MajorCycle?', href: '/signup', label: 'Create a free account' }
     : { ask: 'Already have an account?', href: '/login', label: 'Sign in' };
   return (
-    <div
-      className={`min-[768px]:hidden flex flex-col gap-[8px] pt-[10px] mt-[6px] border-t border-[var(--border)] ${
-        other ? '' : 'min-[360px]:hidden'
-      }`}
-    >
-      <PhoneAction pathname={pathname} className="w-full min-[360px]:hidden" />
-      {other && (
-        <p className="m-0 px-[10px] text-[length:var(--rd-small)] leading-snug text-[var(--text-secondary)]">
-          {line.ask}{' '}
-          <Link href={line.href} className="inline-flex items-center min-h-[40px] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)]">
-            {line.label}
-          </Link>
-        </p>
-      )}
+    <div className="min-[768px]:hidden pt-[10px] mt-[6px] border-t border-[var(--border)]">
+      <p className="m-0 px-[10px] text-[length:var(--rd-small)] leading-snug text-[var(--text-secondary)]">
+        {line.ask}{' '}
+        <Link href={line.href} className="inline-flex items-center min-h-[40px] font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)]">
+          {line.label}
+        </Link>
+      </p>
     </div>
   );
 }

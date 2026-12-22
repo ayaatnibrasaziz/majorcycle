@@ -43,11 +43,13 @@ test.describe('the header offers ONE action on a phone', () => {
     });
   }
 
-  test('below 360px the action moves into the menu', async ({ page }) => {
-    await open(page, '/', 340);
-    const action = header(page).getByRole('link', { name: 'Sign up free', exact: true }).filter({ visible: true });
-    await expect(action).toHaveCount(0);
+  test('below 360px the action shortens to "Sign up" and stays in the bar', async ({ page }) => {
+    await open(page, '/', 320);
+    const action = header(page).getByRole('link', { name: 'Sign up', exact: true }).filter({ visible: true });
+    await expect(action).toHaveCount(1);
+    await expect(action).toHaveAttribute('href', '/signup');
     await header(page).getByRole('button', { name: 'Open menu' }).click();
+    // Still once: the menu does not repeat what the bar already offers.
     await expect(action).toHaveCount(1);
     await expect(header(page).getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true })).toHaveCount(1);
   });
