@@ -95,12 +95,13 @@ export function planFromLookupKey(lookupKey: string | null | undefined): PlanKey
 }
 
 // ── Currency (fixed per subscription by country) ─────────────────────────────
-export type BillingCurrency = 'usd' | 'aud' | 'cad' | 'php';
+export type BillingCurrency = 'usd' | 'aud' | 'cad' | 'php' | 'zar';
 
 /**
- * AU→aud, CA→cad, PH→php, everyone-else→usd. Input is ISO-3166 alpha-2.
+ * AU→aud, CA→cad, PH→php, ZA→zar, everyone-else→usd. Input is ISO-3166 alpha-2.
  * PH was added 2026-11-27 (owner decision) for the Philippines launch: a local price
  * at roughly the US$5 / US$15 level, shown in pesos so it reads as built for them.
+ * ZA was added 2026-12-23 (owner decision) for the South Africa test: about US$5 / US$20.
  */
 export function currencyForCountry(country: string | null | undefined): BillingCurrency {
   switch (country?.toUpperCase()) {
@@ -110,6 +111,8 @@ export function currencyForCountry(country: string | null | undefined): BillingC
       return 'cad';
     case 'PH':
       return 'php';
+    case 'ZA':
+      return 'zar';
     default:
       return 'usd';
   }

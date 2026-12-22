@@ -102,6 +102,8 @@ export function renewalTimeZone(currency: string | null | undefined): string {
       return 'America/Toronto';
     case 'php':
       return 'Asia/Manila';
+    case 'zar':
+      return 'Africa/Johannesburg';
     default:
       return 'America/New_York';
   }

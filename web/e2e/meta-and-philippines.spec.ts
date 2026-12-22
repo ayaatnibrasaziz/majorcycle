@@ -69,6 +69,10 @@ test.describe('peso prices', () => {
     // Control: the other markets are untouched.
     expect(currencyForCountry('AU')).toBe('aud');
     expect(currencyForCountry('CA')).toBe('cad');
+    // South Africa (owner, 2026-12-23): about US$5 a month and US$20 a year, in rand.
+    expect(currencyForCountry('ZA')).toBe('zar');
+    expect(PRICE_TABLE.zar).toEqual({ monthly: 89, annual: 349 });
+    expect(formatCharge(34900, 'zar')).toBe('R349.00');
     expect(currencyForCountry('US')).toBe('usd');
     expect(currencyForCountry('NZ')).toBe('usd');
     expect(PRICE_TABLE.usd).toEqual({ monthly: 15, annual: 126 });
