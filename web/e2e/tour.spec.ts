@@ -178,7 +178,8 @@ test('no free screens left: the example all the way, and nothing is run', async 
   const seen = await walk(page, 17);
   expect(seen).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
   expect(runs).toBe(0);
-  await expect(page.locator('.tour-panel').getByText('₱299')).toBeVisible();
+  await expect(page.locator('.tour-price-n', { hasText: '₱299' })).toBeVisible();
+  await expect(page.getByTestId('trial-today')).toContainText('You pay ₱0 today, then ₱299 on');
   await expect(page.getByRole('button', { name: 'Start 7-day free trial' })).toBeVisible();
   await page.getByRole('button', { name: 'Keep browsing free' }).click();
   await expectStep(page, 'spot');

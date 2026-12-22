@@ -47,3 +47,5 @@ overrides:
   # was never reachable; 0.12.4 is the first fixed release, still CommonJS with the
   # same entry point. Verified by the .xlsx export tests and a production build.
   'unzipper@<0.12.4': ^0.12.4                  # GHSA-2756-j7rr-9464
+  'semver@>=6.0.0 <6.3.2': ^6.3.2              # ReDoS in range parsing (Dependabot 89, 2026-12-22; build tools)
+  'semver@>=7.0.0 <7.8.6': ^7.8.6              # the same (Dependabot 90)

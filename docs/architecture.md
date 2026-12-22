@@ -2229,6 +2229,8 @@ it, browser monitoring is silently off.
 
 ## 7.6 The human check — Cloudflare Turnstile (2026-09-22)
 
+**The button never waits in silence (2026-12-22).** The three public forms (sign-up, sign-in, reset) let the reader press as soon as the page works. If Cloudflare's check has not finished, the button says "Checking you're human…" and the form sends itself when the token arrives (`take()` in `components/Turnstile.tsx`). Nothing leaves without a token. `/account`'s password form still waits.
+
 **Why.** On 2026-09-21 four fake accounts appeared, each followed 3–17 s later by a password-reset
 request — a bot using our sign-up and reset forms to flood somebody's inbox with genuine mail. All
 four were deleted.
@@ -2368,8 +2370,6 @@ Seventeen steps standing on the LIVE pages, not on copies of them.
 - ⚡ **Results builds ONE layout** (cards below 1024px, the table above, `useMinWidthNow`), and an
   off-screen card is not laid out until it scrolls near (`content-visibility` on `.results-cards`). At 4×
   CPU the freeze when results first appear went 3.3 s → 0.3 s, a sort 3.6 s → 0.9 s.
-
-**The button never waits in silence (2026-12-22).** The three public forms (sign-up, sign-in, reset) let the reader press as soon as the page works. If Cloudflare's check has not finished, the button says "Checking you're human…" and the form sends itself when the token arrives (`take()` in `components/Turnstile.tsx`). Nothing leaves without a token. `/account`'s password form still waits.
 
 ### 7.6b Tor exits are refused site-wide (2026-09-25)
 
