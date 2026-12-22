@@ -10,7 +10,7 @@ import { createBrowserClient } from '@/lib/supabase/client';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { getSiteURL } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
-import { useCaptcha } from '@/components/Turnstile';
+import { CHECKING_LABEL, useCaptcha } from '@/components/Turnstile';
 
 export function ResetPasswordForm() {
   // Button stays disabled until React owns the form — see lib/useHydrated.ts.
@@ -25,10 +25,16 @@ export function ResetPasswordForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    // The human check may still be running; the button says so while it does.
+    const checked = await captcha.take();
+    if (!checked) {
+      setLoading(false);
+      return;
+    }
     const supabase = createBrowserClient();
     const { error: authError } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${getSiteURL()}/auth/callback?next=/account/update-password`,
-      ...captcha.options,
+      ...checked,
     });
     if (authError) {
       // The token is spent; a retry needs a fresh one. Only on failure — on
@@ -96,10 +102,10 @@ export function ResetPasswordForm() {
         <Button
           type="submit"
           size="lg"
-          disabled={loading || !hydrated || !captcha.ready}
+          disabled={loading || !hydrated || captcha.failed}
           className="w-full mt-1"
         >
-          {loading ? 'Sending…' : 'Send reset link'}
+          {captcha.waiting ? CHECKING_LABEL : loading ? 'Sending…' : 'Send reset link'}
         </Button>
       </form>
 

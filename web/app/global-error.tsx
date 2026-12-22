@@ -1,6 +1,6 @@
 'use client';
 
-import * as Sentry from '@sentry/nextjs';
+import { reportBrowserError } from '@/lib/sentryLater';
 import { useEffect } from 'react';
 
 import './globals.css';
@@ -33,7 +33,7 @@ import './globals.css';
  */
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    reportBrowserError(error);
     console.error('root layout failed', error);
   }, [error]);
 

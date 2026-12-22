@@ -31,6 +31,15 @@ test.describe('the trial window after /pricing', () => {
     await expect(dialog).toContainText('\u20b1899');
     await expect.poll(() => new URL(page.url()).search).toBe('');
 
+    // What is paid today is said under the price, and never at the cost of the button:
+    // it stays on screen on a small iPhone inside Facebook (375 x 600), on either plan.
+    await page.setViewportSize({ width: 375, height: 600 });
+    await expect(dialog.getByTestId('trial-today')).toContainText('You pay \u20b10 today');
+    for (const plan of [/annual/i, /^monthly/i]) {
+      await dialog.getByRole('button', { name: plan }).click();
+      await expect(dialog.getByRole('button', { name: 'Start 7-day free trial' })).toBeInViewport({ ratio: 1 });
+    }
+
     await page.reload();
     await expect(page.getByRole('button', { name: 'Start free trial' })).toBeVisible();
     await expect(dialog).toHaveCount(0);

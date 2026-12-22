@@ -6,7 +6,7 @@ import { reportIssue } from '@/lib/observability';
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
 import { getSiteURL } from '@/lib/url';
 import { hasUsedTrial } from '@/lib/trialGuard';
-import { PH_CARD_TIP } from '@/lib/pricing';
+import { PH_CARD_TIP, trialTodayOnStripe } from '@/lib/pricing';
 import {
   getStripe,
   resolvePriceId,
@@ -175,6 +175,11 @@ export async function POST(request: Request) {
   // only (RLS, no policies), so the lookup takes the admin client, not the user's.
   const grantTrial = !(await hasUsedTrial(createAdminClient(), user.email));
 
+  const submitNote = [
+    ...(grantTrial ? [trialTodayOnStripe(currency)] : []),
+    ...(currency === 'php' ? [PH_CARD_TIP] : []),
+  ].join(' ');
+
   const stripeCustomerId = profile?.stripe_customer_id ?? null;
   const gaClientId = gaClientIdFromCookie(request.headers.get('cookie'));
   const gaSessionId = gaSessionIdFromCookie(request.headers.get('cookie'));
@@ -229,13 +234,14 @@ export async function POST(request: Request) {
       // Filipino card at a foreign merchant is the bank's own switch for online or
       // international payments being off; the fix is in the reader's app, and only
       // they can make it. Peso sessions only.
-      ...(currency === 'php'
-        ? {
-            custom_text: {
-              submit: { message: PH_CARD_TIP },
-            },
-          }
-        : {}),
+      // A trial says first that nothing is paid today (owner, 2026-12-22).
+      ...(submitNote ? { custom_text: { submit: { message: submitNote } } } : {}),
+      // Philippines: no Link. Stripe's saved-details service put a large green "Pay with
+      // link" button above the card form and, already ticked, a box asking for a mobile
+      // number: an unknown brand and one more thing to give away, on a page where every
+      // Filipino reader so far has stopped before typing a card. Card, Apple Pay and
+      // Google Pay are untouched.
+      ...(currency === 'php' ? { wallet_options: { link: { display: 'never' as const } } } : {}),
       // 30 minutes (Stripe's minimum) instead of the default 24 hours. A second live
       // subscription is caught and cancelled after the fact (lib/billing/sync.ts), but
       // one that has already CHARGED needs a manual refund, and a customer billed twice

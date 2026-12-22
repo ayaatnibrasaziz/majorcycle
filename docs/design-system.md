@@ -2951,6 +2951,11 @@ The earlier generated Learn images are still in `web/public/learn/` and unused.
   re-encoded) and check the picture's md5 is unchanged.
 - `proxy.ts` excludes `mp4|webm` from the session matcher, or a signed-out visitor's
   video request is bounced to `/login`.
+- **MP4 is offered before WebM** (2026-12-22). WebKit, the engine of every iPhone browser, says
+  it can play WebM and hung on ours with no error, so it never fell through to the MP4: the film
+  stayed on its poster and the page's `load` event never fired. Google Analytics waited for
+  `load`; it now waits at most 4 s after React is ready (`lib/whenLoaded.ts`). Measured in
+  Playwright's WebKit on Windows, not on a real iPhone. Guarded in `e2e/landing.spec.ts`.
 
 **The landing page is six sections** (was eight): the film, the proof strip, the
 three checks, the real seven-company run, free vs paid, the honesty band. The

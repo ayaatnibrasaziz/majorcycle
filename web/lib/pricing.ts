@@ -55,6 +55,37 @@ export const PH_CARD_TIP_BODY =
 /** The whole note as one sentence pair — Stripe's own note under its pay button. */
 export const PH_CARD_TIP = `${PH_CARD_TIP_LEAD} ${PH_CARD_TIP_BODY}`;
 
+/** The free trial's length. Checkout grants this many (`TRIAL_PERIOD_DAYS`, lib/stripe.ts). */
+export const TRIAL_DAYS = 7;
+
+/** Money with the currency's symbol; whole numbers stay whole, otherwise two decimals. */
+function sticker(amount: number, currency: BillingCurrency): string {
+  return `${CURRENCY_SYMBOL[currency]}${amount % 1 === 0 ? amount : amount.toFixed(2)}`;
+}
+
+/**
+ * What a trial costs TODAY, said beside the button that asks for a card. The price above
+ * it is the first thing read, and it is not what the reader pays now.
+ */
+export function trialTodayNote(
+  currency: BillingCurrency,
+  plan: keyof PlanPrices,
+  now: Date = new Date(),
+): { lead: string; body: string } {
+  const first = new Date(now);
+  first.setDate(first.getDate() + TRIAL_DAYS);
+  const date = first.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' });
+  return {
+    lead: `You pay ${sticker(0, currency)} today,`,
+    body: `then ${sticker(PRICE_TABLE[currency][plan], currency)} on ${date}. Cancel before then and pay nothing.`,
+  };
+}
+
+/** The same promise on Stripe's page, whose own heading already gives the date. */
+export function trialTodayOnStripe(currency: BillingCurrency): string {
+  return `**You pay ${sticker(0, currency)} today.** Cancel from your Account page before the trial ends and you pay nothing.`;
+}
+
 /** Per-currency sticker prices. Keys match `BillingCurrency` from stripe.ts. */
 export const PRICE_TABLE: Record<BillingCurrency, PlanPrices> = {
   usd: { monthly: 15, annual: 126 },

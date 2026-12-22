@@ -56,6 +56,17 @@ test.describe('the header knows which pages belong to strangers', () => {
     expect(PUBLIC_PAGES.length).toBeGreaterThan(5);
   });
 
+  test('the list matches PUBLIC_PAGES both ways, and brings no article text to the browser', () => {
+    // publicNav keeps its own list because importing PUBLIC_PAGES sent every visitor the
+    // whole articles and Learn registries (2026-12-22). The copy is held to the original.
+    const code = readFileSync(join(WEB, 'lib/publicNav.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/^import /m);
+    const block = code.match(/OPEN_TO_STRANGERS[^[]*\[([\s\S]*?)\]\);/)![1]!;
+    const listed = [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]!).concat('/articles').sort();
+    const pages = PUBLIC_PAGES.map((p) => p.path).filter((p) => !/^\/(learn|articles)\//.test(p)).sort();
+    expect(listed).toEqual(pages);
+  });
+
   test('the two confined pages get the logo only', () => {
     for (const path of ['/account/update-password', '/reactivate']) {
       expect(showsFullChrome(path), `${path} must not offer sign-in`).toBe(false);

@@ -25,6 +25,8 @@ import {
   PH_CARD_TIP,
   PH_CARD_TIP_BODY,
   PH_CARD_TIP_LEAD,
+  trialTodayNote,
+  trialTodayOnStripe,
   PRICE_TABLE,
   formatCharge,
 } from '@/lib/pricing';
@@ -86,8 +88,10 @@ test.describe('peso prices', () => {
     expect(modal, 'trial window shows the tip, peso only').toMatch(
       /currency === 'php' && \([\s\S]{0,1200}\{PH_CARD_TIP_LEAD\}<\/strong> \{PH_CARD_TIP_BODY\}/,
     );
-    expect(route, 'Stripe note reads the constant').toMatch(/message: PH_CARD_TIP/);
-    expect(route, "Stripe note is peso only").toMatch(/currency === 'php'[\s\S]{0,200}PH_CARD_TIP/);
+    expect(route, 'Stripe note reads the constant, peso only').toMatch(/currency === 'php' \? \[PH_CARD_TIP\] : \[\]/);
+    expect(route, 'and the note is what Stripe is sent').toMatch(/custom_text: \{ submit: \{ message: submitNote \} \}/);
+    // No Link button and no pre-ticked mobile-number box for a peso reader (2026-12-22).
+    expect(route, 'Link is off, peso only').toMatch(/currency === 'php' \? \{ wallet_options: \{ link: \{ display: 'never'/);
     for (const [name, src] of [['modal', modal], ['route', route]] as const) {
       expect(src.includes('Turn on online and international payments'), `${name} holds a private copy`).toBe(false);
     }
@@ -490,5 +494,24 @@ test.describe('the one welcome email', () => {
     // Control: lookalikes are real addresses.
     expect(welcomeEmailAllowed('production', 'x@myexample.com')).toBe(true);
     expect(welcomeEmailAllowed('production', 'x@testing.com')).toBe(true);
+  });
+});
+
+test.describe('what a trial costs today', () => {
+  test("nothing now, then the plan price seven days on, in the reader's money", () => {
+    const now = new Date(2026, 11, 27, 12);
+    const month = trialTodayNote('php', 'monthly', now);
+    expect(month.lead).toBe('You pay ₱0 today,');
+    expect(month.body).toContain(`₱${PRICE_TABLE.php.monthly} on 3 January`);
+    expect(trialTodayNote('php', 'annual', now).body).toContain(`₱${PRICE_TABLE.php.annual} on`);
+    expect(trialTodayNote('aud', 'monthly', now).body).toContain(`A$${PRICE_TABLE.aud.monthly} on`);
+    expect(trialTodayOnStripe('aud')).toContain('You pay A$0 today.');
+  });
+
+  test('a reader whose trial is used is never promised a free day', () => {
+    const read = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8');
+    expect(read('app/api/checkout/route.ts')).toMatch(/grantTrial \? \[trialTodayOnStripe\(currency\)\] : \[\]/);
+    expect(read('components/account/StartTrialModal.tsx')).toMatch(/\{!trialUsed && \(\s*<p\s+data-testid="trial-today"/);
+    expect(read('components/tour/Panels.tsx')).toMatch(/!trialUsed && currency \? trialTodayNote/);
   });
 });

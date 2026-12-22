@@ -16,7 +16,7 @@ import { createBrowserClient } from '@/lib/supabase/client';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { safeNextPath, withTourMark } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
-import { useCaptcha } from '@/components/Turnstile';
+import { CHECKING_LABEL, useCaptcha } from '@/components/Turnstile';
 
 /**
  * Why the sign-in page explains a dead link.
@@ -104,11 +104,17 @@ export function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    // The human check may still be running; the button says so while it does.
+    const checked = await captcha.take();
+    if (!checked) {
+      setLoading(false);
+      return;
+    }
     const supabase = createBrowserClient();
     const { error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
-      options: captcha.options,
+      options: checked,
     });
     if (authError) {
       // The token is spent; a retry needs a fresh one. ⚠️ ONLY on failure: on
@@ -189,10 +195,10 @@ export function LoginForm() {
         <Button
           type="submit"
           size="lg"
-          disabled={loading || !hydrated || !captcha.ready}
+          disabled={loading || !hydrated || captcha.failed}
           className="w-full mt-1"
         >
-          {loading ? 'Signing in…' : 'Sign in'}
+          {captcha.waiting ? CHECKING_LABEL : loading ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
 

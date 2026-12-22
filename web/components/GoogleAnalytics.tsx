@@ -5,6 +5,10 @@ import { usePathname } from 'next/navigation';
 
 import { applyOptOutFromHash, installAnalytics, trackPageView } from '@/lib/analytics';
 import { installMetaPixel, trackMetaPageView } from '@/lib/metaPixel';
+import { whenLoaded } from '@/lib/whenLoaded';
+
+/** Counted from when React is ready, so the tags still never compete with the page itself. */
+const LOAD_CAP_MS = 4000;
 
 /**
  * Google Analytics, loaded AFTER the page and only on the live host (lib/analytics.ts).
@@ -51,9 +55,7 @@ export function GoogleAnalytics() {
         if (!metaReady.current && installMetaPixel()) metaReady.current = true;
       });
     };
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
-    return () => window.removeEventListener('load', start);
+    return whenLoaded(start, LOAD_CAP_MS);
   }, []);
 
   useEffect(() => {

@@ -33,6 +33,7 @@ import {
   CURRENCY_SYMBOL,
   PH_CARD_TIP_BODY,
   PH_CARD_TIP_LEAD,
+  trialTodayNote,
   PRICE_TABLE,
 } from '@/lib/pricing';
 import { cyclePosition, healthColor, scoreColor, tierFromLabel } from '@/lib/ratings';
@@ -378,6 +379,8 @@ export function OfferPanel({
   const currency = ctx?.currency ?? null;
   const prices = currency ? PRICE_TABLE[currency] : null;
 
+  const today = !trialUsed && currency ? trialTodayNote(currency, plan) : null;
+
   async function checkout() {
     if (!currency || !prices) return;
     setBusy(true);
@@ -417,7 +420,7 @@ export function OfferPanel({
       title={!trialUsed ? 'Try it all free for 7 days' : returning ? 'Pick up where you left off' : 'Get all of it, without limits'}
       description={
         !trialUsed
-          ? 'Everything on the last page, unlimited. No charge if you cancel before day 7.'
+          ? 'Everything on the last page, unlimited.'
           : returning
             ? 'Subscribe and everything on the last page comes straight back.'
             : 'Subscribe and everything on the last page is yours.'
@@ -468,6 +471,11 @@ export function OfferPanel({
               <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
               <p>{error}</p>
             </div>
+          )}
+          {today && (
+            <p data-testid="trial-today" className="mt-3 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+              <strong className="text-[var(--text-primary)]">{today.lead}</strong> {today.body}
+            </p>
           )}
           <Button size="lg" className="mt-3 w-full" onClick={checkout} disabled={busy}>
             {busy ? (
