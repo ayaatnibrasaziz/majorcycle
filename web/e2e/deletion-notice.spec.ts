@@ -68,7 +68,14 @@ test.describe('requestAccountDeletion sets the marker its own page requires', ()
     // acknowledged_disclaimer_at keeps the first-login modal from overlaying the
     // delete card we are about to operate.
     await admin.from('profiles').upsert(
-      { id: userId, email: EMAIL, acknowledged_disclaimer_at: new Date().toISOString() },
+      {
+        id: userId,
+        email: EMAIL,
+        acknowledged_disclaimer_at: new Date().toISOString(),
+        // Still owed the welcome email, as a reader who deletes on day one is. A week out,
+        // so no real cron run can pick this row up while the test is going.
+        welcome_email_due_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+      },
       { onConflict: 'id' },
     );
   });
@@ -98,6 +105,10 @@ test.describe('requestAccountDeletion sets the marker its own page requires', ()
       (await context.cookies()).some((c) => c.name === DELETION_NOTICE_COOKIE),
       'the marker must not exist before the deletion runs',
     ).toBe(false);
+
+    // Control for step 5: the email really was owed before the button was pressed.
+    const { data: owed } = await admin.from('profiles').select('welcome_email_due_at').eq('id', userId).single();
+    expect(owed?.welcome_email_due_at).toBeTruthy();
 
     await page.goto('/account');
     // A small red link opens the confirmation pop-up (simplify plan, Stage 4).
@@ -134,12 +145,14 @@ test.describe('requestAccountDeletion sets the marker its own page requires', ()
     // 4 — and the deletion actually happened, not just the redirect.
     const { data: profile } = await admin
       .from('profiles')
-      .select('deletion_scheduled_at')
+      .select('deletion_scheduled_at, welcome_email_due_at')
       .eq('id', userId)
       .single();
     expect(
       profile?.deletion_scheduled_at,
       'the flow redirected but never scheduled the deletion',
     ).toBeTruthy();
+    // 5 — and nobody who has deleted their account is still owed the welcome email.
+    expect(profile?.welcome_email_due_at, 'the welcome email is still owed').toBeNull();
   });
 });

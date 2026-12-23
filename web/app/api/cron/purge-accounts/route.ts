@@ -8,6 +8,7 @@ import { sendAccountDeletedEmail } from '@/lib/email/accountEmails';
 import { recordTrialConsumed } from '@/lib/trialGuard';
 import { isAuthorisedCronCall, selectDueForPurge } from '@/lib/purge';
 import { notifyPausedAccess } from '@/lib/billing/pausedNotices';
+import { sendDueWelcomeEmails } from '@/lib/email/welcomeQueue';
 
 export const dynamic = 'force-dynamic';
 
@@ -136,8 +137,12 @@ export async function GET(request: NextRequest) {
   // and can never undo or block the purge above.
   const paused = await notifyPausedAccess(admin, nowIso);
 
+  // Yesterday's new accounts get their one welcome email, unless they have since asked to
+  // be deleted (lib/email/welcomeQueue.ts). Same terms: its errors are its own.
+  const welcome = await sendDueWelcomeEmails(admin, nowIso);
+
   return NextResponse.json(
-    { purged, failed: failed.length, pausedNotices: paused.sent, checkedAt: nowIso },
+    { purged, failed: failed.length, pausedNotices: paused.sent, welcomeEmails: welcome.sent, checkedAt: nowIso },
     { headers: NO_STORE },
   );
 }

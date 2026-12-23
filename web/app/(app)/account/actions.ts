@@ -137,7 +137,8 @@ export async function requestAccountDeletion(formData: FormData): Promise<void> 
 
     const { error } = await admin
       .from('profiles')
-      .update({ deletion_scheduled_at: deletionDate.toISOString() })
+      // The welcome email, if still owed, goes with the account (lib/email/welcomeQueue.ts).
+      .update({ deletion_scheduled_at: deletionDate.toISOString(), welcome_email_due_at: null })
       .eq('id', user.id);
     if (error) {
       // ALERT: the reader pressed delete and was told it failed. Under #23/#24 an
