@@ -1,6 +1,7 @@
 import {
   analyticsEnabledFor,
   analyticsOptedOut,
+  isKnownParam,
   isShareableAddress,
   type AnalyticsEvent,
 } from './analytics';
@@ -55,7 +56,11 @@ export function metaPixelIdValid(id: string): boolean {
  */
 export const META_CSP = {
   script: ['https://connect.facebook.net/en_US/fbevents.js', 'https://connect.facebook.net/signals/'],
-  connect: ['https://www.facebook.com', 'https://connect.facebook.net'],
+  // `properties:` is not a website. Inside Facebook's Android app Meta's script asks the
+  // APP for the click id at `properties://browser/clickID` when the address has none; the
+  // scheme exists nowhere else, so a normal browser can reach nothing through it. Blocked
+  // until 2026-12-23, when the live site was driven with the app's own user agent.
+  connect: ['https://www.facebook.com', 'https://connect.facebook.net', 'properties:'],
   img: ['https://www.facebook.com'],
 } as const;
 
@@ -158,7 +163,86 @@ export function metaPixelAllowedHere(): boolean {
 
 /** Both addresses the pixel will send must be shareable, for THIS hit. */
 function addressesClean(): boolean {
-  return isShareableAddress(window.location.href) && isShareableAddress(document.referrer);
+  return (
+    isShareableAddress(window.location.href) &&
+    (isShareableAddress(document.referrer) || isMetaAddress(document.referrer))
+  );
+}
+
+/**
+ * Meta's own redirect page (`l.facebook.com/l.php?u=…&h=…`). Its query names our landing
+ * page and is Meta's already, so sending it back to Meta shares nothing. Google's gate is
+ * unchanged: it still refuses that referrer.
+ */
+function isMetaAddress(href: string): boolean {
+  try {
+    return /(^|\.)(facebook|instagram|threads)\.(com|net)$/.test(new URL(href).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Keys our own links use for something secret or needed: an address with one is left alone. */
+const NEVER_TIDY = /^(code|state|type|id|email|q|plan|billing|mode|reason|session_id|.*token.*|.*secret.*|.*key.*)$/i;
+
+/**
+ * The names a Meta ad click arrived with that we did not expect, for `adClickNote`.
+ * On `window` because the head boot and the app are two separate builds.
+ */
+type AdWindow = Window & { __mcAdParams?: string[] };
+
+/**
+ * Take parameters we do not know off a Meta ad click's address, so the visit is counted.
+ *
+ * ⚠️ WHY (2026-12-23). The gate refuses any address carrying a key it does not know, which
+ * is right for a token and wrong for an ad: one extra key added by Meta switched both tags
+ * off on the landing page, and lost the click id with it. Reproduced on the live site: with
+ * `&utm_id=1` the home page sent nothing, then /signup sent a PageView with a browser id and
+ * no click id, which is what Events Manager showed for real readers (browser id 100%, click
+ * id 25%). A reader who left from the home page was never counted at all.
+ *
+ * REMOVED rather than allowed: a value nobody has looked at still goes to no one.
+ * Only on an address Meta marked, and never when any key looks like one of ours.
+ */
+export function tidyAdAddress(href: string): { href: string; dropped: string[] } | null {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  const q = url.searchParams;
+  if (!q.has('fbclid') && q.get('utm_source') !== 'meta') return null;
+  if (url.pathname.startsWith('/auth')) return null;
+  const dropped = [...new Set(q.keys())].filter((k) => !isKnownParam(k));
+  if (dropped.length === 0 || dropped.some((k) => NEVER_TIDY.test(k))) return null;
+  for (const k of dropped) q.delete(k);
+  return { href: `${url.pathname}${url.search}${url.hash}`, dropped };
+}
+
+/**
+ * What an ad click inside a Meta app arrived with, as NAMES only, or null when it was as
+ * expected. The cause above was reproduced, not observed on a real reader; this is what
+ * will show which key it really is, or that Meta sent no click id in the address at all.
+ */
+export function adClickNote(href: string, userAgent: string, dropped: readonly string[]): string | null {
+  if (!/FBAN|FB_IAB|FBAV|Instagram/.test(userAgent)) return null;
+  let q: URLSearchParams;
+  try {
+    q = new URL(href).searchParams;
+  } catch {
+    return null;
+  }
+  if (!q.has('fbclid') && q.get('utm_source') !== 'meta') return null;
+  const names = dropped.map((k) => (/^[\w.-]{1,40}$/.test(k) ? k : 'odd-name')).slice(0, 8);
+  if (!q.has('fbclid')) names.push('no-fbclid');
+  return names.length ? names.sort().join(',') : null;
+}
+
+/** `adClickNote` for this visit. Read once, before the reader's first move. */
+export function thisAdClickNote(): string | null {
+  if (!metaPixelAllowedHere()) return null;
+  return adClickNote(window.location.href, navigator.userAgent, (window as AdWindow).__mcAdParams ?? []);
 }
 
 /**
@@ -195,6 +279,11 @@ export function installMetaPixel(): boolean {
   if (!metaPixelAllowedHere()) return false;
   const w = window as Window & { fbq?: Fbq; _fbq?: Fbq };
   if (w.fbq) return true;
+  const tidy = tidyAdAddress(window.location.href);
+  if (tidy) {
+    (window as AdWindow).__mcAdParams = tidy.dropped;
+    window.history.replaceState(window.history.state, '', tidy.href);
+  }
   if (!addressesClean()) return false;
   saveAdClickId();
   // Meta's documented loader, written out: a queue that fbevents.js drains on arrival.

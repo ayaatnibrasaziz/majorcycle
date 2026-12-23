@@ -22,3 +22,8 @@ export function captureUnhandled(error: unknown, type: 'onerror' | 'onunhandledr
 export function capture(error: unknown): void {
   Sentry.captureException(error);
 }
+
+/** A fact worth counting, not a fault: level info, so it sends nobody an email. */
+export function captureNote(message: string, detail: string): void {
+  Sentry.captureMessage(message, { level: 'info', tags: { detail }, fingerprint: [message, detail] });
+}

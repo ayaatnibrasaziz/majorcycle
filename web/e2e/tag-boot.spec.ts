@@ -111,6 +111,42 @@ test.describe('the head tag boot — the compiled file, on the live hostname', (
     }
   });
 
+  // 2026-12-23: one key we did not know (Meta adds some of its own) switched the pixel off
+  // on the landing page and lost the click id, on the visit the owner had paid for.
+  test('an unknown key on an ad click is taken off, and the visit still counts', async ({ page }) => {
+    for (const extra of ['utm_id=1202608', 'mibextid=Zif', 'brid=abc&campaign_id=9']) {
+      await page.context().clearCookies();
+      const seen = await land(page, `${AD_LANDING}&${extra}`);
+      expect(seen.meta, extra).toBe(true);
+      expect((await queued(page)).meta, extra).toContain('track PageView');
+      expect((await page.context().cookies(LIVE)).map((c) => c.name), extra).toContain('_mc_fbc');
+      const left = new URL(page.url()).searchParams;
+      expect([...left.keys()].sort(), 'only the keys we know are left').toEqual(
+        ['fbclid', 'utm_campaign', 'utm_content', 'utm_medium', 'utm_source'],
+      );
+    }
+  });
+
+  test('CONTROL: an unknown key with no ad behind it still stops both tags', async ({ page }) => {
+    expect(await land(page, `${LIVE}/signup?utm_id=1`)).toEqual({ meta: false, google: false });
+    expect(page.url(), 'and the address is not touched').toContain('utm_id=1');
+  });
+
+  test('a secret on an ad address is never tidied away and sent', async ({ page }) => {
+    for (const key of ['token_hash', 'code', 'access_token', 'session_id']) {
+      const seen = await land(page, `${AD_LANDING}&utm_id=1&${key}=x`);
+      expect(seen, key).toEqual({ meta: false, google: false });
+      expect(page.url(), key).toContain(`${key}=x`);
+    }
+  });
+
+  test("Meta's own redirect page as the referrer does not hide the visit", async ({ page }) => {
+    const seen = await land(page, AD_LANDING, { referrer: 'https://l.facebook.com/l.php?u=x&h=y' });
+    expect(seen.meta).toBe(true);
+    expect(await land(page, AD_LANDING, { referrer: 'https://facebook.com.evil.test/?code=y' }), 'CONTROL: a look-alike host')
+      .toEqual({ meta: false, google: false });
+  });
+
   test('it does NOT start Google — that would slow the page down for every visitor', async ({ page }) => {
     const seen = await land(page, AD_LANDING);
     expect(seen.google, 'gtag.js requested by the head boot').toBe(false);

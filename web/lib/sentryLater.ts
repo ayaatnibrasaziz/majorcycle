@@ -64,3 +64,9 @@ export function reportBrowserError(error: unknown): void {
   if (!SENTRY_DSN) return;
   void loadSdk().then((m) => m?.capture(error));
 }
+
+/** A count of something unexpected but harmless. Waits for the SDK like everything else. */
+export function reportBrowserNote(message: string, detail: string): void {
+  if (!SENTRY_DSN) return;
+  void loadSdk().then((m) => m?.captureNote(message, detail));
+}
