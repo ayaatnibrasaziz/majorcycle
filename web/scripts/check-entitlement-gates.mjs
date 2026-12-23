@@ -507,6 +507,7 @@ const PREMIUM_KEYS = [
     ['app/api/listings/search/route.ts', ['app', 'api', 'listings', 'search', 'route.ts']],
     ['app/api/listings/status/route.ts', ['app', 'api', 'listings', 'status', 'route.ts']],
     ['app/api/request-ticker/route.ts', ['app', 'api', 'request-ticker', 'route.ts']],
+    ['app/api/password-check/route.ts', ['app', 'api', 'password-check', 'route.ts']],
     ['app/api/cron/purge-accounts/route.ts', ['app', 'api', 'cron', 'purge-accounts', 'route.ts']],
   ]) {
     const src = read(...file);

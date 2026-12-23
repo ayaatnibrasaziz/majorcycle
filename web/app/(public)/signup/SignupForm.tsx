@@ -20,6 +20,7 @@ import {
   signUpFoundExistingAccount,
   LEAKED_PASSWORD_MESSAGE,
 } from '@/lib/authErrors';
+import { useLeakedPassword } from '@/lib/leakedPassword';
 import { suggestPassword } from '@/lib/suggestPassword';
 import { POST_AUTH_HOME, getSiteURL, safeNextPath } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
@@ -77,6 +78,10 @@ export function SignupForm() {
   const [sent, setSent] = useState(false);
   // The address already has an account: Supabase sent nothing (see authErrors.ts).
   const [existing, setExisting] = useState(false);
+  // Told while still on the box, not after pressing the button (lib/leakedPassword.ts).
+  const leak = useLeakedPassword(password, suggested, () =>
+    track('form_error', { form: 'signup', reason: 'password_leaked_early' }),
+  );
   const captcha = useCaptcha('signup');
   useWarmSupabase();
   // The "Check your email" screen's own human check: the sign-up token is spent, and
@@ -151,6 +156,12 @@ export function SignupForm() {
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       track('form_error', { form: 'signup', reason: 'password_too_short' });
+      return;
+    }
+    // Supabase would refuse it. The note under the box already says why; take them there.
+    if (leak.leaked) {
+      setError(null);
+      document.getElementById('password')?.focus();
       return;
     }
     setLoading(true);
@@ -414,7 +425,8 @@ export function SignupForm() {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            aria-describedby={suggested ? 'password-note' : undefined}
+            aria-invalid={leak.leaked || undefined}
+            aria-describedby="password-note"
             autoComplete="new-password"
             required
             minLength={8}
@@ -425,10 +437,32 @@ export function SignupForm() {
               // Emptied to type their own: back to a hidden box.
               if (e.target.value === '') setSuggested(false);
             }}
+            onBlur={leak.checkNow}
             placeholder="Minimum 8 characters"
           />
-          <p id="password-note" role="status" className="text-[12px] leading-relaxed text-[var(--text-secondary)] empty:hidden">
-            {suggested ? 'Save this password: you need it to sign in next time.' : null}
+          {/* ⚠️ Always two lines tall: this text changes a moment after the reader leaves
+              the box, when their finger may already be on its way to the button below. */}
+          <p
+            id="password-note"
+            role="status"
+            className={`min-h-[39px] text-[12px] leading-relaxed ${leak.leaked ? 'text-[var(--status-danger-ink)]' : 'text-[var(--text-secondary)]'}`}
+          >
+            {suggested ? (
+              'Save this password: you need it to sign in next time.'
+            ) : leak.leaked ? (
+              <>
+                This password is on a public leak list.{' '}
+                <button
+                  type="button"
+                  onClick={fillSuggestion}
+                  className="-my-3 py-3 font-semibold text-[var(--brand-mid)] hover:text-[var(--brand-deep)] transition-colors"
+                >
+                  Use a strong one
+                </button>
+              </>
+            ) : (
+              'Pick one you don’t use on other sites.'
+            )}
           </p>
         </div>
 
@@ -446,7 +480,7 @@ export function SignupForm() {
           type="submit"
           size="lg"
           disabled={loading || !hydrated || captcha.failed}
-          className="w-full mt-5"
+          className="w-full"
         >
           {captcha.waiting ? CHECKING_LABEL : loading ? 'Creating account…' : 'Create free account'}
         </Button>
