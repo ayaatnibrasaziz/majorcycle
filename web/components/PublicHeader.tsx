@@ -133,7 +133,7 @@ export function PublicHeader() {
                   variant="outline"
                   className={`${HEADER_BTN} hidden min-[768px]:inline-flex`}
                 >
-                  <Link href="/signup">Create free account</Link>
+                  <Link href="/signup" prefetch>Create free account</Link>
                 </Button>
               )}
               <PhoneAction pathname={pathname} className="inline-flex min-[768px]:hidden" />
@@ -173,7 +173,10 @@ function PhoneAction({ pathname, className = '' }: { pathname: string; className
   // filled the bar to the last pixel (public-responsive.spec.ts keeps 12px spare).
   return (
     <Button asChild variant="outline" className={`${HEADER_BTN} max-[389px]:px-[10px] ${className}`}>
-      <Link href={a.href}>
+      {/* ⚠️ `prefetch`: /signup and /login are built per request, so Next fetches nothing until
+          the tap, and a phone in Manila then waited on a trip to our US server (2 s on a slow
+          phone, 2026-12-23). Fetched while the page is read, the form opens at once. */}
+      <Link href={a.href} prefetch>
         {a.short ? (
           // Below 360px the full label does not fit; "Sign up" does, so the offer stays
           // in the bar instead of behind the menu (owner, 2026-12-22).

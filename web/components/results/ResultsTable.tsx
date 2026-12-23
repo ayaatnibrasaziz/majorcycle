@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { InfoTip } from '@/components/ui/InfoTip';
 import {
@@ -73,10 +73,12 @@ export function ResultsTable({
   // (simplify plan, Stage 3): the same line a card shows, and one column narrower.
   // It is still a field — sortable from the Company heading's neighbour in a CSV, and
   // filterable under "More filters".
-  const columnsOf = (b: BandKey) => columnsForBand(b).filter((c) => c.key !== 'sector');
-  const columns: Field[] = bands.flatMap(columnsOf);
+  const columns: Field[] = useMemo(() => bands.flatMap(columnsOf), [bands]);
 
-  const open = (ticker: string) => router.push(tickerToPath(ticker) + horizonQuery);
+  const open = useCallback(
+    (ticker: string) => router.push(tickerToPath(ticker) + horizonQuery),
+    [router, horizonQuery],
+  );
 
   // Does the table run past its box? Then say so: the columns beyond the edge are not
   // otherwise visible, and a laptop shows no scrollbar until it is touched.
@@ -163,19 +165,15 @@ export function ResultsTable({
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => (
-                <tr
+              {rows.map((r) => (
+                <TableRow
                   key={r.ticker}
-                  data-row={r.ticker}
-                  className={i % 2 === 1 ? 'stripe' : ''}
-                  onClick={() => open(r.ticker)}
-                >
-                  {columns.map((col) => (
-                    <td key={col.key} className={col.align === 'right' ? 'text-right' : ''}>
-                      {renderCell(col, r, onTierFilter, horizonQuery)}
-                    </td>
-                  ))}
-                </tr>
+                  row={r}
+                  columns={columns}
+                  onOpen={open}
+                  onTierFilter={onTierFilter}
+                  horizonQuery={horizonQuery}
+                />
               ))}
             </tbody>
           </table>
@@ -190,7 +188,7 @@ export function ResultsTable({
               key={r.ticker}
               row={r}
               bands={bands}
-              onOpen={() => open(r.ticker)}
+              onOpen={open}
               onTierFilter={onTierFilter}
               horizonQuery={horizonQuery}
             />
@@ -200,6 +198,39 @@ export function ResultsTable({
     </>
   );
 }
+
+/** Every column of a band except Sector, which sits under the company's name. */
+const columnsOf = (b: BandKey) => columnsForBand(b).filter((c) => c.key !== 'sector');
+
+/*
+ * ⚠️ `memo` ON THE ROW AND THE CARD (2026-12-23), and every prop must stay the SAME object
+ * between renders or it does nothing (e2e/results-phone.spec.ts checks). A sort
+ * only MOVES rows; without this it rebuilt all ~870 of them, each a dozen cells. For the
+ * same reason the stripe is CSS (`:nth-child`): a class per position changed on every row.
+ */
+const TableRow = memo(function TableRow({
+  row: r,
+  columns,
+  onOpen,
+  onTierFilter,
+  horizonQuery,
+}: {
+  row: ResultRow;
+  columns: Field[];
+  onOpen: (ticker: string) => void;
+  onTierFilter: (label: OverallLabel) => void;
+  horizonQuery: string;
+}) {
+  return (
+    <tr data-row={r.ticker} onClick={() => onOpen(r.ticker)}>
+      {columns.map((col) => (
+        <td key={col.key} className={col.align === 'right' ? 'text-right' : ''}>
+          {renderCell(col, r, onTierFilter, horizonQuery)}
+        </td>
+      ))}
+    </tr>
+  );
+});
 
 // ── Cell renderers ────────────────────────────────────────────────────────────
 
@@ -376,7 +407,7 @@ function CyclePosCell({ pos }: { pos: number | null }) {
  * names and colours, and every value comes from `renderCell` — the desktop's renderer —
  * so a figure, its colour and its currency cannot differ between the two (11c).
  */
-function ResultCard({
+const ResultCard = memo(function ResultCard({
   row,
   bands,
   onOpen,
@@ -385,7 +416,7 @@ function ResultCard({
 }: {
   row: ResultRow;
   bands: BandKey[];
-  onOpen: () => void;
+  onOpen: (ticker: string) => void;
   onTierFilter: (label: OverallLabel) => void;
   horizonQuery: string;
 }) {
@@ -406,7 +437,7 @@ function ResultCard({
       <button
         type="button"
         className="result-card-open"
-        onClick={onOpen}
+        onClick={() => onOpen(row.ticker)}
         aria-label={`Open ${symbol}${row.name ? ` — ${row.name}` : ''}`}
       />
       <div className="result-card-head">
@@ -457,7 +488,7 @@ function ResultCard({
       ))}
     </div>
   );
-}
+});
 
 function CardStat({ label, children }: { label: string; children: ReactNode }) {
   return (

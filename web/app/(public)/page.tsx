@@ -100,7 +100,7 @@ export default function LandingPage() {
                 definition of the thing customers click to pay (CLAUDE.md 11c). */}
             <div className="cta-row">
               <Button asChild variant="primary" size="lg">
-                <Link href="/signup">
+                <Link href="/signup" prefetch>
                   Create a free account <span className="arw">→</span>
                 </Link>
               </Button>
@@ -319,7 +319,7 @@ export default function LandingPage() {
                 {/* One main button per section, and it is the one this page exists
                     for (simplify plan, Stage 7): the free account. */}
                 <Button asChild variant="primary" className="plan-cta mt-[18px]">
-                  <Link href="/signup">
+                  <Link href="/signup" prefetch>
                     Create a free account <span className="arw">→</span>
                   </Link>
                 </Button>

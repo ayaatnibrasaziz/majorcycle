@@ -68,8 +68,8 @@ export async function settled(page: Page): Promise<void> {
 export const nextButton = (page: Page) =>
   root(page).getByRole('button', { name: /^(Next|Run my first screen|Show me with an example|See the plans|Finish)$/ });
 
-/** Do what step `n` asks. `stock` is the row to open at step 9. */
-export async function act(page: Page, n: number, opts: { list?: string; stock?: string } = {}): Promise<void> {
+/** Do what step `n` asks. `stock` is the row to open at step 9; `finger` presses without scrolling. */
+export async function act(page: Page, n: number, opts: { list?: string; stock?: string; finger?: boolean } = {}): Promise<void> {
   const wide = (page.viewportSize()?.width ?? 1280) >= 1024;
   /*
    * ⚠️ A press must be one a FINGER could make (owner, 2026-12-19). Playwright's click
@@ -116,6 +116,11 @@ export async function act(page: Page, n: number, opts: { list?: string; stock?: 
         { message: `step ${n}: a finger can press ${sel}`, timeout: 10_000 },
       )
       .toBe('ok');
+    // `finger`: press the spot and nothing else. ⚠️ Playwright's click first centres a control
+    // that is inside the page's scroll padding, so a test that films the page saw it leap
+    // 230px at step 7, which no reader's tap does (2026-12-23).
+    const box = opts.finger ? await target.boundingBox() : null;
+    if (box) return page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     return target.click();
   };
   switch (n) {

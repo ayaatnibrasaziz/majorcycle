@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formErrorReason, track } from '@/lib/analytics';
-import { createBrowserClient, takeSignUpReplyUser } from '@/lib/supabase/client';
+import { CLIENT_LOAD_FAILED, loadSupabase, useWarmSupabase } from '@/lib/supabase/later';
 import {
   friendlyAuthError,
   signUpErrorIsExistingAccount,
@@ -78,6 +78,7 @@ export function SignupForm() {
   // The address already has an account: Supabase sent nothing (see authErrors.ts).
   const [existing, setExisting] = useState(false);
   const captcha = useCaptcha('signup');
+  useWarmSupabase();
   // The "Check your email" screen's own human check: the sign-up token is spent, and
   // Supabase asks for a fresh one on a resend too (architecture.md §7.6).
   const resendCaptcha = useCaptcha('resend');
@@ -99,7 +100,13 @@ export function SignupForm() {
     setResending(true);
     setResendError(null);
     setResendNote(null);
-    const supabase = createBrowserClient();
+    const client = await loadSupabase().catch(() => null);
+    if (!client) {
+      setResending(false);
+      setResendError(CLIENT_LOAD_FAILED);
+      return;
+    }
+    const supabase = client.createBrowserClient();
     const { error: resendErr } = await supabase.auth.resend({
       type: 'signup',
       email,
@@ -154,7 +161,13 @@ export function SignupForm() {
       setLoading(false);
       return;
     }
-    const supabase = createBrowserClient();
+    const client = await loadSupabase().catch(() => null);
+    if (!client) {
+      setError(CLIENT_LOAD_FAILED);
+      setLoading(false);
+      return;
+    }
+    const supabase = client.createBrowserClient();
     const { data, error: authError } = await supabase.auth.signUp({
       email,
       password,
@@ -168,7 +181,7 @@ export function SignupForm() {
     // Both reach the same screen; neither made an account or sent an email.
     const foundExisting = authError
       ? signUpErrorIsExistingAccount(authError)
-      : signUpFoundExistingAccount(data.user ?? takeSignUpReplyUser());
+      : signUpFoundExistingAccount(data.user ?? client.takeSignUpReplyUser());
     if (foundExisting) {
       captcha.renew();
       setPassword('');
@@ -429,16 +442,19 @@ export function SignupForm() {
           </div>
         )}
 
-        {captcha.widget}
-
         <Button
           type="submit"
           size="lg"
           disabled={loading || !hydrated || captcha.failed}
-          className="w-full mt-1"
+          className="w-full mt-5"
         >
           {captcha.waiting ? CHECKING_LABEL : loading ? 'Creating account…' : 'Create free account'}
         </Button>
+
+        {/* ⚠️ BELOW the button: when Cloudflare does draw its box, it must not push the
+            button away from a finger already on its way (2026-12-23). The two margins
+            keep the form exactly as it was while there is nothing to draw. */}
+        <div className="-mb-4">{captcha.widget}</div>
       </form>
 
       <AuthDivider />

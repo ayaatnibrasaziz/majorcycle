@@ -232,6 +232,8 @@ interface AnalysisContextValue extends AnalysisSnapshot {
   lapsed: boolean;
   /** Set when this tab was reloaded or closed while a run was still going. */
   interrupted: InterruptedRun | null;
+  /** `false` until this tab has looked for a saved screen: "not known yet", not "none". */
+  restored: boolean;
   dismissInterrupted: () => void;
   /**
    * `freeTicket`: a free account's ticket from `start_free_screener_run` (lib/freeRuns.ts),
@@ -486,6 +488,13 @@ interface RunStore {
   lastRun: AnalysisRunRecord | null;
   lapsed: boolean;
   interrupted: InterruptedRun | null;
+  /**
+   * Whether this tab has looked for a saved screen yet. ⚠️ `false` in the server's HTML
+   * and until the scripts run, which on a slow phone is seconds: an empty `results` there
+   * means "not read yet", not "none" (CLAUDE.md 11e). Results said "No analysis run yet"
+   * to a reader refreshing their own screen, for up to 6 s (2026-12-23).
+   */
+  restored: boolean;
 }
 
 const EMPTY_STORE: RunStore = {
@@ -497,6 +506,7 @@ const EMPTY_STORE: RunStore = {
   lastRun: null,
   lapsed: false,
   interrupted: null,
+  restored: false,
 };
 
 let store: RunStore = EMPTY_STORE;
@@ -544,6 +554,7 @@ const setProgress = storeSetter('progress');
 const setLastRun = storeSetter('lastRun');
 const setLapsed = storeSetter('lapsed');
 const setInterrupted = storeSetter('interrupted');
+const setRestored = storeSetter('restored');
 
 /*
  * The onboarding tour's EXAMPLE screen (lib/tour/progress.ts, `usesExample`): a stored real
@@ -583,7 +594,7 @@ export function AnalysisProvider({
   ownerId?: string | null;
   children: React.ReactNode;
 }) {
-  const { results, unavailable, params, runMeta, progress, lastRun, lapsed, interrupted } =
+  const { results, unavailable, params, runMeta, progress, lastRun, lapsed, interrupted, restored } =
     useSyncExternalStore(subscribeStore, readStore, readServerStore);
   const shownExample = useSyncExternalStore(subscribeStore, readExample, readServerExample);
   const lastRunKey = ownerId ? LAST_RUN_PREFIX + ownerId : null;
@@ -613,7 +624,10 @@ export function AnalysisProvider({
     // and reading would put an older stored run over a newer one in memory.
     if (hydratedFor === ownerId) return;
     hydratedFor = ownerId;
-    if (store.progress.running) return;
+    if (store.progress.running) {
+      setRestored(true);
+      return;
+    }
     const read = (raw: string | null): AnalysisSnapshot | null => {
       if (!raw) return null;
       const snap = JSON.parse(raw) as AnalysisSnapshot;
@@ -639,6 +653,8 @@ export function AnalysisProvider({
     } catch {
       // Ignore corrupt/unavailable storage.
     }
+    // Last, whatever was found: the answer is now known, even when it is "nothing".
+    setRestored(true);
   }, [ownerId, lastRunKey, applySnapshot]);
 
   // Another tab of the same account finished a run: show it here too, unless this tab
@@ -1018,6 +1034,7 @@ export function AnalysisProvider({
       lastRun,
       lapsed,
       interrupted,
+      restored,
       dismissInterrupted,
       run,
       cancel,
@@ -1045,6 +1062,7 @@ export function AnalysisProvider({
       lastRun,
       lapsed,
       interrupted,
+      restored,
       dismissInterrupted,
       run,
       cancel,
