@@ -18,7 +18,7 @@ import { adoptEarlyInput } from '@/lib/useHydrated';
 import { useMinWidth } from '@/lib/useMinWidth';
 import type { Market } from '@/lib/types';
 
-import { VIEW_MODE_LABELS, type ResultRow, type ViewMode } from './columns';
+import { FIELD_BY_KEY, VIEW_MODE_LABELS, type ResultRow, type ViewMode } from './columns';
 import { activeFilterCount, type FilterState } from './filters';
 import { ResultsFilters } from './ResultsFilters';
 
@@ -31,7 +31,8 @@ import { ResultsFilters } from './ResultsFilters';
  * Everything else that used to sit in a row of eleven controls lives in the filter
  * pop-up (`ResultsFilters`), and the map and both downloads live in More. A desktop
  * still sorts from the table's headings; below 1024px there are cards, which have
- * none, so Sort lives in the pop-up there.
+ * none, so Sort lives in the pop-up there, with the three common orders one tap away in
+ * the row underneath (`QuickSort`).
  *
  * ⚠️ Which pop-up opens is decided by width at the moment of the tap (`useMinWidth`);
  * which BUTTON shows is CSS, so the first paint is right before anything hydrates.
@@ -183,6 +184,48 @@ export function ResultsToolbar({
       </div>
 
       <MoreMenu onOpenMap={onOpenMap} onExport={onExport} onExportXlsx={onExportXlsx} />
+    </div>
+  );
+}
+
+/** The three orders a reader reaches for, one tap each. Every other column is in the pop-up. */
+const QUICK_SORTS = ['overall', 'valuation', 'cyclePos'] as const;
+
+/**
+ * One-tap sorting below 1024px, under the search box (owner-approved 2026-12-23). The
+ * cards have no column headings to press, and the way to sort them took three presses
+ * (open the pop-up, choose, show the results): half the readers who ran a screen left the
+ * tour at that step or the two after it. From 1024px the table's own headings do this.
+ *
+ * A button reads as pressed only for the order it gives, highest first: with the pop-up's
+ * direction switched to "Low to high" none is, and a press puts the highest back on top.
+ */
+export function QuickSort({
+  sortKey,
+  sortAsc,
+  onSortKey,
+}: {
+  sortKey: string;
+  sortAsc: boolean;
+  onSortKey: (key: string) => void;
+}) {
+  return (
+    <div className="quick-sort" role="group" aria-label="Sort the list by" data-quick-sort>
+      <span className="rf-label quick-sort-label" aria-hidden="true">
+        Sort by
+      </span>
+      {QUICK_SORTS.map((key) => (
+        <button
+          key={key}
+          type="button"
+          className="rf-seg-btn"
+          data-sort={key}
+          aria-pressed={sortKey === key && !sortAsc}
+          onClick={() => onSortKey(key)}
+        >
+          {FIELD_BY_KEY[key]!.label}
+        </button>
+      ))}
     </div>
   );
 }

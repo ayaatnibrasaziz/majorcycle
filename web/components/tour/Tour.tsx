@@ -115,11 +115,6 @@ export function Tour({
   }, []);
   const next = () => goTo(stepAfter(step, page, group));
   const back = () => {
-    if (step === 8 && page.sheet !== 'closed') {
-      // Close the phone's pop-up first, as its own ✕ would.
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      return;
-    }
     const to = stepBefore(step, page, group);
     goTo(to, to <= 3 ? { market: undefined } : {});
   };
@@ -360,7 +355,7 @@ export function Tour({
       } else if (step === 4) goTo(5);
       else if (step === 5 && el.closest('[data-tour-example]')) void startExample();
       else if (step === 7) goTo(8);
-      else if (step === 8 && (el.closest('th') || el.closest('.rf-show'))) goTo(9);
+      else if (step === 8 && (el.closest('th') || el.closest('[data-sort]'))) goTo(9);
       else if (step === 10) goTo(11);
     },
   });
