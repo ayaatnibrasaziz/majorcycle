@@ -2731,10 +2731,10 @@ td.num             { font-weight: 600; }
 .quick-sort .rf-seg-btn { flex: 1 1 auto; min-width: 0; padding: 0 8px; white-space: nowrap; }
 /* Label and three buttons need ~330px; the smallest phones have 278. The buttons keep
    their full words and the label goes (the group still carries the name). */
-@media (max-width: 374.98px) {
-  .quick-sort-label { display: none; }
-  .quick-sort .rf-seg-btn { padding: 0 6px; }
-}
+@media (max-width: 374.98px) { .quick-sort-label { display: none; } }
+/* ⚠️ Linux draws Sora about 9px wider across this row than Windows does: 13px spare here
+   at 380px was 4px on CI (2026-12-23), and an Android phone may be either. */
+@media (max-width: 479.98px) { .quick-sort .rf-seg-btn { padding: 0 6px; } }
 @media (min-width: 1024px) { .quick-sort { display: none; } }
 
 /* A white, bordered toolbar button: Filter, More, and the two square icons. */

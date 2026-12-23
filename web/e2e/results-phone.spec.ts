@@ -211,7 +211,7 @@ test.describe('the Results page on a phone', () => {
     await button('overall').click();
     expect(await firstColumn(page)).toEqual(seen[2]);
     // Room to spare at every width it shows at, not merely a fit (11i-b).
-    for (let width = 320; width <= 1020; width += 20) {
+    for (let width = 320; width <= 1020; width += width < 500 ? 5 : 20) {
       await page.setViewportSize({ width, height: 800 });
       const m = await row.evaluate((el) => {
         const room = [...el.querySelectorAll('button')].map((b) => {
