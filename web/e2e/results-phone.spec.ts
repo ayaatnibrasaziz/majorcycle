@@ -511,6 +511,9 @@ test.describe('the Results page on a phone', () => {
     await expect(panel.getByLabel('Sort by')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Bearish' }).click();
     await expect(page.locator('.results-table tbody tr')).toHaveCount(RUN_SNAPSHOT_ROWS - 1);
+    await caughtUp(page);
+    // A keyboard reader keeps their place: the panel takes focus when it opens, never again.
+    await expect(panel.getByRole('button', { name: 'Bearish' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     await expect(page.locator('[data-filter-trigger-wide]')).toBeFocused();
