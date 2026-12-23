@@ -1,0 +1,35 @@
+  {
+    slug: 'costco-q1-fy27-results',
+    title: 'Costco’s results for the quarter to November 2026, explained',
+    searchTitle: 'Costco Q1 FY27 earnings: sales +12.7%, profit +26%',
+    question: 'How much of Costco’s 26% profit rise came from one-off gains?',
+    answer:
+      'Costco’s sales rose 12.7% to $74.4 billion in the quarter to November 2026, and its profit rose 26%, though about half of that rise came from one-off gains. Its shares fell 1.6% the next day.',
+    summary:
+      'Costco’s Q1 FY27 results from its own filings: like-for-like sales, tariff refunds, the $30 special dividend, and how its shares react to results.',
+    kind: 'commentary',
+    deck: [
+      'About half of the rise in profit came from one-off gains; without them it was 13.5%. ',
+      { strong: 'Its shares fell 1.6% the next day.' },
+    ],
+    finding: [
+      'Sales ',
+      { figure: '+12.7%' },
+      ', profit ',
+      { figure: '+26%' },
+      ' (',
+      { figure: '+13.5%' },
+      ' without one-off gains); shares ',
+      { figure: '−1.6%' },
+      '.',
+    ],
+    facts: [
+      { value: '+7.7%', label: 'like-for-like sales without petrol prices and currency' },
+      { value: '$30', label: 'special dividend per share, paid on 4 December' },
+      { value: '92.4%', label: 'of US and Canadian members renewed' },
+    ],
+    region: 'United States',
+    published: '2026-12-10',
+    reviewed: '2026-12-23',
+    minutes: 8,
+  },

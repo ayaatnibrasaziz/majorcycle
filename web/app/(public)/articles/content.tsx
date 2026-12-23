@@ -14371,6 +14371,2776 @@ export const ARTICLE_BODIES: Record<ArticleSlug, () => React.ReactNode> = {
       </p>
     </>
   ),
+  'broadcom-q4-fy26-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Broadcom, which designs chips for data centres and sells software to large companies,
+        reported its results for the three months to 1 November 2026, the last quarter of its
+        financial year, after the market closed on 9 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> a record $35,442 million, up 97% from $18,015 million a year
+          earlier, against the $34.88 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>AI chips:</strong> $22.3 billion, up 245%, against the $21.3 billion analysts
+          expected (StreetAccount). That is 63% of everything Broadcom sold.
+        </li>
+        <li>
+          <strong>The forecast:</strong> about $38.7 billion for the quarter to January, double
+          a year earlier, against the $37.2 billion analysts expected (LSEG). It includes $26
+          billion of AI chips.
+        </li>
+        <li>
+          <strong>The guarantees:</strong> Broadcom has promised to cover part of what is owed
+          on AI equipment leased to two customers. It expects its exposure to grow from $1.5
+          billion to about $50 billion within a year.
+        </li>
+        <li>
+          <strong>The shares:</strong> up 2.0% on 10 December, on a day the S&P 500 fell 2.9%.
+          They are 17.0% below their June record.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$35,442M', c2: '$18,015M', c3: '+97%' } },
+          { cells: { c0: 'Chips', c1: '$26,534M', c2: '$11,072M', c3: '+140%' } },
+          { cells: { c0: 'Software', c1: '$8,908M', c2: '$6,943M', c3: '+28%' } },
+          { cells: { c0: 'Operating income', c1: '$19,436M', c2: '$7,508M', c3: '+159%' } },
+          { cells: { c0: 'Net income', c1: '$15,719M', c2: '$8,518M', c3: '+85%' } },
+          { cells: { c0: 'Earnings per share', c1: '$3.22', c2: '$1.74', c3: '+85%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$3.91', c2: '$1.95', c3: '+101%' } },
+        ]}
+      />
+      <p>
+        Net income grew more slowly than operating income because of tax. A year earlier
+        Broadcom had a tax <strong>benefit</strong> of $1,649 million; this time it had a tax
+        charge of $2,936 million. Adjusted earnings per share, which leaves out the cost of
+        paying staff in shares and of writing down past acquisitions, doubled, and came in above
+        the $3.81 analysts expected.
+      </p>
+      <p>
+        For the whole financial year, revenue rose 67% to $106,531 million and net income rose
+        97% to $45,466 million.
+      </p>
+
+      <h2>Where the growth came from</h2>
+      <p>
+        Almost all of it came from chips for artificial intelligence. Broadcom designs custom AI
+        chips, which it calls XPUs, to a customer’s own specification, and it makes the
+        networking chips that connect thousands of them together.
+      </p>
+      <ul>
+        <li>
+          <strong>Custom AI chips:</strong> revenue grew 270% and made up about 75% of its AI
+          revenue.
+        </li>
+        <li>
+          <strong>Other chips:</strong> $4.3 billion, up 3% on the quarter before. Broadcom said
+          sales for servers, storage and office networks grew on the year, while sales for
+          phones and broadband fell.
+        </li>
+        <li>
+          <strong>Software:</strong> $8.9 billion, up 28%, above the $8.7 billion it had
+          forecast.
+        </li>
+      </ul>
+      <p>
+        Its chief executive, Hock Tan, said there are “just 5 frontier model builders”, meaning
+        companies building the most advanced AI models, and that Broadcom is working with all
+        five. It shipped custom chips in large volumes to three of them this year and expects to
+        ship to four next year.
+      </p>
+
+      <h2>What Broadcom now expects</h2>
+      <p>
+        For the quarter to January, Broadcom forecasts revenue of about <strong>$38.7
+        billion</strong>, up 100% on a year earlier, made up of $30.1 billion from chips and
+        $8.6 billion from software.
+      </p>
+      <p>
+        For the full financial year, to October 2027, Tan raised the forecast for AI chip
+        revenue to <strong>$125 billion</strong>, from $115 billion. It was $58 billion in the
+        year just finished, so that would be more than double.
+      </p>
+      <p>
+        Broadcom beat its own forecasts for this quarter too. In September it had forecast
+        revenue of $34.8 billion and AI chip revenue of $21.7 billion.
+      </p>
+      <p>
+        One number is going the other way. Broadcom expects its adjusted gross margin, the share
+        of revenue left after the cost of making its products, to be about <strong>71%</strong>{' '}
+        next quarter, down from 73%. It says its AI chips carry more and more memory, which
+        costs more. It still expects an adjusted operating margin of 66%, about the same as this
+        quarter.
+      </p>
+
+      <h2>The $50 billion guarantee</h2>
+      <p>
+        Some of Broadcom’s customers lease the equipment built around its chips rather than
+        buying it. To help that happen, Broadcom has signed two guarantees, in June and October.
+        If a customer stops paying and the equipment is worth less than what is still owed,
+        Broadcom covers part of the gap.
+      </p>
+      <ul>
+        <li>
+          <strong>Now:</strong> Broadcom’s exposure was <strong>$1.5 billion</strong> on 1
+          November.
+        </li>
+        <li>
+          <strong>In a year:</strong> it expects about <strong>$50 billion</strong> by the end
+          of its 2027 financial year, as the equipment is installed.
+        </li>
+        <li>
+          <strong>At most:</strong> its annual report caps the two guarantees at <strong>$29
+          billion</strong> and <strong>$43 billion</strong>.
+        </li>
+      </ul>
+      <p>
+        Its finance chief, Amie Thuener, said the exposure is “purely contingent”, meaning
+        Broadcom pays only if things go wrong, and that this would happen “only in unlikely
+        circumstances”. The exposure shrinks as customers make their lease payments over five
+        years.
+      </p>
+      <p>
+        To put it in scale, Broadcom’s free cash flow, the cash left after running the business
+        and paying for equipment, was $45.3 billion for the whole year.
+      </p>
+
+      <h2>A handful of customers</h2>
+      <p>
+        Broadcom’s annual report says its five largest end customers brought in about{' '}
+        <strong>50%</strong> of its revenue in the year, up from about 40% the year before.
+        Sales to a single distributor, which passes Broadcom’s chips on to others, were{' '}
+        <strong>49%</strong> of revenue, up from 32%.
+      </p>
+      <p>
+        It has also promised to buy a great deal. Its purchase commitments, mainly for the parts
+        and materials it needs, come to <strong>$130.5 billion</strong>, of which $96.5 billion
+        falls in its 2028 financial year.
+      </p>
+
+      <h2>Cash and returns</h2>
+      <p>
+        Broadcom’s free cash flow was <strong>$13,344 million</strong> in the quarter, up 79%.
+        It paid $3.1 billion in dividends, spent $1.8 billion buying back its own shares and
+        repaid $2.3 billion of debt. It ended the quarter with $28.6 billion of cash.
+      </p>
+      <p>
+        It raised its quarterly dividend by 11%, to <strong>$0.72</strong> a share, and its
+        board approved up to <strong>$20 billion</strong> of share buybacks to the end of
+        December 2027.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Broadcom’s shares closed at <strong>$316.37</strong> on 9 December, before the results.
+        On 10 December they opened 2.4% higher, rose as high as $345.70, up 9.3%, and gave most
+        of that back to close at <strong>$322.66</strong>, up <strong>2.0%</strong>. It was a
+        bad day for the market: the S&P 500 fell 2.9% and the Nasdaq Composite fell 3.0%.
+      </p>
+      <p>
+        The bigger rises came afterwards. The shares rose 8.7% on 11 December and 7.9% on 17
+        December, and closed at <strong>$399.79</strong> on 21 December, <strong>26.4%</strong>{' '}
+        higher than before the results.
+      </p>
+      <p>
+        That follows a steep fall. Broadcom’s shares closed at a record <strong>$481.57</strong>{' '}
+        on 2 June. It reported results after the close on 3 June, and the next day they fell
+        12.6%. By 5 November they were at <strong>$291.53</strong>, 39.5% below the record.
+      </p>
+      <p>
+        They are now up <strong>15.5%</strong> on the year and <strong>17.0%</strong> below that
+        record.
+      </p>
+
+      <h2>How Broadcom shares usually react to results</h2>
+      <p>
+        We measured all 43 of Broadcom’s results releases before this one, from March 2016 to
+        September 2026. Broadcom reports after the market closes, except once in May 2022, when
+        it reported before the open. We compared the close on the next trading day with the
+        close before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>4.8%</strong>.
+        </li>
+        <li>
+          18 of the 43 moved the shares by 5% or more, and 5 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>12.6%</strong> in June 2026.
+        </li>
+        <li>
+          The largest rise was <strong>24.4%</strong> in December 2024.
+        </li>
+        <li>
+          The shares rose after 27 of the 43, fell after 15 and were unchanged after one.
+        </li>
+      </ul>
+      <p>
+        So a 2.0% rise is a small move for Broadcom on results: only 7 of the 43 moved less.
+      </p>
+
+      <h2>How far Broadcom has fallen before</h2>
+      <p>
+        Counting dividends, Broadcom’s shares have fallen 30% or more five times since August
+        2009, when they began trading. These are measured from a record close to the lowest
+        close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Broadcom has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'July 2011', c1: 'August 2011', c2: '−30.4%', c3: 'March 2012' } },
+          { cells: { c0: 'February 2020', c1: 'March 2020', c2: '−48.3%', c3: 'July 2020' } },
+          { cells: { c0: 'December 2021', c1: 'October 2022', c2: '−35.2%', c3: 'May 2023' } },
+          { cells: { c0: 'December 2024', c1: 'April 2025', c2: '−41.1%', c3: 'June 2025' } },
+          { cells: { c0: 'June 2026', c1: 'November 2026', c2: '−39.3%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first four all got back to their record, taking between five months and about a year
+        and a half in all. The latest fall is the third deepest of the five. Its lowest point so
+        far was in November. That is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The forecast.</strong> Whether revenue in the quarter to January reaches about
+          $38.7 billion, and whether AI chip revenue is on course for $125 billion for the year.
+        </li>
+        <li>
+          <strong>The guarantees.</strong> How quickly the exposure grows towards $50 billion,
+          and whether more customers ask for the same help.
+        </li>
+        <li>
+          <strong>The margin.</strong> How far the gross margin falls as AI chips make up more
+          of what Broadcom sells.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Broadcom’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'oracle-q2-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Oracle, which sells database software and rents out computing power from its data
+        centres, reported its results for the three months to 30 November 2026, the second
+        quarter of its financial year, after the market closed on 14 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $22,089 million, up 38% from $16,058 million a year earlier,
+          against the $21.32 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>Cloud:</strong> $14,328 million, up 80%. Renting out computing power, much of
+          it for artificial intelligence (AI), brought in $10.0 billion of that, up 146%.
+        </li>
+        <li>
+          <strong>Cash:</strong> Oracle spent $30.8 billion on data centres and equipment in the
+          quarter, almost five times the $6.4 billion of cash its business brought in.
+        </li>
+        <li>
+          <strong>The order book:</strong> signed contracts not yet delivered fell to $638
+          billion, from $664 billion three months earlier, partly because of a new US government
+          rule.
+        </li>
+        <li>
+          <strong>The shares:</strong> up 9.9% on 15 December. They are 63.2% below their record
+          of September 2025.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sep–Nov 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$22,089M', c2: '$16,058M', c3: '+38%' } },
+          { cells: { c0: 'Cloud', c1: '$14,328M', c2: '$7,977M', c3: '+80%' } },
+          { cells: { c0: 'Software', c1: '$5,637M', c2: '$5,877M', c3: '−4%' } },
+          { cells: { c0: 'Operating income', c1: '$7,430M', c2: '$4,731M', c3: '+57%' } },
+          { cells: { c0: 'Net income', c1: '$4,958M', c2: '$6,135M', c3: '−19%' } },
+          { cells: { c0: 'Earnings per share', c1: '$1.58', c2: '$2.10', c3: '−25%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$2.04', c2: '$2.26', c3: '−10%' } },
+        ]}
+      />
+      <p>
+        Net income fell because of something that happened a year earlier: Oracle sold its stake
+        in a chip company, Ampere, and that added a <strong>$2.7 billion</strong> gain to profit
+        before tax. Without that gain, Oracle says its adjusted earnings per share rose{' '}
+        <strong>33%</strong>. Analysts expected $1.89, and it reported $2.04.
+      </p>
+      <p>
+        Borrowing also costs more. Oracle’s interest cost was $1,531 million, up 45%, and it had
+        about 6% more shares than a year earlier to spread its profit across.
+      </p>
+
+      <h2>What Oracle now expects</h2>
+      <p>
+        For the quarter to February, Oracle forecasts:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> up 36% to 40% in US dollars. The middle of that range is
+          about $23.72 billion, against the $23.35 billion analysts expected, according to LSEG
+          data reported by CNBC.
+        </li>
+        <li>
+          <strong>Cloud revenue:</strong> up 75% to 81%.
+        </li>
+        <li>
+          <strong>Adjusted earnings per share:</strong> $2.03 to $2.11, against the $2.03
+          analysts expected.
+        </li>
+      </ul>
+      <p>
+        For the full financial year, to May 2027, it still expects revenue of more than{' '}
+        <strong>$90 billion</strong>, and now expects adjusted earnings of more than{' '}
+        <strong>$8.10</strong> a share. It repeated its longer target of $225 billion or more of
+        revenue in its 2030 financial year.
+      </p>
+      <p>
+        Oracle beat its own forecast for this quarter. In September it had said revenue would
+        grow 30% to 34%, and it grew 38%. Oracle said it handed computing power to customers
+        earlier than planned.
+      </p>
+
+      <h2>Where the cash is going</h2>
+      <p>
+        Building data centres costs far more than Oracle earns today. In the quarter its
+        business brought in <strong>$6.4 billion</strong> of cash and it spent <strong>$30.8
+        billion</strong> on data centres and equipment. The gap, called negative free cash flow,
+        was <strong>$24.4 billion</strong>.
+      </p>
+      <p>
+        Oracle says it finished building sooner than planned, which brought spending forward. It
+        still expects to spend $90 to $95 billion this financial year, about $70 billion of it
+        out of its own pocket. It expects the gap to shrink to about $5 billion over the six
+        months to May, and to turn positive in the second half of its 2028 financial year.
+      </p>
+      <p>
+        It has paid for this in three ways:
+      </p>
+      <ul>
+        <li>
+          <strong>New shares and debt:</strong> in the quarter it raised <strong>$20
+          billion</strong>. Half came from selling 86.2 million new shares at{' '}
+          <strong>$116.00</strong> each, and half from borrowing.
+        </li>
+        <li>
+          <strong>Its customers:</strong> some pay in advance and some bring their own chips.
+          Oracle expects this and credit from suppliers to put off about $110 billion of
+          spending up front.
+        </li>
+        <li>
+          <strong>Rent:</strong> its Form 10-Q lists <strong>$263 billion</strong> of leases,
+          almost all for data centres, that have been signed but have not started, most of them
+          for 15 to 19 years.
+        </li>
+      </ul>
+      <p>
+        Oracle’s borrowings were <strong>$134.9 billion</strong> at the end of November. Its
+        finance chief, Hilary Maxson, said it is “now fully funded” for its building plans to
+        2030, apart from replacing old debt as it falls due.
+      </p>
+
+      <h2>Why the order book shrank</h2>
+      <p>
+        The number many people watch at Oracle is its remaining performance obligations: work
+        customers have signed up for but Oracle has not yet delivered. It ended the quarter at{' '}
+        <strong>$638 billion</strong>, up $115 billion on a year earlier but down from{' '}
+        <strong>$664 billion</strong> in August. Analysts expected $691.83 billion, according to
+        StreetAccount data reported by CNBC.
+      </p>
+      <p>
+        Two things pulled it down. Oracle delivered some of the work. And in November the US
+        government issued a rule limiting who can be sold advanced computing power, based on
+        where a customer has its headquarters. Oracle removed contracts it has cancelled or no
+        longer expects to fulfil. Its filing does not put a figure on them.
+      </p>
+      <p>
+        Against that, it signed <strong>$42 billion</strong> of new cloud contracts in the
+        quarter, with Google, Meta and others. Maxson said Oracle replaced most of the value it
+        removed within the quarter, and the rest in the first weeks of December.
+      </p>
+      <p>
+        Most of the order book is years away. Oracle expects about <strong>15%</strong> of it to
+        become revenue in the next 12 months and another 39% in the two years after that.
+      </p>
+
+      <h2>Inside the data centres</h2>
+      <p>
+        Clay Magouyrk, one of Oracle’s two chief executives, said it has finished its campus in
+        Abilene, Texas, with 455,000 of Nvidia’s GB200 chips and 832 megawatts of computing
+        power. A second Texas site, Shackelford, starts delivering in January.
+      </p>
+      <p>
+        He also gave an example of how strong demand is for older chips. Microsoft chose not to
+        renew a cluster of chips it began renting three years ago. Oracle said it rented the
+        same machines to another customer at a price <strong>12% higher</strong>, before they
+        had even been handed back.
+      </p>
+      <p>
+        Not everything is growing. Software, the business Oracle was built on, brought in 4%
+        less, and hardware 7% less, as customers move to the cloud.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Oracle’s shares closed at <strong>$98.60</strong> on 14 December, before the results. On
+        15 December they opened 4.5% higher and closed at <strong>$108.32</strong>, up{' '}
+        <strong>9.9%</strong>, on a day the S&P 500 fell 1.3%. They rose another 3.8% on 16
+        December and 6.8% on 17 December, and closed at <strong>$120.98</strong> on 21 December.
+      </p>
+      <p>
+        That is a small part of what they had lost. On 10 September 2025, the day after an
+        earlier set of results, Oracle’s shares rose 36% to a record close of{' '}
+        <strong>$328.33</strong>. By 7 December 2026 they were at <strong>$94.80</strong>, down{' '}
+        <strong>71.1%</strong>. The shares it sold to investors at $116.00 during the quarter
+        were worth 18.3% less by then.
+      </p>
+      <p>
+        They are down <strong>37.9%</strong> this year and are <strong>63.2%</strong> below that
+        record.
+      </p>
+
+      <h2>How Oracle shares usually react to results</h2>
+      <p>
+        We measured all 43 of Oracle’s results releases before this one, from March 2016 to
+        September 2026. Oracle reports after the market closes, so we compared the close on the
+        next trading day with the close before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>5.6%</strong>.
+        </li>
+        <li>
+          23 of the 43 moved the shares by 5% or more, and 11 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>13.5%</strong> in September 2023.
+        </li>
+        <li>
+          The largest rise was <strong>35.9%</strong> in September 2025.
+        </li>
+        <li>
+          The shares rose after 18 of the 43 and fell after 25.
+        </li>
+      </ul>
+      <p>
+        So a 9.9% move is a large one, even for Oracle: 32 of the 43 were smaller.
+      </p>
+
+      <h2>How far Oracle has fallen before</h2>
+      <p>
+        Counting dividends, Oracle’s shares have fallen 35% or more nine times since March 1986,
+        when they began trading. These are measured from a record close to the lowest close
+        before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Oracle has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'April 1986', c1: 'September 1986', c2: '−52.6%', c3: 'January 1987' } },
+          { cells: { c0: 'October 1987', c1: 'October 1987', c2: '−55.0%', c3: 'June 1988' } },
+          { cells: { c0: 'March 1990', c1: 'October 1990', c2: '−80.9%', c3: 'December 1992' } },
+          { cells: { c0: 'August 1997', c1: 'January 1998', c2: '−56.1%', c3: 'December 1998' } },
+          { cells: { c0: 'February 1999', c1: 'April 1999', c2: '−47.1%', c3: 'September 1999' } },
+          { cells: { c0: 'September 2000', c1: 'June 2002', c2: '−84.2%', c3: 'December 2014' } },
+          { cells: { c0: 'December 2021', c1: 'September 2022', c2: '−40.4%', c3: 'May 2023' } },
+          { cells: { c0: 'November 2024', c1: 'April 2025', c2: '−35.8%', c3: 'June 2025' } },
+          { cells: { c0: 'September 2025', c1: 'December 2026', c2: '−70.7%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first eight all got back to their record, but the wait varied enormously. The fall
+        that began in September 2000 took more than 14 years to recover. The latest one is the
+        third deepest of the nine. That is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The cash gap.</strong> Whether it shrinks to about $5 billion over the six
+          months to May, as Oracle expects.
+        </li>
+        <li>
+          <strong>The order book.</strong> Whether it grows again, now that the contracts caught
+          by the new rule have been removed.
+        </li>
+        <li>
+          <strong>The next sites.</strong> Whether Shackelford and the data centres after it
+          open on time, since Oracle’s revenue depends on them.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Oracle’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'micron-q1-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Micron, which makes the memory chips used in data centres, computers, phones and cars,
+        reported its results for the three months to 3 December 2026, the first quarter of its
+        financial year, after the market closed on 17 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> a record $63,613 million, up from $13,643 million a year
+          earlier, against the $62.12 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>Prices, not volume:</strong> the average price of its main memory chips rose
+          about 250% in a year. The amount it sold rose by a little over 20%.
+        </li>
+        <li>
+          <strong>Profit:</strong> net income of $47,211 million, nine times what it was a year
+          earlier. Micron kept 74 cents of every dollar of sales as profit.
+        </li>
+        <li>
+          <strong>The forecast:</strong> $68.0 billion for the quarter to early March, give or
+          take $1.5 billion, against the $67.64 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>The shares:</strong> down 6.2% on 18 December. They are still up 180.3% this
+          year, and 34.1% below their June record.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sep–early Dec 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$63,613M', c2: '$13,643M', c3: '+366%' } },
+          { cells: { c0: 'Cloud memory', c1: '$20,909M', c2: '$5,284M', c3: '+296%' } },
+          { cells: { c0: 'Core data centre', c1: '$20,892M', c2: '$2,379M', c3: '+778%' } },
+          { cells: { c0: 'Mobile and computers', c1: '$13,485M', c2: '$4,255M', c3: '+217%' } },
+          { cells: { c0: 'Cars and embedded', c1: '$8,323M', c2: '$1,720M', c3: '+384%' } },
+          { cells: { c0: 'Operating income', c1: '$52,763M', c2: '$6,136M', c3: '+760%' } },
+          { cells: { c0: 'Net income', c1: '$47,211M', c2: '$5,240M', c3: '+801%' } },
+          { cells: { c0: 'Earnings per share', c1: '$41.19', c2: '$4.60', c3: '+795%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$39.93', c2: '$4.77', c3: '+737%' } },
+        ]}
+      />
+      <p>
+        Micron’s gross margin, the share of revenue left after the cost of making its chips, was{' '}
+        <strong>86.7%</strong>, against 56.0% a year earlier. That was almost the same as the
+        quarter before, when it was 86.8%.
+      </p>
+
+      <h2>Why revenue more than quadrupled</h2>
+      <p>
+        Memory comes in two main kinds. DRAM is the fast memory a computer works from, and NAND
+        is the storage that keeps data when the power is off. Micron’s Form 10-Q splits the
+        growth in each into price and volume, compared with a year earlier:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Why revenue more than quadrupled"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sales', numeric: true, width: '20%' },
+          { key: 'c2', label: 'Average price', width: '20%' },
+          { key: 'c3', label: 'Amount sold', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'DRAM', c1: '+330%', c2: 'up about 250%', c3: 'up by a low-20s percentage' } },
+          { cells: { c0: 'NAND', c1: '+505%', c2: 'up about 420%', c3: 'up by a mid-teens percentage' } },
+        ]}
+      />
+      <p>
+        So most of the growth is price. Demand for chips to run artificial intelligence (AI) has
+        outrun what Micron and its rivals can make. That works both ways: when prices fall,
+        sales and profit can fall just as quickly.
+      </p>
+      <p>
+        Prices are still rising, but more slowly. Against the quarter before, DRAM prices were
+        up about 10%, and NAND prices by a low-20s percentage.
+      </p>
+
+      <h2>What Micron now expects</h2>
+      <p>
+        For the quarter to early March, Micron forecasts:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $68.0 billion, give or take $1.5 billion. Its forecast for
+          this quarter was $61.5 billion, and it reported $63.6 billion.
+        </li>
+        <li>
+          <strong>Gross margin:</strong> about 87%, the same as now.
+        </li>
+        <li>
+          <strong>Adjusted earnings per share:</strong> $43.50, give or take $1.00.
+        </li>
+      </ul>
+      <p>
+        Its chief executive, Sanjay Mehrotra, said: “We still see supply-demand conditions
+        remaining tight in calendar 2027 and 2028.” He said its high-bandwidth memory, the
+        stacked chips that sit beside AI processors, is sold out for 2027, with prices and
+        volumes agreed.
+      </p>
+      <p>
+        There were softer notes too. Mehrotra said demand from consumers “has softened in the
+        near term.” Micron expects the number of phones sold worldwide to fall by a high-teens
+        percentage in 2026, more than it expected before, and sales of personal computers to
+        fall by a low double-digit percentage in both 2026 and 2027.
+      </p>
+
+      <h2>Contracts meant to smooth the ride</h2>
+      <p>
+        Memory has a long history of booms and busts. Micron is trying to change that by signing
+        customers to contracts that run for several years, under which they must pay for an
+        agreed amount even if they do not take it.
+      </p>
+      <ul>
+        <li>
+          It had <strong>29</strong> of these agreements at the end of the quarter, up from 19
+          three months earlier.
+        </li>
+        <li>
+          They are worth at least <strong>$172 billion</strong> in future sales, based on
+          minimum prices. About a quarter of that should come in the next 12 months.
+        </li>
+        <li>
+          Customers have put down <strong>$41 billion</strong> in financial commitments under
+          these and other agreements, most of it cash.
+        </li>
+      </ul>
+      <p>
+        Most of these contracts set a lowest and a highest price, so Micron gives up some of the
+        gain if prices keep rising in return for a floor if they fall.
+      </p>
+      <p>
+        On 16 December, the day before its results, Micron also announced a deal worth about
+        $8.5 billion with Apple, to make memory for the chips that connect Apple’s devices to
+        mobile networks. Production is expected to begin in 2028.
+      </p>
+
+      <h2>Cash, and $19 billion of buybacks in nine days</h2>
+      <p>
+        Micron’s operations brought in <strong>$48.2 billion</strong> of cash in the quarter.
+        After $11.7 billion spent on factories and equipment, $36.5 billion was left. It ended
+        the quarter with $119.15 billion of cash and investments.
+      </p>
+      <p>
+        It bought back none of its own shares during the quarter. Then, between 9 and 17
+        December, it bought <strong>25 million</strong> shares for <strong>$19.12
+        billion</strong>. On 17 December its board approved another <strong>$36
+        billion</strong>, leaving $52.04 billion it can still spend.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Micron’s shares rose 7.2% on 17 December, before its results, to{' '}
+        <strong>$859.81</strong>. On 18 December they opened 7.2% lower, at{' '}
+        <strong>$797.88</strong>, and closed at <strong>$806.37</strong>, down{' '}
+        <strong>6.2%</strong>. The S&P 500 rose 1.5% and the Nasdaq Composite rose 1.9% the same
+        day. On 21 December they slipped to <strong>$800.00</strong>.
+      </p>
+      <p>
+        CNBC quoted one analyst, Ben Bajarin of Creative Strategies, on what was worrying
+        investors: “The concern right now for everybody remains what happens in 2028?”
+      </p>
+      <p>
+        The past year has been extreme in both directions. Micron’s shares closed at $312.15 on
+        5 January and almost quadrupled to a record <strong>$1,213.56</strong> on 25 June. By 20
+        November they had halved, to <strong>$594.51</strong>. They then rose 44.6% in four
+        weeks, to the day of these results.
+      </p>
+      <p>
+        They are up <strong>180.3%</strong> this year, and <strong>34.1%</strong> below that
+        record.
+      </p>
+
+      <h2>How Micron shares usually react to results</h2>
+      <p>
+        We measured all 43 of Micron’s results releases before this one, from March 2016 to
+        September 2026. Micron reports after the market closes, so we compared the close on the
+        next trading day with the close before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>5.4%</strong>.
+        </li>
+        <li>
+          23 of the 43 moved the shares by 5% or more, and 9 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>16.2%</strong> in December 2024.
+        </li>
+        <li>
+          The largest rise was <strong>15.7%</strong> in June 2026.
+        </li>
+        <li>
+          The shares rose after 20 of the 43 and fell after 23.
+        </li>
+      </ul>
+      <p>
+        So a 6.2% fall is a little more than usual for Micron: 23 of the 43 moves were smaller.
+      </p>
+
+      <h2>How far Micron has fallen before</h2>
+      <p>
+        Counting dividends, Micron’s shares have fallen 50% or more five times since June 1984,
+        when they began trading. These are measured from a record close to the lowest close
+        before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Micron has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'September 1984', c1: 'December 1986', c2: '−91.3%', c3: 'July 1993' } },
+          { cells: { c0: 'September 1995', c1: 'July 1996', c2: '−81.7%', c3: 'February 2000' } },
+          { cells: { c0: 'July 2000', c1: 'November 2008', c2: '−98.2%', c3: 'January 2022' } },
+          { cells: { c0: 'June 2024', c1: 'April 2025', c2: '−57.6%', c3: 'September 2025' } },
+          { cells: { c0: 'June 2026', c1: 'November 2026', c2: '−51.0%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first four all got back to their record, but two of them took a very long time.
+        After July 2000 the shares lost 98.2% of their value and did not get back to that record
+        until January 2022, more than 21 years later. The latest fall is the smallest of the
+        five so far. That is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>Prices.</strong> Whether memory prices keep rising, since they explain most of
+          the growth so far.
+        </li>
+        <li>
+          <strong>2028.</strong> Whether supply stays short once new factories open. Micron
+          expects the first chips from its new Idaho factory in the middle of 2027.
+        </li>
+        <li>
+          <strong>Buybacks.</strong> How much of the $52.04 billion Micron spends, and how fast.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Micron’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'adobe-q4-fy26-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Adobe, which makes Photoshop, Acrobat and marketing software, reported its results for
+        the three months to 27 November 2026, the last quarter of its financial year, after the
+        market closed on 9 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> a record $6,866 million, up 11% from $6,194 million a year
+          earlier, against the $6.83 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>Profit:</strong> adjusted earnings of $6.38 a share, up 16%, against the $6.33
+          analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>The forecast:</strong> revenue of $27.90 to $28.10 billion for the year to
+          November 2027. Analysts expected $29.02 billion (LSEG).
+        </li>
+        <li>
+          <strong>Creative software:</strong> Adobe expects subscription revenue from its
+          creative tools to be about flat next year. It grew 9% this year.
+        </li>
+        <li>
+          <strong>The shares:</strong> down 2.0% on 10 December. They are 70.6% below their
+          record of November 2021.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sep–Nov 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$6,866M', c2: '$6,194M', c3: '+11%' } },
+          { cells: { c0: 'Operating income', c1: '$2,418M', c2: '$2,261M', c3: '+7%' } },
+          { cells: { c0: 'Net income', c1: '$1,865M', c2: '$1,856M', c3: '0%' } },
+          { cells: { c0: 'Earnings per share', c1: '$4.80', c2: '$4.45', c3: '+8%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$6.38', c2: '$5.50', c3: '+16%' } },
+        ]}
+      />
+      <p>
+        Net income barely changed because Adobe paid more tax: $511 million, up from $408
+        million. Before tax, its profit rose 5%. Even so, earnings per share rose 8%, because
+        Adobe has been buying back its own shares, so the same profit is split between fewer of
+        them: 388 million, down from 417 million a year earlier.
+      </p>
+      <p>
+        For the whole financial year, revenue rose 12% to $26,642 million and adjusted earnings
+        were $24.52 a share.
+      </p>
+
+      <h2>Which parts of Adobe grew</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Which parts of Adobe grew"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sep–Nov 2026', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Growth', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Creativity (Photoshop, Illustrator, Premiere)', c1: '$3.01B', c2: '+6%' } },
+          { cells: { c0: 'Productivity (Acrobat and PDFs)', c1: '$1.95B', c2: '+14%' } },
+          { cells: { c0: 'Customer experience (marketing software)', c1: '$1.69B', c2: '+20%' } },
+        ]}
+      />
+      <p>
+        These are sales of subscriptions. Creative software, the largest part, grew the slowest,
+        and slower than the 9% it managed over the whole year.
+      </p>
+      <p>
+        The customer experience figure had some help. In April Adobe paid $1.87 billion for
+        Semrush, whose software helps companies get found in search engines, and its sales have
+        counted since then.
+      </p>
+      <p>
+        Businesses and other organisations now bring in more than two-thirds of Adobe’s
+        subscription sales, and that part grew by more than 10%. More than 1,800 customers each
+        pay it over $1 million a year.
+      </p>
+
+      <h2>The number that missed</h2>
+      <p>
+        Adobe sells most of its software by subscription, so the figure many people watch is its
+        annualised recurring revenue: what its current subscriptions would bring in over a year.
+        It ended the year at <strong>$28.10 billion</strong>, up <strong>9.5%</strong>. Adobe’s
+        own target was 10.2%.
+      </p>
+      <p>
+        Its interim finance chief, Steve Day, gave two reasons:
+      </p>
+      <ul>
+        <li>
+          <strong>Fewer new individual customers.</strong> People are finding software in new
+          ways, including through artificial intelligence (AI) assistants, and Day said this
+          meant “weaker conversion”, or fewer visitors becoming paying customers.
+        </li>
+        <li>
+          <strong>Smaller deals with big companies.</strong> He said “increased scrutiny on
+          software spend” affected how much more they bought.
+        </li>
+      </ul>
+      <p>
+        Adobe expects that measure to grow only about <strong>3%</strong> next year. It also
+        said it will stop reporting it every quarter, and will update it once a year instead,
+        because it sees it as less useful as more customers pay by use.
+      </p>
+
+      <h2>What Adobe now expects</h2>
+      <p>
+        For the year to November 2027, Adobe forecasts:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $27.90 to $28.10 billion. That is 4.7% to 5.5% more than
+          this year, after growth of 12%.
+        </li>
+        <li>
+          <strong>Adjusted earnings per share:</strong> $28.00 to $28.20, up from $24.52.
+        </li>
+      </ul>
+      <p>
+        Even that growth gets some help. The new year has 53 weeks instead of 52, and Adobe says
+        the extra week adds about <strong>$520 million</strong>. Without it, revenue would grow
+        by about 2.8% to 3.5%.
+      </p>
+      <p>
+        It expects its three businesses to do very differently. These are their subscription
+        sales this year, how much they grew, and the growth Adobe expects next year:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="What Adobe now expects"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'This year', numeric: true, width: '20%' },
+          { key: 'c2', label: 'Growth', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Next year', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Creativity (Photoshop, Illustrator, Premiere)', c1: '$11.89B', c2: '+9%', c3: 'About flat' } },
+          { cells: { c0: 'Productivity (Acrobat and PDFs)', c1: '$7.49B', c2: '+15%', c3: 'High single digits' } },
+          { cells: { c0: 'Customer experience (marketing software)', c1: '$6.39B', c2: '+18%', c3: 'Low double digits' } },
+        ]}
+      />
+      <p>
+        For the quarter to early March, it forecasts revenue of $7.30 to $7.35 billion, which
+        includes the extra week.
+      </p>
+
+      <h2>Why creative software is expected to stall</h2>
+      <p>
+        Three things came up on the results call:
+      </p>
+      <ul>
+        <li>
+          <strong>More people are using it free.</strong> Over 140 million people a month now
+          use Adobe’s free creative tools, up more than 70% in a year. Day said Adobe still
+          needs “to journey those individuals to paid plans”.
+        </li>
+        <li>
+          <strong>No general price rise.</strong> Adobe raised prices widely in each of the past
+          two years. Its forecast assumes it will not do that in the new one.
+        </li>
+        <li>
+          <strong>AI itself.</strong> Adobe believes AI will help it overall. But its chief
+          executive also said: “In some areas, AI is a headwind for us.”
+        </li>
+      </ul>
+      <p>
+        Running AI also costs money. Day said it will probably take about 1 point off Adobe’s
+        gross margin, the share of sales left after the cost of providing its software. Adobe
+        expects to save enough elsewhere to keep its adjusted operating margin at about 45%, the
+        same as this year. An analyst asked why it was not spending more on AI and accepting a
+        lower margin. Day said 45% was “appropriate for the business”.
+      </p>
+
+      <h2>Is AI helping or hurting?</h2>
+      <p>
+        Adobe reports what it calls AI-first revenue: sales of products built around AI from the
+        start. It was more than <strong>$450 million</strong> for the year, more than three
+        times the year before, and Adobe expects more than <strong>$850 million</strong> next
+        year. That is still less than 2% of this year’s revenue.
+      </p>
+      <p>
+        One question hanging over Adobe is whether AI tools from other companies let people do
+        without it. Adobe’s new chief executive, Anil Chakravarthy, said of its customers that
+        there is “a lot more competition for their attention and spend.” Adobe’s answer is to
+        put its tools inside other companies’ AI assistants, including ChatGPT, Claude and
+        Gemini, and to let more people start for free.
+      </p>
+      <p>
+        These were the first results since Chakravarthy took over from Shantanu Narayen, who was
+        still chief executive at the September results.
+      </p>
+
+      <h2>Cash and returns</h2>
+      <p>
+        Adobe’s operations brought in <strong>$2,802 million</strong> of cash in the quarter,
+        down 11%. For the whole year they brought in $10.45 billion, and it expects about $11
+        billion next year.
+      </p>
+      <p>
+        It spent $2,024 million buying back about 8.2 million of its shares in the quarter. Over
+        the year it spent $8.84 billion, which cut the number of shares by 7%. It can still
+        spend $22.53 billion under its current plan.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Adobe’s shares fell 5.7% on 9 December, before the results, to <strong>$208.10</strong>.
+        On 10 December they opened 5.0% lower, at $197.71, but recovered most of that to close
+        at <strong>$204.01</strong>, down <strong>2.0%</strong>. That was less than the market:
+        the S&P 500 fell 2.9% and the Nasdaq Composite fell 3.0% the same day.
+      </p>
+      <p>
+        They closed at <strong>$202.61</strong> on 21 December, close to this year’s lowest
+        close of $193.41, on 25 June. They are down <strong>42.1%</strong> this year.
+      </p>
+      <p>
+        The fall has lasted five years. Adobe’s shares closed at a record{' '}
+        <strong>$688.37</strong> on 19 November 2021, and are now <strong>70.6%</strong> below
+        it.
+      </p>
+
+      <h2>How Adobe shares usually react to results</h2>
+      <p>
+        We measured all 43 of Adobe’s results releases before this one, from March 2016 to
+        September 2026. Adobe reports after the market closes, except three times, in December
+        2020, December 2021 and September 2022, when it reported before the open. We compared
+        the close on the next trading day with the close before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>4.2%</strong>.
+        </li>
+        <li>
+          18 of the 43 moved the shares by 5% or more, and 7 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>16.8%</strong> in September 2022.
+        </li>
+        <li>
+          The largest rise was <strong>17.7%</strong> in March 2020.
+        </li>
+        <li>
+          The shares rose after 18 of the 43 and fell after 25.
+        </li>
+      </ul>
+      <p>
+        So a 2.0% fall is a small move for Adobe on results: only 9 of the 43 moved less.
+      </p>
+
+      <h2>How far Adobe has fallen before</h2>
+      <p>
+        Counting dividends, Adobe’s shares have fallen 40% or more nine times since August 1986,
+        when they began trading. These are measured from a record close to the lowest close
+        before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Adobe has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'May 1987', c1: 'October 1987', c2: '−72.7%', c3: 'May 1989' } },
+          { cells: { c0: 'June 1989', c1: 'October 1989', c2: '−47.5%', c3: 'February 1990' } },
+          { cells: { c0: 'May 1990', c1: 'October 1990', c2: '−64.8%', c3: 'March 1991' } },
+          { cells: { c0: 'January 1992', c1: 'October 1992', c2: '−61.3%', c3: 'May 1993' } },
+          { cells: { c0: 'June 1993', c1: 'September 1993', c2: '−54.4%', c3: 'October 1994' } },
+          { cells: { c0: 'December 1995', c1: 'August 1998', c2: '−65.7%', c3: 'May 1999' } },
+          { cells: { c0: 'November 2000', c1: 'August 2002', c2: '−79.9%', c3: 'November 2006' } },
+          { cells: { c0: 'October 2007', c1: 'March 2009', c2: '−66.7%', c3: 'July 2013' } },
+          { cells: { c0: 'November 2021', c1: 'June 2026', c2: '−71.9%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first eight all got back to their record. The slowest took about six years. The
+        latest fall is the third deepest of the nine, and it has already lasted five years. That
+        is a record of what happened, not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>Creative software.</strong> Whether it holds steady, as Adobe expects, or
+          starts to shrink.
+        </li>
+        <li>
+          <strong>AI products.</strong> Whether AI-first revenue gets to more than $850 million.
+        </li>
+        <li>
+          <strong>New customers.</strong> Whether more of the people using Adobe’s free tools
+          start to pay.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Adobe’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'costco-q1-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Costco, the chain of members-only warehouse stores, reported its results for the 12
+        weeks to 22 November 2026, the first quarter of its financial year, after the market
+        closed on 10 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Sales:</strong> $74,355 million, up 12.7% from $65,978 million a year earlier.
+          Total revenue, which includes membership fees, was $75.77 billion, against the $75.04
+          billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>Like-for-like sales:</strong> up 11.0%. Leaving out changes in petrol prices
+          and exchange rates, they rose 7.7%.
+        </li>
+        <li>
+          <strong>Profit:</strong> net income rose 26% to $2,514 million. Leaving out one-off
+          gains in both years, it rose 13.5%.
+        </li>
+        <li>
+          <strong>The special dividend:</strong> Costco paid shareholders $30 a share on 4
+          December, $13.3 billion in all.
+        </li>
+        <li>
+          <strong>The shares:</strong> down 1.6% on 11 December, and 7.5% below their November
+          record.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: '12 weeks to 22 Nov 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Net sales', c1: '$74,355M', c2: '$65,978M', c3: '+13%' } },
+          { cells: { c0: 'Membership fees', c1: '$1,412M', c2: '$1,329M', c3: '+6%' } },
+          { cells: { c0: 'Operating income', c1: '$2,920M', c2: '$2,463M', c3: '+19%' } },
+          { cells: { c0: 'Net income', c1: '$2,514M', c2: '$2,001M', c3: '+26%' } },
+          { cells: { c0: 'Earnings per share', c1: '$5.66', c2: '$4.50', c3: '+26%' } },
+        ]}
+      />
+
+      <h2>What was in the profit</h2>
+      <p>
+        Costco listed three unusual gains, worth <strong>$0.73</strong> a share between them:
+      </p>
+      <ul>
+        <li>
+          <strong>$0.34</strong> from tax: part of the special dividend went to staff through
+          their retirement plan, and Costco can deduct that from its taxable profit.
+        </li>
+        <li>
+          <strong>$0.26</strong> from tariff refunds, after the part it spent on lower prices.
+        </li>
+        <li>
+          <strong>$0.13</strong> from tax on shares paid to staff. A year earlier the same item
+          was worth $0.16.
+        </li>
+      </ul>
+      <p>
+        Take those out of both years and earnings per share rose <strong>13.6%</strong>, to
+        $4.93 from $4.34. CNBC said that was a slight miss against what analysts expected.
+      </p>
+
+      <h2>Where the growth came from</h2>
+      <p>
+        Like-for-like sales compare the same stores with a year earlier. The second column
+        leaves out petrol prices and exchange rates, which Costco cannot control:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where the growth came from"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'As reported', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Without petrol prices and currency', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'United States', c1: '+12.2%', c2: '+8.3%' } },
+          { cells: { c0: 'Canada', c1: '+5.9%', c2: '+4.8%' } },
+          { cells: { c0: 'Other countries', c1: '+9.9%', c2: '+7.3%' } },
+          { cells: { c0: 'All of Costco', c1: '+11.0%', c2: '+7.7%' } },
+        ]}
+      />
+      <p>
+        People came more often and spent more. The number of shopping trips rose{' '}
+        <strong>4.5%</strong>, and the average amount spent on each rose 6.2%, or 3% without
+        petrol prices and currency. Online sales rose <strong>19.6%</strong>.
+      </p>
+      <p>
+        Costco’s petrol stations stood out. Their sales rose by more than 40%, mostly because
+        petrol cost more than a year ago.
+      </p>
+
+      <h2>What sold well</h2>
+      <ul>
+        <li>
+          <strong>Petrol, pharmacy and travel:</strong> up more than 30% together.
+        </li>
+        <li>
+          <strong>Goods other than food:</strong> up by a high single-digit percentage. Gift
+          cards, housewares and sporting goods did best.
+        </li>
+        <li>
+          <strong>Fresh food:</strong> up by a mid to high single-digit percentage, led by meat
+          and bakery.
+        </li>
+        <li>
+          <strong>Packaged food and household goods:</strong> up by a mid single-digit
+          percentage.
+        </li>
+      </ul>
+      <p>
+        Costco’s own brand, Kirkland Signature, reached <strong>$100 billion</strong> of sales
+        in the last financial year, about a third of everything Costco sold. It keeps cutting
+        those prices. Its organic olive oil went from $16.89 to $15.59 in the quarter, and its
+        macadamia nuts from $15.69 to $13.99.
+      </p>
+      <p>
+        Costco said its prices overall rose by a low single-digit percentage. Nuts, rice, beef
+        and berries cost more, while eggs, coffee, oils and bacon cost less.
+      </p>
+
+      <h2>Why the membership fee matters so much</h2>
+      <p>
+        Costco sells goods for very little more than it pays for them. Its gross margin, the
+        share of sales left after the cost of the goods, was <strong>11.23%</strong>, slightly
+        less than the 11.32% of a year earlier.
+      </p>
+      <p>
+        Membership fees are different, because they cost very little to collect. They brought in{' '}
+        <strong>$1,412 million</strong>, which is only 2% of revenue but equal to about 48% of
+        operating income.
+      </p>
+      <ul>
+        <li>
+          <strong>Members:</strong> 84.6 million paid memberships, up 4%.
+        </li>
+        <li>
+          <strong>Renewals:</strong> 92.4% of members in the US and Canada renewed, and 90.0%
+          worldwide. Both were slightly higher than three months earlier.
+        </li>
+        <li>
+          <strong>Executive members:</strong> 43.5 million, up 9.6%. Costco says they spend
+          three times as much on average as members on its basic plan.
+        </li>
+      </ul>
+
+      <h2>Is there room left to grow?</h2>
+      <p>
+        Analysts asked about this in several ways. Paid membership is growing 4% a year. Gary
+        Millerchip, the finance chief, said that is about what Costco expects for now, because
+        membership jumps most when it opens in new places in Asia, and none are planned this
+        year. More of the growth now comes from each member spending more.
+      </p>
+      <p>
+        One analyst pointed to competition: Walmart now sells a membership that also covers its
+        Sam’s Club warehouses, for $120. Chief executive Ron Vachris said Costco has more
+        benefits coming that only executive members will get.
+      </p>
+
+      <h2>Tariff refunds, on their way to shoppers</h2>
+      <p>
+        In February 2026 the US Supreme Court ruled that a set of import taxes brought in the
+        year before was unlawful, and the government has been paying companies back. Costco
+        received <strong>$305 million</strong> in the quarter, including interest, and{' '}
+        <strong>$489 million</strong> in total. It says that is more than 90% of what it
+        expects.
+      </p>
+      <p>
+        Millerchip said “our commitment is to give the majority of tariff refunds back to
+        members” through lower prices. That means the refunds will cut profit in the next
+        quarter instead of adding to it, because Costco will be spending more of the money than
+        it receives. He expects that to be the last quarter they matter.
+      </p>
+
+      <h2>What the $30 dividend costs</h2>
+      <p>
+        Costco’s special dividend took <strong>$13.3 billion</strong> out of its bank account on
+        4 December. It had $22.3 billion of cash at the end of the quarter.
+      </p>
+      <p>
+        That money was earning interest. Costco says losing it will cut its earnings by{' '}
+        <strong>$0.18 to $0.20</strong> a share next quarter, $0.22 to $0.24 the quarter after,
+        and $0.31 to $0.34 in the last quarter of its financial year.
+      </p>
+      <p>
+        Why pay it out at all? An analyst put Costco’s special dividends at more than $30
+        billion over about 15 years, and asked if the money would be better spent on the
+        business. Vachris said growth comes first, and that Costco pays out only what is left.
+        It spent $2.2 billion on new and existing buildings and equipment in the quarter, and
+        plans about <strong>$7.5 billion</strong> for the year.
+      </p>
+      <p>
+        The regular dividend is much smaller: <strong>$1.47</strong> a share each quarter, up
+        13% from $1.30. In November Costco’s board also approved a new plan to buy back up to $4
+        billion of its shares.
+      </p>
+
+      <h2>What Costco plans next</h2>
+      <p>
+        Costco does not forecast its sales or profit. It does report sales for each month, and
+        the figures for December come out on 6 January.
+      </p>
+      <p>
+        It opened 12 warehouses in the quarter and runs <strong>951</strong> around the world,
+        including 655 in the US and 15 in Australia. It plans to open 33 this financial year,
+        five of them replacing older ones, and says it is on track to reach 1,000 by the end of
+        its 2028 financial year.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Costco’s shares closed at <strong>$1,066.32</strong> on 10 December, before the results.
+        On 11 December they opened 0.3% higher and closed at <strong>$1,048.88</strong>, down{' '}
+        <strong>1.6%</strong>. The S&P 500 rose 0.3% the same day. They kept slipping, to
+        $1,011.81 on 15 December, and closed at <strong>$1,030.56</strong> on 21 December.
+      </p>
+      <p>
+        They are up <strong>19.5%</strong> this year, or 23.6% counting dividends, and{' '}
+        <strong>7.5%</strong> below their record close of <strong>$1,113.74</strong> on 16
+        November. Part of that gap is the $30 dividend itself, since a share is worth less once
+        the cash has been paid out. Counting dividends, they are 6.7% below their record.
+      </p>
+
+      <h2>How Costco shares usually react to results</h2>
+      <p>
+        We measured all 43 of Costco’s results releases before this one, from March 2016 to
+        September 2026. Costco reports after the market closes, so we compared the close on the
+        next trading day with the close before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>2.1%</strong>.
+        </li>
+        <li>
+          7 of the 43 moved the shares by 5% or more, and none by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>8.6%</strong> in December 2018.
+        </li>
+        <li>
+          The largest rise was <strong>6.6%</strong> in December 2021.
+        </li>
+        <li>
+          The shares rose after 19 of the 43, fell after 23 and were unchanged after one.
+        </li>
+      </ul>
+      <p>
+        Costco’s shares usually move little on results. One reason, CNBC noted, is that it
+        reports its sales every month, so much of the news is already known. A 1.6% fall is an
+        ordinary move: 17 of the 43 were smaller.
+      </p>
+
+      <h2>How far Costco has fallen before</h2>
+      <p>
+        Counting dividends, Costco’s shares have fallen 30% or more seven times since July 1986,
+        the start of our price history. These are measured from a record close to the lowest
+        close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Costco has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'July 1986', c1: 'September 1986', c2: '−33.0%', c3: 'February 1987' } },
+          { cells: { c0: 'August 1987', c1: 'December 1987', c2: '−53.2%', c3: 'April 1991' } },
+          { cells: { c0: 'September 1991', c1: 'January 1995', c2: '−61.7%', c3: 'May 1997' } },
+          { cells: { c0: 'July 1998', c1: 'October 1998', c2: '−31.8%', c3: 'December 1998' } },
+          { cells: { c0: 'May 2000', c1: 'December 2002', c2: '−53.4%', c3: 'July 2006' } },
+          { cells: { c0: 'July 2008', c1: 'March 2009', c2: '−48.0%', c3: 'December 2010' } },
+          { cells: { c0: 'April 2022', c1: 'May 2022', c2: '−31.4%', c3: 'December 2023' } },
+        ]}
+      />
+      <p>
+        All seven got back to their record. The slowest took about six years. Costco’s shares
+        today are nowhere near a fall of that size. That is a record of what happened, not a
+        guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>December sales.</strong> Costco reports them on 6 January.
+        </li>
+        <li>
+          <strong>The next quarter’s profit.</strong> It loses interest on the $13.3 billion it
+          paid out and spends more tariff refunds on lower prices.
+        </li>
+        <li>
+          <strong>Renewals.</strong> Whether the share of members who renew keeps rising.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Costco’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'fedex-september-2026-quarter-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        FedEx, the parcel and air freight company, reported its results for the three months to
+        30 September 2026 after the market closed on 28 October. They are still its most recent.
+        FedEx used to report each December, but in June it moved the end of its financial year
+        from May to December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $22,855 million, up 12% from $20,432 million a year earlier,
+          against the $22.42 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>Adjusted profit:</strong> $3.74 a share, up 28%, against the $3.36 analysts
+          expected (LSEG).
+        </li>
+        <li>
+          <strong>Net income:</strong> down 55% to $290 million, after a $1.2 billion loss on
+          the shares it still owns in FedEx Freight.
+        </li>
+        <li>
+          <strong>The forecast:</strong> adjusted earnings of $18.00 to $18.60 a share for 2026,
+          up from $16.90 to $18.10.
+        </li>
+        <li>
+          <strong>The shares:</strong> up 1.1% on 29 October. On 21 December they closed at
+          $303.07, 10.7% below their August record.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Jul–Sep 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$22,855M', c2: '$20,432M', c3: '+12%' } },
+          { cells: { c0: 'Deliveries within the US', c1: '$14,710M', c2: '$13,392M', c3: '+10%' } },
+          { cells: { c0: 'International', c1: '$7,465M', c2: '$6,363M', c3: '+17%' } },
+          { cells: { c0: 'Operating income', c1: '$1,067M', c2: '$972M', c3: '+10%' } },
+          { cells: { c0: 'Net income', c1: '$290M', c2: '$645M', c3: '−55%' } },
+          { cells: { c0: 'Earnings per share', c1: '$1.21', c2: '$2.73', c3: '−56%' } },
+          { cells: { c0: 'Adjusted earnings per share', c1: '$3.74', c2: '$2.93', c3: '+28%' } },
+        ]}
+      />
+      <p>
+        These figures leave out FedEx Freight, the trucking business it split off in June, in
+        both years.
+      </p>
+      <p>
+        About a third of the growth in revenue came from fuel. FedEx adds a charge to its prices
+        when fuel costs more, and that added about 4 points to the 12%. Its own fuel bill rose{' '}
+        <strong>64%</strong>, to $1,270 million. FedEx said the extra charges did little for its
+        profit.
+      </p>
+
+      <h2>Why net income fell</h2>
+      <p>
+        On 1 June FedEx made FedEx Freight, which hauls large loads by truck, into a separate
+        company with its own shares. It kept <strong>19.9%</strong> of them. Accounting rules
+        say FedEx must record any change in their value as a profit or a loss, and in this
+        quarter they fell by <strong>$1.2 billion</strong>. They were worth $3.3 billion at the
+        end of September.
+      </p>
+      <p>
+        That took $5.18 off earnings per share. Two other items added back part of it, including
+        a $627 million gain from paying off debt for less than it was worth on its books.
+      </p>
+      <p>
+        None of this says much about delivering parcels, which is why FedEx also gives an
+        adjusted figure. FedEx says it must sell the shares within 24 months of the split to
+        keep the deal tax-efficient.
+      </p>
+
+      <h2>Where the growth came from</h2>
+      <ul>
+        <li>
+          <strong>Fewer cheap parcels, more valuable ones.</strong> In the US, the number of
+          parcels sent by its faster, priority services rose 4%, while its cheapest home
+          delivery service, ground economy, fell 4%.
+        </li>
+        <li>
+          <strong>Higher prices.</strong> FedEx earned 7% more per parcel in the US and 17% more
+          abroad.
+        </li>
+        <li>
+          <strong>Data centres.</strong> Moving equipment for data centres helped its
+          international freight revenue rise 28%.
+        </li>
+      </ul>
+      <p>
+        FedEx is also raising its list prices. They go up by an average of <strong>5.9%</strong>{' '}
+        on 4 January 2027.
+      </p>
+
+      <h2>Why it earns so little abroad</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Why it earns so little abroad"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Operating profit', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Profit from each $100 of sales', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Deliveries within the US', c1: '$946M', c2: '$6.40, was $6.60' } },
+          { cells: { c0: 'International', c1: '$220M', c2: '$2.90, was $3.00' } },
+        ]}
+      />
+      <p>
+        FedEx makes far less on its international business. An analyst said on the call that its
+        rival UPS makes 15% there, against 4% for FedEx once one-off costs are left out. FedEx’s
+        target is an 8% margin by 2029.
+      </p>
+      <p>
+        Most of the work is in Europe, where FedEx has too much capacity for deliveries inside
+        single countries. It plans to cut that capacity by 20% in Italy, 30% in the UK and 40%
+        in France, and expects changes in Europe to add <strong>$650 million</strong> to yearly
+        profit by 2029. The number of these parcels it carried abroad fell 11% in the quarter,
+        which it says is deliberate.
+      </p>
+      <p>
+        In September it also paid €2.2 billion for a 37% stake in the company that owns InPost,
+        which runs parcel lockers in Europe. The plan is for InPost to handle more home
+        shoppers’ parcels, while FedEx concentrates on businesses.
+      </p>
+
+      <h2>Joining two delivery networks into one</h2>
+      <p>
+        FedEx has long run separate networks for express and ground parcels, and it is combining
+        them under a plan called Network 2.0. About 65% of the parcels it means to move now go
+        through the combined sites, and it has closed more than 260 stations. It expects this
+        and related changes to save about <strong>$1 billion</strong> by the end of 2026 and{' '}
+        <strong>$2 billion</strong> in total by the end of 2027.
+      </p>
+
+      <h2>What FedEx now expects</h2>
+      <p>
+        For the 2026 calendar year, FedEx forecasts:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> up about 12%, from about 11% before.
+        </li>
+        <li>
+          <strong>Adjusted earnings per share:</strong> $18.00 to $18.60, from $16.90 to $18.10
+          before.
+        </li>
+        <li>
+          <strong>Adjusted free cash flow</strong>, the cash left after running the business and
+          paying for planes, trucks and buildings: about $4 billion.
+        </li>
+      </ul>
+      <p>
+        That implies revenue growth of about 10% in the final three months of the year, which
+        include the busy season before Christmas.
+      </p>
+      <p>
+        FedEx named three costs that will hold back profit in those three months:
+      </p>
+      <ul>
+        <li>
+          <strong>$130 million</strong> more for trucks and drivers it hires in, because drivers
+          are harder to find.
+        </li>
+        <li>
+          <strong>$100 million</strong> from a new pay deal with its pilots.
+        </li>
+        <li>
+          <strong>$80 million</strong> more for looking after its aircraft.
+        </li>
+      </ul>
+      <p>
+        It called these temporary, and expects its US profit margin to rise in 2027.
+      </p>
+
+      <h2>Money it is holding for customers</h2>
+      <p>
+        FedEx had <strong>$8.0 billion</strong> of cash at the end of September, but about{' '}
+        <strong>$2.7 billion</strong> of it is due to go back to customers. In February the US
+        Supreme Court struck down a set of import taxes. FedEx had collected those taxes from
+        customers when it brought their parcels into the country, and it is passing on the
+        refunds it gets from the government.
+      </p>
+      <p>
+        It bought back <strong>$2.0 billion</strong> of its own shares between June and
+        September, and it can still spend $4.3 billion. On 1 October it sold another business,
+        FedEx Supply Chain, for about $1.4 billion.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        FedEx’s shares closed at <strong>$304.58</strong> on 28 October, before the results. On
+        29 October they opened 1.0% lower, then rose to close at <strong>$307.82</strong>, up{' '}
+        <strong>1.1%</strong>, on a day the S&P 500 fell 0.3%.
+      </p>
+      <p>
+        Since then they have gone up and come back. They reached $329.40 on 4 November, fell to
+        $289.70 on 15 December, and closed at <strong>$303.07</strong> on 21 December, almost
+        where they were before the results. That is <strong>10.7%</strong> below their record
+        close of <strong>$339.35</strong> on 13 August.
+      </p>
+      <p>
+        Counting dividends and the FedEx Freight shares handed to shareholders in June, they are
+        up <strong>31.7%</strong> this year.
+      </p>
+
+      <h2>How FedEx shares usually react to results</h2>
+      <p>
+        We measured all 42 of FedEx’s results releases before this one, from March 2016 to June
+        2026. FedEx reports after the market closes, so we compared the close on the next
+        trading day with the close before the release. In September 2022 it gave its main
+        figures a week early, so we counted that day instead.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>4.7%</strong>.
+        </li>
+        <li>
+          19 of the 42 moved the shares by 5% or more, and 9 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>21.4%</strong> in September 2022.
+        </li>
+        <li>
+          The largest rise was <strong>15.5%</strong> in June 2024.
+        </li>
+        <li>
+          The shares rose after 21 of the 42 and fell after 21.
+        </li>
+      </ul>
+      <p>
+        So a 1.1% rise is one of FedEx’s smallest moves on results: only 4 of the 42 were
+        smaller.
+      </p>
+
+      <h2>How far FedEx has fallen before</h2>
+      <p>
+        Counting dividends, FedEx’s shares have fallen 40% or more nine times since April 1978,
+        when they began trading. These are measured from a record close to the lowest close
+        before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far FedEx has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'October 1978', c1: 'October 1978', c2: '−46.0%', c3: 'September 1979' } },
+          { cells: { c0: 'June 1981', c1: 'May 1982', c2: '−40.9%', c3: 'November 1982' } },
+          { cells: { c0: 'November 1983', c1: 'April 1984', c2: '−42.0%', c3: 'July 1985' } },
+          { cells: { c0: 'October 1987', c1: 'November 1990', c2: '−60.4%', c3: 'January 1994' } },
+          { cells: { c0: 'September 1997', c1: 'October 1998', c2: '−46.3%', c3: 'December 1998' } },
+          { cells: { c0: 'May 1999', c1: 'March 2000', c2: '−49.7%', c3: 'May 2003' } },
+          { cells: { c0: 'February 2007', c1: 'March 2009', c2: '−71.3%', c3: 'September 2013' } },
+          { cells: { c0: 'January 2018', c1: 'March 2020', c2: '−66.0%', c3: 'October 2020' } },
+          { cells: { c0: 'May 2021', c1: 'September 2022', c2: '−53.7%', c3: 'June 2024' } },
+        ]}
+      />
+      <p>
+        All nine got back to their record. Five of them took longer than two years, and the
+        slowest took more than six and a half. That is a record of what happened, not a guide to
+        what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>The busy season.</strong> FedEx’s next results will cover October to December,
+          its busiest months.
+        </li>
+        <li>
+          <strong>The new prices.</strong> Whether customers accept the 5.9% rise on 4 January.
+        </li>
+        <li>
+          <strong>FedEx Freight.</strong> When FedEx sells its 19.9%, and for how much.
+        </li>
+        <li>
+          <strong>A new finance chief.</strong> Jamere Jackson, who held that job at the
+          car-parts chain AutoZone, was due to start on 30 November.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are FedEx’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'nike-q2-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Nike reported its results for the three months to 30 November 2026, the second quarter
+        of its financial year, after the market closed on 17 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $11,023 million, down 11% from $12,427 million a year
+          earlier, and just below the $11.10 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>Profit:</strong> net income fell 31% to $543 million. That is $0.37 a share,
+          against the $0.38 analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>China:</strong> sales fell 29%.
+        </li>
+        <li>
+          <strong>The forecast:</strong> unchanged. Nike still expects revenue to fall by a high
+          single-digit percentage in the year to May 2027.
+        </li>
+        <li>
+          <strong>The shares:</strong> down 6.6% on 18 December. They are 81.8% below their
+          record of November 2021.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sep–Nov 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$11,023M', c2: '$12,427M', c3: '−11%' } },
+          { cells: { c0: 'Gross profit', c1: '$4,499M', c2: '$5,045M', c3: '−11%' } },
+          { cells: { c0: 'Operating income', c1: '$820M', c2: '$1,006M', c3: '−18%' } },
+          { cells: { c0: 'Net income', c1: '$543M', c2: '$792M', c3: '−31%' } },
+          { cells: { c0: 'Earnings per share', c1: '$0.37', c2: '$0.53', c3: '−30%' } },
+        ]}
+      />
+      <p>
+        Profit fell further than sales. Nike cut its marketing spending by 10% and its other
+        running costs by 9%, but that was not enough to make up for the lost sales. It also paid
+        more tax: 31.5% of its profit, up from 20.7%, mainly because of a write-down linked to
+        its business in China.
+      </p>
+      <p>
+        One figure improved slightly. Nike’s gross margin, the share of sales left after the
+        cost of the goods, rose to <strong>40.8%</strong> from 40.6%. Lower product costs
+        helped, partly because it paid less in tariffs in North America, but bigger discounts
+        took back some of the gain.
+      </p>
+
+      <h2>Where sales fell</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where sales fell"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Revenue', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Change on a year earlier', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'North America', c1: '$5,210M', c2: '−8%' } },
+          { cells: { c0: 'Europe, Middle East and Africa', c1: '$2,975M', c2: '−12%' } },
+          { cells: { c0: 'Asia Pacific and Latin America', c1: '$1,614M', c2: '−3%' } },
+          { cells: { c0: 'Greater China', c1: '$1,014M', c2: '−29%' } },
+        ]}
+      />
+      <p>
+        Sales through other retailers fell 12%, to $6,592 million. Sales through Nike’s own
+        shops and website fell 9%, to $4,221 million, with online sales down 13%. In North
+        America and China, other retailers cut back much faster than Nike’s own sales fell:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where sales fell"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sales to other retailers', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Nike’s own shops and website', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'North America', c1: '−10%', c2: '−4%' } },
+          { cells: { c0: 'Europe, Middle East and Africa', c1: '−11%', c2: '−14%' } },
+          { cells: { c0: 'Asia Pacific and Latin America', c1: '−2%', c2: '−5%' } },
+          { cells: { c0: 'Greater China', c1: '−39%', c2: '−16%' } },
+        ]}
+      />
+      <p>
+        By type of product, shoes fell 12%, clothes 9% and equipment 7%. Over the first half of
+        its financial year, Nike’s revenue fell 8%, so this quarter was worse than the one
+        before.
+      </p>
+
+      <h2>Sports gear held up. Fashion did not</h2>
+      <p>
+        For the first time, Nike split its sales by type of product:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Sports gear held up. Fashion did not"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Revenue', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Change on a year earlier', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Nike Sportswear (everyday shoes and clothes)', c1: '$5,444M', c2: '−16%' } },
+          { cells: { c0: 'Performance Sports (running, basketball, football, training)', c1: '$3,696M', c2: '−1%' } },
+          { cells: { c0: 'Jordan', c1: '$1,673M', c2: '−13%' } },
+          { cells: { c0: 'Converse', c1: '$218M', c2: '−27%' } },
+        ]}
+      />
+      <p>
+        So sales of products made for playing sport barely moved, and the finance chief, Dave
+        Denton, said they would have grown without China. The fall came mostly from Sportswear,
+        Nike’s biggest line, which lost more than <strong>$1 billion</strong> of sales.
+      </p>
+      <p>
+        Nike says some of this is deliberate. It is sending less to shops and cutting discounts
+        on those products, so that more of them sell at full price later.
+      </p>
+
+      <h2>Why its biggest market shrank</h2>
+      <p>
+        North America brings in almost half of Nike’s sales, and it fell 8% after growing in the
+        quarter before. Nike gave several reasons:
+      </p>
+      <ul>
+        <li>
+          <strong>Old favourites.</strong> Some Jordan and Sportswear products are not selling
+          well, so Nike is sending fewer of them.
+        </li>
+        <li>
+          <strong>Discounts.</strong> Shops were cutting prices more, and Denton said shoppers
+          were a little more cautious.
+        </li>
+        <li>
+          <strong>Tariffs.</strong> Nike says it still faces more than <strong>$1
+          billion</strong> of extra US import taxes, even though it paid less in this quarter
+          than a year earlier.
+        </li>
+        <li>
+          <strong>Delays at ports.</strong> These will carry on into the first half of 2027.
+          Nike expects them to hold back several hundred million dollars of sales.
+        </li>
+      </ul>
+
+      <h2>What is working</h2>
+      <p>
+        Nike pointed to two new shoes:
+      </p>
+      <ul>
+        <li>
+          <strong>Caitlin 1</strong>, the first shoe for the basketball player Caitlin Clark.
+          More than a third of the people who bought from the collection on Nike’s website and
+          app were new to Nike Basketball.
+        </li>
+        <li>
+          <strong>Vegam Run</strong>, a cheaper running shoe designed for India. It went from an
+          idea to going on sale online in about five months, and 75% of the first batch sold in
+          three days. Nike plans to make nearly 2.5 million pairs this financial year and sell
+          them in other countries too.
+        </li>
+      </ul>
+
+      <h2>What is happening in China</h2>
+      <p>
+        Nike is changing how it sells online there. Chief executive Elliott Hill said its goods
+        had been sold through more than 2,000 online outlets that looked alike and relied on
+        discounts. In January it will cut that to <strong>five</strong>: its own website and
+        app, and its stores on Tmall, JD and Douyin.
+      </p>
+      <p>
+        That means the change has mostly still to come. Nike says its effect is already included
+        in its forecast for the year.
+      </p>
+      <p>
+        China also earns Nike less than it did. Its operating profit there was $135 million,
+        down 29% from $190 million.
+      </p>
+
+      <h2>What Nike now expects</h2>
+      <p>
+        For the year to May 2027, Nike still expects:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> down by a high single-digit percentage.
+        </li>
+        <li>
+          <strong>Operating margin:</strong> about <strong>6%</strong> of sales, before the cost
+          of its savings plan.
+        </li>
+        <li>
+          <strong>Adjusted earnings per share:</strong> $1.15 to $1.35, which also leaves out
+          about $0.15 for that plan.
+        </li>
+      </ul>
+      <p>
+        Denton said cutting back supply would keep holding down revenue for the rest of this
+        financial year “and into ’28”.
+      </p>
+      <p>
+        The savings plan is called Pace. Nike expects it to save about <strong>$2.5
+        billion</strong> a year by its 2031 financial year, and to cost about $1.3 billion to
+        carry out. In October it had described the same $2.5 billion as the total it would save
+        by then, not a yearly figure. The plan includes job cuts, and CNBC said they would be
+        Nike’s third round this year.
+      </p>
+      <p>
+        At an investor day in November it set a target of $3.00 to $3.50 of adjusted earnings a
+        share by that same year.
+      </p>
+      <p>
+        It also wants about $5 billion of extra revenue by then, and expects about 90% of its
+        growth to come from 23 countries.
+      </p>
+
+      <h2>Cash and stock</h2>
+      <p>
+        Nike had <strong>$7.1 billion</strong> in cash and short-term investments, about $1.3
+        billion less than a year earlier. It paid about $617 million in dividends in the quarter
+        and repaid $1 billion of debt.
+      </p>
+      <p>
+        Its inventories, the goods it has made but not yet sold, were worth <strong>$7,473
+        million</strong>, down 3%. Sales fell by more than that, which means it holds slightly
+        more stock for each dollar of sales than it did a year ago.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Nike’s shares closed at <strong>$34.01</strong> on 17 December, before the results. On
+        18 December they opened 2.9% lower and kept falling, to close at{' '}
+        <strong>$31.75</strong>, down <strong>6.6%</strong> and their lowest close of 2026. The
+        S&P 500 rose 1.5% the same day and the Nasdaq Composite rose 1.9%.
+      </p>
+      <p>
+        They closed at <strong>$32.39</strong> on 21 December. They are down{' '}
+        <strong>49.2%</strong> this year.
+      </p>
+      <p>
+        Their record close was <strong>$177.51</strong>, on 5 November 2021. They are now{' '}
+        <strong>81.8%</strong> below it.
+      </p>
+
+      <h2>How Nike shares usually react to results</h2>
+      <p>
+        We measured all 43 of Nike’s results releases before this one, from March 2016 to
+        October 2026. Nike reports after the market closes, so we compared the close on the next
+        trading day with the close before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>6.3%</strong>.
+        </li>
+        <li>
+          24 of the 43 moved the shares by 5% or more, and 10 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>20.0%</strong> in June 2024.
+        </li>
+        <li>
+          The largest rise was <strong>15.5%</strong> in June 2021.
+        </li>
+        <li>
+          The shares rose after 19 of the 43 and fell after 24.
+        </li>
+      </ul>
+      <p>
+        So a 6.6% fall is close to a typical move for Nike on results: 24 of the 43 were
+        smaller.
+      </p>
+
+      <h2>How far Nike has fallen before</h2>
+      <p>
+        Counting dividends, Nike’s shares have fallen 40% or more six times since December 1980,
+        when they began trading. These are measured from a record close to the lowest close
+        before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Nike has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'December 1982', c1: 'October 1984', c2: '−75.2%', c3: 'June 1988' } },
+          { cells: { c0: 'July 1990', c1: 'October 1990', c2: '−44.5%', c3: 'January 1991' } },
+          { cells: { c0: 'December 1992', c1: 'December 1993', c2: '−51.1%', c3: 'July 1995' } },
+          { cells: { c0: 'February 1997', c1: 'February 2000', c2: '−64.4%', c3: 'February 2004' } },
+          { cells: { c0: 'June 2008', c1: 'March 2009', c2: '−44.2%', c3: 'March 2010' } },
+          { cells: { c0: 'November 2021', c1: 'December 2026', c2: '−80.2%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first five all got back to their record. The latest fall is the deepest, and its
+        lowest point so far came the day after these results. That is a record of what happened,
+        not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>China in January.</strong> How much business Nike loses when it cuts its
+          online outlets there.
+        </li>
+        <li>
+          <strong>Sportswear and Jordan.</strong> Whether their sales fall more slowly once Nike
+          has sent less to shops.
+        </li>
+        <li>
+          <strong>Tariffs.</strong> Nike now expects them to weigh on its North American
+          business towards the end of its financial year.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Nike’s own, or analysts’ as reported,
+        not ours. The share-price history is a record of what happened before, not a prediction.
+        This article is general information and does not take into account your objectives,
+        financial situation or needs.
+      </p>
+    </>
+  ),
+  'accenture-q1-fy27-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Accenture, the consulting and technology services company, reported its results for the
+        three months to 30 November 2026, the first quarter of its financial year, before the
+        market opened on 17 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $19,436 million, up 4% from $18,742 million a year earlier,
+          against the $19.33 billion analysts expected (FactSet). At constant exchange rates it
+          rose 5%.
+        </li>
+        <li>
+          <strong>Profit:</strong> earnings of $4.06 a share, against the $3.94 analysts
+          expected (FactSet).
+        </li>
+        <li>
+          <strong>New orders:</strong> $21.5 billion, up 2%.
+        </li>
+        <li>
+          <strong>The forecast:</strong> revenue growth of 3% to 6% for the year, before
+          exchange rates, is unchanged. The profit forecast is lower, at $14.11 to $14.53 a
+          share, because of exchange rates.
+        </li>
+        <li>
+          <strong>The shares:</strong> down 3.1% on the day. They are 47.4% below their record
+          of December 2021.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Sep–Nov 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$19,436M', c2: '$18,742M', c3: '+4%' } },
+          { cells: { c0: 'Operating income', c1: '$3,338M', c2: '$2,874M', c3: '+16%' } },
+          { cells: { c0: 'Net income', c1: '$2,488M', c2: '$2,242M', c3: '+11%' } },
+          { cells: { c0: 'Earnings per share', c1: '$4.06', c2: '$3.54', c3: '+15%' } },
+        ]}
+      />
+      <p>
+        The jump in profit looks bigger than it was. A year earlier Accenture spent <strong>$308
+        million</strong> on what it called business optimisation, mostly payments to staff who
+        were losing their jobs. Leaving that out, last year’s earnings were $3.94 a share, and
+        this quarter’s rose <strong>3%</strong>.
+      </p>
+      <p>
+        Even that 3% owed a lot to share buybacks. Accenture says having fewer shares added
+        $0.16 to earnings per share. The whole rise was $0.12, because lower income from outside
+        its main business took some away.
+      </p>
+
+      <h2>Where the growth came from</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where the growth came from"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Revenue', numeric: true, width: '20%' },
+          { key: 'c2', label: 'Change on a year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'At constant exchange rates', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Americas', c1: '$9.51B', c2: '+5%', c3: '+5%' } },
+          { cells: { c0: 'Europe, Middle East and Africa', c1: '$7.19B', c2: '+4%', c3: '+6%' } },
+          { cells: { c0: 'Asia Pacific', c1: '$2.74B', c2: '0%', c3: '+2%' } },
+        ]}
+      />
+      <p>
+        Accenture earns its money in two ways, and they are almost the same size:
+      </p>
+      <ul>
+        <li>
+          <strong>Consulting</strong>, which is advice and projects with an end date: $9.82
+          billion, up 4%.
+        </li>
+        <li>
+          <strong>Managed services</strong>, which means running part of a client’s business for
+          years at a time: $9.62 billion, up 3%.
+        </li>
+      </ul>
+      <p>
+        Its clients did very different things, depending on their industry:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Where the growth came from"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Revenue', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Change on a year earlier', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Products (carmakers, factories, consumer goods, shops)', c1: '$5.74B', c2: '0%' } },
+          { cells: { c0: 'Health and public service', c1: '$4.15B', c2: '+9%' } },
+          { cells: { c0: 'Financial services', c1: '$3.62B', c2: '+1%' } },
+          { cells: { c0: 'Communications, media and technology', c1: '$3.31B', c2: '+7%' } },
+          { cells: { c0: 'Resources', c1: '$2.61B', c2: '+4%' } },
+        ]}
+      />
+      <p>
+        The biggest group, products, did not grow at all. Chief executive Julie Sweet said those
+        clients are being held back by tariffs, war and interest rates, and that she expects
+        slow growth there “for a while”. She was more hopeful about banks and insurers, where
+        she said the slow quarter was mostly about the timing of large deals.
+      </p>
+      <p>
+        New orders were worth 1.1 times the revenue of the quarter, so it signed more work than
+        it completed. Thirty-two clients each signed for $100 million or more.
+      </p>
+
+      <h2>Does AI help or hurt a consulting company?</h2>
+      <p>
+        An analyst asked about this on the results call. Artificial intelligence (AI) could mean
+        a lot of new projects for Accenture. It could also mean that some of the work now done
+        by its 815,000 people gets cheaper.
+      </p>
+      <p>
+        Sweet said the best guide to how Accenture sees it is its own forecast. That already
+        assumes it will pass on some savings from AI to clients and not get that money back.
+      </p>
+      <p>
+        She also said the market itself has not improved: “discretionary spending is not
+        improving. It goes up and down.” Discretionary spending means projects a client could
+        easily put off.
+      </p>
+      <p>
+        AI is already hurting one part of the business. Accenture has a service called Trust and
+        Safety, which includes checking what people post online, with sales of a little over{' '}
+        <strong>$1 billion</strong>. Sweet said it was “being kind of disproportionately
+        impacted by AI”.
+      </p>
+      <p>
+        Accenture as a whole is still getting bigger. Its 815,000 people are about 4% more than
+        the 784,000 of a year earlier, though it has also been buying companies. It says 93% of
+        their available time went on work for clients, the same as a year ago.
+      </p>
+      <p>
+        One area growing quickly is protection against hackers. Accenture says that business had
+        sales of about $12 billion last year, and that it grew by a “very strong” double-digit
+        percentage again this quarter.
+      </p>
+
+      <h2>What it is buying, and who it works for</h2>
+      <ul>
+        <li>
+          <strong>Cars.</strong> Accenture bought 70% of IAV, a car engineering business, from
+          Volkswagen. It works on cars that are run mostly by software.
+        </li>
+        <li>
+          <strong>Security.</strong> It has put three businesses that protect industrial
+          equipment together under one of them, Dragos.
+        </li>
+        <li>
+          <strong>Qantas.</strong> The Australian airline has signed a deal of several years
+          with Accenture to modernise its systems, which include more than 1,000 old computer
+          programs.
+        </li>
+      </ul>
+
+      <h2>What Accenture now expects</h2>
+      <p>
+        For the quarter to February 2027, it forecasts revenue of <strong>$17.85 to $18.50
+        billion</strong>. Analysts expected $18.67 billion (FactSet). Accenture expects exchange
+        rates to take about 3% off the total.
+      </p>
+      <p>
+        For the year to August 2027, it forecasts:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue growth of 3% to 6%</strong> before exchange rates. About 2.5 points of
+          that come from companies it is buying.
+        </li>
+        <li>
+          <strong>Earnings of $14.11 to $14.53 a share</strong>, down from $14.39 to $14.81 in
+          October.
+        </li>
+        <li>
+          <strong>Free cash flow of $11.0 to $11.8 billion</strong>, the cash left after running
+          the business and paying for equipment.
+        </li>
+      </ul>
+      <p>
+        Accenture says the lower profit forecast is only about exchange rates. It earns a lot of
+        its money in other currencies, and that money is worth fewer dollars when the dollar is
+        stronger.
+      </p>
+      <p>
+        It also expects to keep between 15.9% and 16.1% of its revenue as operating profit over
+        the year, slightly more than last year. In this quarter it kept 17.2%, against 17.0% a
+        year earlier without the job-cut costs. It said the profit in the new contracts it
+        signed was about the same as before, in a market it called very competitive.
+      </p>
+
+      <h2>Cash and returns</h2>
+      <p>
+        Accenture ended the quarter with <strong>$7.4 billion</strong> of cash, down from $12.8
+        billion three months earlier. Most of that went on buying other companies, which cost{' '}
+        <strong>$4.6 billion</strong>. About $3 billion of it was for businesses that protect
+        industrial equipment from hackers.
+      </p>
+      <p>
+        It also bought back $1.8 billion of its own shares and paid about $1.0 billion in
+        dividends. Free cash flow was $783 million, down from $1.5 billion a year earlier.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Accenture’s shares closed at <strong>$220.90</strong> on 16 December. On 17 December,
+        after the results, they opened 2.8% higher. Then they turned round and fell as low as
+        $210.63, before closing at <strong>$213.98</strong>, down <strong>3.1%</strong>. That
+        stands out, because it was a strong day for the market: the S&P 500 rose 3.2% and the
+        Nasdaq Composite rose 4.1%.
+      </p>
+      <p>
+        They got that back the next day and closed at <strong>$218.71</strong> on 21 December.
+        They are down <strong>18.5%</strong> this year, although they are well above this year’s
+        lowest close of $124.44, on 30 June.
+      </p>
+      <p>
+        Their record close was <strong>$415.42</strong>, on 29 December 2021, and they are now{' '}
+        <strong>47.4%</strong> below it.
+      </p>
+
+      <h2>How Accenture shares usually react to results</h2>
+      <p>
+        We measured all 43 of Accenture’s results releases before this one, from March 2016 to
+        October 2026. Accenture reports before the market opens, so we compared the close that
+        day with the close the day before.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>4.5%</strong>.
+        </li>
+        <li>
+          18 of the 43 moved the shares by 5% or more, and 2 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>18.0%</strong> in June 2026.
+        </li>
+        <li>
+          The largest rise was <strong>15.8%</strong> in October 2026.
+        </li>
+        <li>
+          The shares rose after 20 of the 43 and fell after 23.
+        </li>
+      </ul>
+      <p>
+        The largest rise and the largest fall both came this year, in back-to-back releases. A
+        3.1% fall is a little less than the usual move: 17 of the 43 were smaller.
+      </p>
+
+      <h2>How far Accenture has fallen before</h2>
+      <p>
+        Counting dividends, Accenture’s shares have fallen 30% or more five times since July
+        2001, when they began trading. These are measured from a record close to the lowest
+        close before the shares got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Accenture has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'March 2002', c1: 'October 2002', c2: '−59.2%', c3: 'January 2006' } },
+          { cells: { c0: 'July 2007', c1: 'April 2009', c2: '−37.5%', c3: 'December 2009' } },
+          { cells: { c0: 'February 2020', c1: 'March 2020', c2: '−33.5%', c3: 'June 2020' } },
+          { cells: { c0: 'December 2021', c1: 'March 2023', c2: '−39.7%', c3: 'February 2025' } },
+          { cells: { c0: 'February 2025', c1: 'June 2026', c2: '−68.2%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first four all got back to their record. The latest fall is the deepest.
+      </p>
+      <p>
+        Counting dividends moves the latest record to February 2025. The share price itself was
+        highest in December 2021, but someone who had held the shares and received the dividends
+        since then was better off by February 2025. That is a record of what happened, not a
+        guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>Clients’ budgets.</strong> Many companies set them in January. Accenture said
+          it will know more then.
+        </li>
+        <li>
+          <strong>The next quarter.</strong> Accenture said its profit margin could shrink,
+          because of what it is spending on research, staff and buying companies.
+        </li>
+        <li>
+          <strong>Exchange rates.</strong> If the dollar moves again, so will the profit
+          forecast.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Accenture’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
+  'lululemon-q3-2026-results': () => (
+    <>
+
+      <h2>The short version</h2>
+      <p>
+        Lululemon, which sells yoga and sports clothes, reported its results for the three
+        months to 1 November 2026, the third quarter of its financial year, after the market
+        closed on 8 December. In short:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $2,343 million, down 9% from $2,566 million a year earlier,
+          against the $2.31 billion analysts expected (LSEG).
+        </li>
+        <li>
+          <strong>Profit:</strong> earnings of $1.74 a share, down from $2.59. That includes
+          $0.56 from tariff refunds, which will not happen every quarter.
+        </li>
+        <li>
+          <strong>The forecast:</strong> revenue of $10.26 to $10.36 billion for the year, cut
+          from $10.35 to $10.50 billion.
+        </li>
+        <li>
+          <strong>Shoes:</strong> it will stop selling them in the first half of 2027.
+        </li>
+        <li>
+          <strong>The shares:</strong> up 3.7% on 9 December. By 21 December they were down
+          56.7% for the year.
+        </li>
+      </ul>
+
+      <h2>The quarter against a year earlier</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="The quarter against a year earlier"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Aug–Oct 2026', numeric: true, width: '20%' },
+          { key: 'c2', label: 'A year earlier', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Change', numeric: true, width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Revenue', c1: '$2,343M', c2: '$2,566M', c3: '−9%' } },
+          { cells: { c0: 'Gross profit', c1: '$1,338M', c2: '$1,426M', c3: '−6%' } },
+          { cells: { c0: 'Operating income', c1: '$266M', c2: '$436M', c3: '−39%' } },
+          { cells: { c0: 'Net income', c1: '$191M', c2: '$307M', c3: '−38%' } },
+          { cells: { c0: 'Earnings per share', c1: '$1.74', c2: '$2.59', c3: '−33%' } },
+        ]}
+      />
+
+      <h2>What the tariff refunds hide</h2>
+      <p>
+        In the quarter Lululemon got back <strong>$85.5 million</strong> of import taxes it had
+        already paid, after a set of US tariffs was struck down in court. That made its profit
+        look better than its business was.
+      </p>
+      <p>
+        Without the refunds, operating income would have been about <strong>$181
+        million</strong>, down 59% instead of 39%. Earnings would have been about $1.18 a share
+        instead of $1.74.
+      </p>
+      <p>
+        The same goes for its gross margin, the share of sales left after the cost of the goods.
+        It rose to 57.1% from 55.6%. Without the refunds it would have fallen, to about 53.5%.
+      </p>
+      <p>
+        CNBC said analysts had expected $1.11 a share, but that it was not clear whether that
+        figure could be compared with the $1.74.
+      </p>
+
+      <h2>Two very different businesses</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="Two very different businesses"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Change in revenue', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Change in like-for-like sales', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Americas', c1: '−16%', c2: '−19%' } },
+          { cells: { c0: 'China', c1: '+12%', c2: '+7%' } },
+          { cells: { c0: 'Rest of the world', c1: '+2%', c2: '−10%' } },
+          { cells: { c0: 'All of Lululemon', c1: '−9%', c2: '−13%' } },
+        ]}
+      />
+      <p>
+        Like-for-like sales leave out the effect of opening new shops. The problem is in the
+        Americas, and above all in the United States, where revenue fell 17%. China, now 22% of
+        its revenue, is still growing.
+      </p>
+      <p>
+        China’s growth looks better than it was, though. A stronger Chinese currency made its
+        sales worth more in US dollars. Without that, revenue in China rose <strong>5%</strong>,
+        and like-for-like sales did not grow at all.
+      </p>
+      <p>
+        China matters more and more to its profit. It earned <strong>$210 million</strong> of
+        operating profit, up 21% from $173 million, while the Americas earned $385 million, down
+        26% from $517 million. Those figures leave out head office costs, and the Americas one
+        includes the tariff refunds.
+      </p>
+      <p>
+        Finance chief Meghan Frank said sales of leggings got worse than they had been in the
+        quarter before.
+      </p>
+
+      <h2>What sold, and where</h2>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="What sold, and where"
+        columns={[
+          { key: 'c0', label: 'Measure', width: '40%' },
+          { key: 'c1', label: 'Revenue', numeric: true, width: '30%' },
+          { key: 'c2', label: 'Change on a year earlier', numeric: true, width: '30%' },
+        ]}
+        rows={[
+          { cells: { c0: 'Women’s clothes', c1: '$1,500M', c2: '−9%' } },
+          { cells: { c0: 'Men’s clothes', c1: '$563M', c2: '−5%' } },
+          { cells: { c0: 'Accessories and other products', c1: '$280M', c2: '−14%' } },
+        ]}
+      />
+      <p>
+        Sales in its shops fell 6%, even though it had 41 more of them than a year earlier, 837
+        in all. Online sales fell 14%, to $919 million.
+      </p>
+      <p>
+        Australia was a weak spot too. Frank said rival brands there were discounting heavily
+        and that this was hurting Lululemon, which does not run sales across its whole range.
+      </p>
+
+      <h2>Costs went up while sales went down</h2>
+      <p>
+        Lululemon spent <strong>$1,070 million</strong> on running its shops, head office and
+        marketing, up 8% from $988 million. That took 45.7% of its sales, against 38.5% a year
+        earlier. Marketing and staff costs at head office rose the most.
+      </p>
+      <p>
+        So profit was squeezed from both sides. Gross profit fell by $88 million while these
+        costs rose by $82 million.
+      </p>
+
+      <h2>What the new boss says went wrong</h2>
+      <p>
+        These were the first results under Heidi O’Neill, who used to work at Nike and became
+        chief executive in September. She was blunt about the reasons. “We failed to innovate
+        swiftly, and our assortment got too broad,” she said. She added that some of its
+        best-known products “became stale” as competition grew.
+      </p>
+      <p>
+        She said shoppers and staff had told her the same thing: get back to clothes for
+        exercise.
+      </p>
+      <p>
+        Her plans so far:
+      </p>
+      <ul>
+        <li>
+          <strong>Fewer products.</strong> Lululemon will cut the number of items it sells,
+          starting in spring 2027.
+        </li>
+        <li>
+          <strong>No more shoes.</strong> Leaving that business will cost $30 to $35 million
+          this quarter.
+        </li>
+        <li>
+          <strong>Faster design.</strong> Lululemon has been taking 90 weeks to develop a
+          product. She wants that down to 50 weeks or less.
+        </li>
+        <li>
+          <strong>Fewer new shops.</strong> She said “every store needs to earn its place”.
+          Lululemon has cut what it plans to spend on shops, computer systems and equipment this
+          year to about $635 million, from $680 to $700 million.
+        </li>
+      </ul>
+      <p>
+        She does not expect a quick recovery. She said “2027 will be a reset year”, with the
+        benefits to sales starting in 2028. Frank said profit margins would come under some
+        pressure again in 2027.
+      </p>
+
+      <h2>What Lululemon now expects</h2>
+      <p>
+        For the three months to January, which include Christmas, it forecasts:
+      </p>
+      <ul>
+        <li>
+          <strong>Revenue:</strong> $3.03 to $3.13 billion, down 14% to 17%. That would be a
+          faster fall than in this quarter.
+        </li>
+        <li>
+          <strong>Earnings per share:</strong> $3.03 to $3.29, or $3.26 to $3.48 without the
+          cost of leaving shoes. A year earlier it was $5.01.
+        </li>
+      </ul>
+      <p>
+        For the full year it forecasts earnings of $9.34 to $9.59 a share, down from $13.26 last
+        year. That includes $1.43 from tariff refunds.
+      </p>
+      <p>
+        Frank said sales had been going as expected until the Thanksgiving weekend, when they
+        slowed in the US, mostly online.
+      </p>
+      <p>
+        This was the third time this year that Lululemon had cut its forecast for the full year.
+      </p>
+
+      <h2>Cash and stock</h2>
+      <p>
+        Lululemon had <strong>$1.2 billion</strong> of cash at the end of the quarter. It spent
+        $280 million buying back 2.6 million of its own shares, at an average of about $109
+        each. They closed at $89.94 on 21 December. Its board has allowed it to spend another
+        $1.0 billion.
+      </p>
+      <p>
+        Its inventories, the goods it has not yet sold, were worth <strong>$2.0
+        billion</strong>, the same as a year earlier, even though sales had fallen 9%. Counted
+        in items, they were down 6%.
+      </p>
+
+      <h2>How the shares reacted</h2>
+      <p>
+        Lululemon’s shares closed at <strong>$96.12</strong> on 8 December, before the results.
+        On 9 December they opened 3.2% lower, then turned round and closed at{' '}
+        <strong>$99.64</strong>, up <strong>3.7%</strong>, on a day the S&P 500 hardly moved.
+      </p>
+      <p>
+        It did not last. They fell 5.5% the day after, and closed at <strong>$89.94</strong> on
+        21 December, their lowest close of 2026. They are down <strong>56.7%</strong> this year.
+      </p>
+      <p>
+        Their record close was <strong>$511.29</strong>, on 29 December 2023. They are now{' '}
+        <strong>82.4%</strong> below it.
+      </p>
+
+      <h2>How Lululemon shares usually react to results</h2>
+      <p>
+        We measured all 43 of Lululemon’s results releases before this one, from March 2016 to
+        September 2026. Lululemon reports after the market closes, except twice in 2016, when it
+        reported before the open. We compared the close on the next trading day with the close
+        before the release.
+      </p>
+      <ul>
+        <li>
+          The middle move, up or down, was <strong>9.2%</strong>.
+        </li>
+        <li>
+          32 of the 43 moved the shares by 5% or more, and 19 by 10% or more.
+        </li>
+        <li>
+          The largest fall was <strong>23.4%</strong> in March 2017.
+        </li>
+        <li>
+          The largest rise was <strong>16.3%</strong> in May 2018.
+        </li>
+        <li>
+          The shares rose after 25 of the 43 and fell after 18.
+        </li>
+      </ul>
+      <p>
+        So a 3.7% rise is a small move for Lululemon on results: only 5 of the 43 were smaller.
+      </p>
+
+      <h2>How far Lululemon has fallen before</h2>
+      <p>
+        Lululemon’s shares have fallen 40% or more five times since July 2007, when they began
+        trading. These are measured from a record close to the lowest close before the shares
+        got back to it:
+      </p>
+      <DataTable
+        wrapHeaders
+        minWidth="520px"
+        caption="How far Lululemon has fallen before"
+        columns={[
+          { key: 'c0', label: 'Record close', width: '40%' },
+          { key: 'c1', label: 'Lowest point', width: '20%' },
+          { key: 'c2', label: 'Fall', numeric: true, width: '20%' },
+          { key: 'c3', label: 'Back at the record', width: '20%' },
+        ]}
+        rows={[
+          { cells: { c0: 'October 2007', c1: 'March 2009', c2: '−92.3%', c3: 'December 2010' } },
+          { cells: { c0: 'June 2013', c1: 'June 2014', c2: '−54.7%', c3: 'February 2018' } },
+          { cells: { c0: 'February 2020', c1: 'March 2020', c2: '−47.3%', c3: 'May 2020' } },
+          { cells: { c0: 'November 2021', c1: 'May 2022', c2: '−46.1%', c3: 'December 2023' } },
+          { cells: { c0: 'December 2023', c1: 'December 2026', c2: '−82.4%', c3: 'Not yet' } },
+        ]}
+      />
+      <p>
+        The first four all got back to their record. The latest fall is the second deepest, and
+        it reached its lowest point so far on 21 December. That is a record of what happened,
+        not a guide to what will.
+      </p>
+
+      <h2>What comes next</h2>
+      <ul>
+        <li>
+          <strong>Christmas.</strong> Whether sales in the US recover after a slow Thanksgiving
+          weekend.
+        </li>
+        <li>
+          <strong>The plan.</strong> O’Neill will set out a three-year plan with the next
+          results, in March.
+        </li>
+        <li>
+          <strong>New products.</strong> Whether fewer, newer items bring shoppers back in 2027.
+        </li>
+      </ul>
+
+      <h2>What this cannot tell you</h2>
+      <p>
+        These are results for one quarter. Forecasts are Lululemon’s own, or analysts’ as
+        reported, not ours. The share-price history is a record of what happened before, not a
+        prediction. This article is general information and does not take into account your
+        objectives, financial situation or needs.
+      </p>
+    </>
+  ),
 };
 
 /**

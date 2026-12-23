@@ -133,6 +133,17 @@ DROP = {
              "2025-05-06": "first-quarter outlook reaffirmed and Investor Day postponed, before the 2025-05-29 release",
              "2026-11-02": "Lumentum acquisition announcement with preliminary third-quarter revenue, before the 2026-12-01 release"},
     "CRM": {"2018-04-02": "guidance revised for the new revenue accounting standard (ASC 606), not a quarterly release"},
+    "AVGO": {"2018-01-31": "first-quarter revenue outlook narrowed (filed 08:25 ET), before the 2018-03-15 release"},
+    "ORCL": {"2022-07-11": "press release about Oracle CloudWorld with extra fourth-quarter figures, after the 2022-06-13 release"},
+    "FDX": {"2018-09-06": "earlier results restated for new pension accounting, not a quarterly release",
+            "2022-09-22": "full first-quarter release (filed 14:28 ET, during trading), a week after the 2022-09-15 preliminary results that are counted instead",
+            "2024-09-03": "earlier results restated for the new segments, not a quarterly release",
+            "2026-07-21": "earlier results restated for the FedEx Freight spin-off and the new financial year, not a quarterly release"},
+    "NKE": {"2016-03-25": "call transcript", "2016-07-05": "call transcript", "2016-09-30": "call transcript",
+            "2016-12-22": "call transcript", "2017-03-23": "call transcript", "2017-07-05": "call transcript",
+            "2017-09-29": "call transcript", "2017-12-27": "call transcript", "2018-03-27": "call transcript",
+            "2018-07-03": "call transcript",
+            "2026-06-23": "CFO change with preliminary fourth-quarter information, before the 2026-06-30 release"},
     "NAB.AX": {"2020-04-27":"trading halt all day (capital raising announced with the results); no reaction to measure"},
     "LLY": {
         "2017-12-13": "annual guidance", "2018-12-19": "annual guidance", "2019-12-17": "annual guidance",
@@ -141,12 +152,17 @@ DROP = {
     },
 }
 
+#: Filings lodged with the SEC the day AFTER the press release they carry (each exhibit is dated the evening before, after
+#: the close): the filing's New York date -> the release's date, always counted as after the close.
+FILED_NEXT_DAY = {"COST": {"2016-05-26": "2016-05-25", "2017-03-03": "2017-03-02", "2022-03-04": "2022-03-03",
+                           "2022-09-23": "2022-09-22"}}
+
 #: The size of fall listed. Owner's rule (23 Oct 2026): the threshold that leaves 5-10 falls.
 #: Stored bars before this date belong to a different security, so they are cut before anything is measured.
 SINCE = {"DELL": ("2018-12-28", "Class C common stock began trading on the NYSE on 28 December 2018; earlier stored bars "
                   "are the Class V tracking stock (DVMT), exchanged for Class C that day")}
 
-FALL_THRESHOLD = {"ANZ.AX": -40, "MQG.AX": -40, "WMT": -30, "HD": -30, "TGT": -40, "DELL": -40, "CRWD": -30, "MRVL": -40, "SNOW": -20, "CRM": -35, "NVDA": -50, "PANW": -30, "KO": -30, "CSCO": -25, "AMAT": -55, "MCD": -30, "360.AX": -15, "XRO.AX": -20, "NVO": -40, "ARM": -20, "ALAB": -20, "PLTR": -20, "WBC.AX": -25, "AAPL": -40, "AMD": -50, "NAB.AX": -30, "MSFT": -30, "GOOGL": -20, "LLY": -35, "AMZN": -40, "INTC": -40, "SNDK": -20, "NOW": -40}
+FALL_THRESHOLD = {"AVGO": -30, "ORCL": -35, "MU": -50, "ADBE": -40, "COST": -30, "FDX": -40, "NKE": -40, "ACN": -30, "LULU": -40, "ANZ.AX": -40, "MQG.AX": -40, "WMT": -30, "HD": -30, "TGT": -40, "DELL": -40, "CRWD": -30, "MRVL": -40, "SNOW": -20, "CRM": -35, "NVDA": -50, "PANW": -30, "KO": -30, "CSCO": -25, "AMAT": -55, "MCD": -30, "360.AX": -15, "XRO.AX": -20, "NVO": -40, "ARM": -20, "ALAB": -20, "PLTR": -20, "WBC.AX": -25, "AAPL": -40, "AMD": -50, "NAB.AX": -30, "MSFT": -30, "GOOGL": -20, "LLY": -35, "AMZN": -40, "INTC": -40, "SNDK": -20, "NOW": -40}
 
 
 def load() -> dict[str, Any]:
@@ -176,7 +192,9 @@ def _timed(t: str) -> list[tuple[str, str]] | None:
         day, hm = ny.strftime("%Y-%m-%d"), ny.hour * 60 + ny.minute
         if day in DROP.get(t, {}):
             continue
-        if hm < 9 * 60 + 30:
+        if day in FILED_NEXT_DAY.get(t, {}):
+            out.append((FILED_NEXT_DAY[t][day], "post"))
+        elif hm < 9 * 60 + 30:
             out.append((day, "pre"))
         elif hm >= 16 * 60:
             out.append((day, "post"))
