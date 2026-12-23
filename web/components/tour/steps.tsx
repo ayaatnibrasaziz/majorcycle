@@ -23,8 +23,6 @@ export interface PageState {
   ready: boolean;
   narrow: boolean;
   running: boolean;
-  /** The phone's Sort & filter pop-up: closed, choosing, or chosen. */
-  sheet: 'closed' | 'pick' | 'show';
   noneGood: boolean;
   chart: 'ok' | 'wait' | 'none';
   mode: 'drawdown' | 'profit' | null;
@@ -71,7 +69,6 @@ export const EMPTY_PAGE: PageState = {
   ready: false,
   narrow: false,
   running: false,
-  sheet: 'closed',
   noneGood: false,
   chart: 'wait',
   mode: null,
@@ -125,10 +122,9 @@ export function targetOf(step: number, page: PageState): Target | null {
       if (!page.narrow) {
         return { lit: LIST, press: 'th[data-col="cyclePos"]', allow: 'th[data-col="cyclePos"]', wide: true };
       }
-      if (page.sheet === 'closed') return { lit: '[data-filter-trigger]', allow: '[data-filter-trigger]' };
-      return page.sheet === 'pick'
-        ? { lit: '[data-filter-sheet] .rf-select', allow: '[data-filter-sheet] .rf-select' }
-        : { lit: '[data-filter-sheet] .rf-show', allow: '[data-filter-sheet] .rf-show, [data-filter-sheet] .rf-select' };
+      // One tap on the cards' own Sort row. Until 2026-12-23 it was three, through the
+      // Sort & filter pop-up, and half of those who had run a screen stopped here or just after.
+      return { lit: '[data-sort="cyclePos"]', allow: '[data-sort="cyclePos"]' };
     case 9:
       // The first stock's name has to show, so there is something to tap: on a phone held
       // sideways (844 x 390) the card covered every stock in the list (2026-12-20).
@@ -254,13 +250,7 @@ export function coachCopy(step: number, page: PageState, total: number, example:
           };
     case 8: {
       const why = 'Stocks that have fallen furthest, compared with their own past falls, move to the top.';
-      const how = !page.narrow
-        ? 'Click the Cycle Position heading.'
-        : page.sheet === 'closed'
-          ? 'Open Sort & filter.'
-          : page.sheet === 'pick'
-            ? 'Choose Cycle Position.'
-            : 'Now show the results.';
+      const how = page.narrow ? 'Tap Cycle Position.' : 'Click the Cycle Position heading.';
       return { kind: 'act', title: 'Tip 2 · Sort by Cycle Position', body: <P>{`${how} ${why}`}</P> };
     }
     case 9:

@@ -129,9 +129,9 @@ export async function act(page: Page, n: number, opts: { list?: string; stock?: 
       return press('[data-pill="constructive"]');
     case 8:
       if (wide) return press('th[data-col="cyclePos"]');
-      await press('[data-filter-trigger]');
-      await page.locator('[data-filter-sheet] .rf-select').first().selectOption('cyclePos');
-      return press('[data-filter-sheet] .rf-show');
+      // ONE press on a phone too (owner, 2026-12-23). If this ever needs a second line, the
+      // step has gone back to the three presses that lost half its readers.
+      return press('[data-sort="cyclePos"]');
     case 9: {
       const row = opts.stock ? `[data-row="${opts.stock}"]` : '[data-row]';
       return wide ? press(row) : press('.result-card-open');

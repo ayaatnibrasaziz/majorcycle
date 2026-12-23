@@ -179,6 +179,65 @@ test.describe('the Results page on a phone', () => {
     expect((await firstColumn(page))[0]).toBe('AAAA');
   });
 
+  // Owner, 2026-12-23: sorting the cards took three presses, now one.
+  test('one tap sorts the cards, agrees with the pop-up, and the row fits from 320px', async ({ page }) => {
+    await openResults(page, 375);
+    const row = page.locator('[data-quick-sort]');
+    const button = (key: string) => row.locator(`[data-sort="${key}"]`);
+    const pressed = () => row.locator('[aria-pressed="true"]').allTextContents();
+    expect(await row.getByRole('button').allTextContents()).toEqual(['Overall', 'Valuation', 'Cycle Position']);
+    expect(await pressed()).toEqual(['Overall']);
+    // Each tap gives exactly the order the pop-up's own choice gives, highest first.
+    const seen: string[][] = [];
+    for (const key of ['cyclePos', 'valuation', 'overall']) {
+      await openSheet(page);
+      await page.getByLabel('Sort by').selectOption(key);
+      await closeSheet(page);
+      const want = await firstColumn(page);
+      await button(key === 'overall' ? 'valuation' : 'overall').click();
+      await button(key).click();
+      expect(await firstColumn(page), key).toEqual(want);
+      await expect(button(key)).toHaveAttribute('aria-pressed', 'true');
+      expect(await pressed(), key).toHaveLength(1);
+      seen.push(want);
+    }
+    // CONTROL: the three orders are not all the same order, or the test above proves nothing.
+    expect(new Set(seen.map(String)).size).toBeGreaterThan(1);
+    // Turned round in the pop-up, no button claims "highest first"; a tap restores it.
+    await openSheet(page);
+    await page.locator('.rf-dir').click();
+    await closeSheet(page);
+    expect(await pressed()).toEqual([]);
+    await button('overall').click();
+    expect(await firstColumn(page)).toEqual(seen[2]);
+    // Room to spare at every width it shows at, not merely a fit (11i-b).
+    for (let width = 320; width <= 1020; width += 20) {
+      await page.setViewportSize({ width, height: 800 });
+      const m = await row.evaluate((el) => {
+        const room = [...el.querySelectorAll('button')].map((b) => {
+          const s = getComputedStyle(b);
+          const range = document.createRange();
+          range.selectNodeContents(b);
+          const need = range.getBoundingClientRect().width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + 2;
+          return Math.min(b.getBoundingClientRect().width - need, el.getBoundingClientRect().right - b.getBoundingClientRect().right + 1);
+        });
+        const slack = [...el.querySelectorAll('button')].reduce((n, b) => {
+          const s = getComputedStyle(b);
+          const range = document.createRange();
+          range.selectNodeContents(b);
+          return n + b.getBoundingClientRect().width - range.getBoundingClientRect().width - parseFloat(s.paddingLeft) * 2 - 2;
+        }, 0);
+        return { room: Math.min(...room), slack, tall: Math.min(...[...el.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height)) };
+      });
+      expect(m.room, `nothing cut or hanging out at ${width}px`).toBeGreaterThanOrEqual(-0.5);
+      expect(m.slack, `spare room in the row at ${width}px`).toBeGreaterThanOrEqual(10);
+      expect(m.tall, `tall enough to tap at ${width}px`).toBeGreaterThanOrEqual(40);
+    }
+    // From 1024px the column headings sort, so the row is gone.
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(row).toBeHidden();
+  });
+
   test('a one-market run offers no Market choice; a mixed one does, and it narrows', async ({ page }) => {
     await openResults(page, 375);
     await openSheet(page);

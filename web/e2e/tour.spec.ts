@@ -421,6 +421,53 @@ for (const [width, height] of [[320, 568], [360, 740], [390, 844]] as const) {
   });
 }
 
+// Filming the tour frame by frame (2026-12-23) showed two faults no still picture has: the
+// light went BEHIND the search box on its way down to the Sort row, and the next, wider card
+// hung off a tablet's right edge while it glided across.
+for (const [width, height] of [[375, 760], [768, 1024], [844, 390]] as const) {
+  test(`sorting at ${width}x${height}: the light is never behind the toolbar, nor the card off the screen`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const u = await reader(`film${width}`, { tour_progress: { status: 'active', step: 7, market: 'asx200', run: 'example', scored: 195, good: 69 } });
+    await start(page, u, { width, height });
+    await expectStep(page, 7);
+    await settled(page);
+    await page.evaluate(() => {
+      const seen = { frames: 0, crossed: 0, hidden: 0, off: 0 };
+      (window as unknown as { __film: typeof seen }).__film = seen;
+      const look = () => {
+        const ring = document.querySelector('.tour-ring')?.getBoundingClientRect();
+        const card = document.querySelector('[data-tour-card]')?.getBoundingClientRect();
+        const bar = document.querySelector<HTMLElement>('.results-toolbar');
+        if (ring && card && bar) {
+          const b = bar.getBoundingClientRect();
+          seen.frames += 1;
+          if (card.right > document.documentElement.clientWidth + 1) seen.off += 1;
+          // On the bar by more than its edge; a bar pinned under the header may cover it.
+          const pinned = getComputedStyle(bar).position === 'sticky' && b.top <= document.querySelector('header')!.getBoundingClientRect().bottom + 1;
+          if (!pinned && ring.top < b.bottom - 4 && ring.bottom > b.top + 4 && ring.left < b.right && ring.right > b.left) {
+            seen.crossed += 1;
+            if (getComputedStyle(bar).zIndex === '310') seen.hidden += 1;
+          }
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await act(page, 7);
+    await expectStep(page, 8);
+    await settled(page);
+    await act(page, 8);
+    await expectStep(page, 9);
+    await settled(page);
+    const film = await page.evaluate(() => (window as unknown as { __film: { frames: number; crossed: number; hidden: number; off: number } }).__film);
+    // CONTROLS: it was watching, and the light really did pass over the toolbar.
+    expect(film.frames, JSON.stringify(film)).toBeGreaterThan(20);
+    expect(film.crossed, JSON.stringify(film)).toBeGreaterThan(0);
+    expect.soft(film.hidden, 'frames with the light behind the toolbar').toBe(0);
+    expect(film.off, 'frames with the card past the right edge').toBe(0);
+  });
+}
+
 const SIZES: Array<[number, number]> = [
   [320, 568], [360, 740], [390, 844], [414, 896], [600, 960], [768, 1024], [844, 390], [1023, 768], [1024, 768], [1280, 800], [1440, 900], [1920, 1080],
 ];

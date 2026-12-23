@@ -77,7 +77,7 @@ The drawing's generator and data are kept in `reference/onboarding-designs/` (gi
 | 6 | Screener | Run it | While running: Checking finances… Comparing prices… Measuring falls… |
 | 7 | Results | Your ranked list | Every company scored and sorted, best first. |
 | 8 | Results | Tip 1 · Keep Constructive or better | Drops the companies whose finances or price look risky. (The reader applies it.) |
-| 9 | Results | Tip 2 · Sort by Cycle Position | Top of the list: furthest down against its own past. (The reader sorts.) |
+| 9 | Results | Tip 2 · Sort by Cycle Position | Top of the list: furthest down against its own past. (The reader sorts: one press at every size since 2026-12-23.) |
 | 10 | Results | Tap any stock that interests you | |
 | 11 | Stock · Cycle | This line is the fall | How far below its high, every day. *(Chart zoomed out to full history.)* |
 | 12 | Stock · Cycle | The typical fall | Most past falls stopped near here. *Every past shock is in these lines — bad news, scandals, lawsuits, changes in the business. They're averages of them all.* |
