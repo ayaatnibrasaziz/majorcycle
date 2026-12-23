@@ -22,11 +22,10 @@ import { resolve } from 'node:path';
 
 import {
   CURRENCY_SYMBOL,
-  PH_CARD_TIP,
-  PH_CARD_TIP_BODY,
-  PH_CARD_TIP_LEAD,
   trialTodayNote,
   trialTodayOnStripe,
+  CARD_TIP,
+  NO_LINK_CURRENCIES,
   PRICE_TABLE,
   formatCharge,
 } from '@/lib/pricing';
@@ -78,27 +77,25 @@ test.describe('peso prices', () => {
     expect(PRICE_TABLE.usd).toEqual({ monthly: 15, annual: 126 });
   });
 
-  // The card tip is ONE string shown in two places: our trial window (before the reader
-  // leaves for Stripe) and Stripe's note under its pay button. Each must read the shared
-  // constant, gated on pesos, and neither may hold a private copy of the words (11c).
-  test('the GCash / Maya card tip comes from one string, for peso readers only', () => {
+  // The card tip is one table (lib/pricing.ts) shown by one component and by Stripe's note
+  // under its pay button. No screen may hold a private copy of the words (11c).
+  test('the card tip: one table, for peso and rand readers only, on every step before the card', () => {
     const read = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8');
-    const modal = read('components/account/StartTrialModal.tsx');
     const route = read('app/api/checkout/route.ts');
-    expect(PH_CARD_TIP).toMatch(/GCash/);
-    expect(PH_CARD_TIP).toMatch(/Maya/);
-    // Stripe's note and the window's say the same thing: the window's two halves ARE the note.
-    expect(PH_CARD_TIP).toBe(`${PH_CARD_TIP_LEAD} ${PH_CARD_TIP_BODY}`);
-    expect(modal, 'trial window shows the tip, peso only').toMatch(
-      /currency === 'php' && \([\s\S]{0,1200}\{PH_CARD_TIP_LEAD\}<\/strong> \{PH_CARD_TIP_BODY\}/,
-    );
-    expect(route, 'Stripe note reads the constant, peso only').toMatch(/currency === 'php' \? \[PH_CARD_TIP\] : \[\]/);
-    expect(route, 'and the note is what Stripe is sent').toMatch(/custom_text: \{ submit: \{ message: submitNote \} \}/);
-    // No Link button and no pre-ticked mobile-number box for a peso reader (2026-12-22).
-    expect(route, 'Link is off, peso only').toMatch(/currency === 'php' \? \{ wallet_options: \{ link: \{ display: 'never'/);
-    for (const [name, src] of [['modal', modal], ['route', route]] as const) {
-      expect(src.includes('Turn on online and international payments'), `${name} holds a private copy`).toBe(false);
+    expect(Object.keys(CARD_TIP).sort()).toEqual(['php', 'zar']);
+    expect(CARD_TIP.php?.lead).toMatch(/GCash, Maya/);
+    expect(CARD_TIP.zar?.lead).toMatch(/South African card/);
+    expect(JSON.stringify(CARD_TIP.zar), 'no Filipino wallet for a South African').not.toMatch(/GCash|Maya/);
+    for (const p of ['account/StartTrialModal', 'account/CheckoutQuestion', 'tour/Panels']) {
+      const src = read(`components/${p}.tsx`);
+      expect(src, `${p} shows the tip`).toMatch(/<CardTip currency=\{/);
+      expect(src.includes('online and international payments'), `${p} holds a private copy`).toBe(false);
     }
+    expect(route, 'Stripe note reads the table').toMatch(/tip \? \[`\$\{tip\.lead\} \$\{tip\.body\}`\] : \[\]/);
+    expect(route, 'and the note is what Stripe is sent').toMatch(/custom_text: \{ submit: \{ message: submitNote \} \}/);
+    // No Link button and no pre-ticked mobile-number box for these readers.
+    expect([...NO_LINK_CURRENCIES].sort()).toEqual(['php', 'zar']);
+    expect(route).toMatch(/NO_LINK_CURRENCIES\.includes\(currency\) \? \{ wallet_options: \{ link: \{ display: 'never'/);
   });
 });
 

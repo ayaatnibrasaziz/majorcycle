@@ -22,6 +22,9 @@ const WALLETS: Record<string, string[]> = {
   KR: ['KakaoPay'],
   BR: ['Pix'],
   KE: ['M-Pesa'],
+  // Cards lead online in South Africa and paying from the bank comes second (owner asked
+  // for South African answers, 2026-12-24). Capitec is the bank with the most customers.
+  ZA: ['Capitec Pay', 'Instant EFT'],
   NL: ['iDEAL'],
   PL: ['BLIK'],
 };
@@ -45,6 +48,7 @@ export function checkoutReasons(country: string | null | undefined): CheckoutRea
   return [
     { id: 'no_card', label: 'I don’t have a card' },
     ...(WALLETS[country?.trim().toUpperCase() ?? ''] ?? ANYWHERE).map(walletReason),
+    { id: 'card_failed', label: 'My card didn’t work' },
     { id: 'card_upfront', label: 'I don’t want to give my card yet' },
     { id: 'too_expensive', label: 'It costs too much' },
     { id: 'just_looking', label: 'I was just looking' },

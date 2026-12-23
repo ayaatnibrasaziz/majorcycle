@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { CreditCard, MessageCircleQuestion } from 'lucide-react';
+import { MessageCircleQuestion } from 'lucide-react';
 
+import { CardTip } from '@/components/account/CardTip';
 import { useAboveTour } from '@/components/tour/useAboveTour';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogSheetContent, DialogSheetHeader } from '@/components/ui/dialog';
@@ -13,7 +14,6 @@ import { invalidateBillingContext, loadBillingContext, type BillingContext } fro
 import { checkoutReasons, type CheckoutReason } from '@/lib/checkoutFeedback';
 import { cameBackUnpaid, checkoutAsked, forgetCheckout } from '@/lib/checkoutMarker';
 import { screensPhrase } from '@/lib/freeScreenOffer';
-import { PH_CARD_TIP_BODY, PH_CARD_TIP_LEAD } from '@/lib/pricing';
 import { useRestored } from '@/lib/useRestored';
 
 /**
@@ -75,7 +75,9 @@ export function CheckoutQuestion() {
   };
 
   const free = ctx.freeRunsLeft ?? 0;
-  const cardTip = ctx.currency === 'php' && (answer?.wallet || answer?.id === 'no_card');
+  // A Filipino wallet IS a card number, so "I don't have a card" gets the tip there too.
+  const cardTip =
+    answer?.wallet || answer?.id === 'card_failed' || (answer?.id === 'no_card' && ctx.currency === 'php');
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogSheetContent data-checkout-question data-over-tour>
@@ -99,14 +101,7 @@ export function CheckoutQuestion() {
         <div className="min-h-0 flex-1 overflow-y-auto px-[18px] py-4">
           {answer ? (
             <>
-              {cardTip && (
-                <div className="mb-3 flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--brand-light-border)] bg-[var(--brand-light)] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--brand-deep)]">
-                  <CreditCard className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--brand-mid)]" strokeWidth={2} aria-hidden="true" />
-                  <p>
-                    <strong>{PH_CARD_TIP_LEAD}</strong> {PH_CARD_TIP_BODY}
-                  </p>
-                </div>
-              )}
+              {cardTip && <CardTip currency={ctx.currency} className="mb-3" />}
               {free > 0 ? (
                 <>
                   <p className="mb-3 text-[13px] leading-relaxed text-[var(--text-secondary)]">
