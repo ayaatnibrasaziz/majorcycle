@@ -146,6 +146,11 @@ const KEPT_PARAMS: readonly string[] = [
 // shows a reader its example (lib/tour/store.ts). It names no one.
 const GATE_ALSO_ALLOWS = ['next', 'error', 'fbclid', 'tour'];
 
+/** A query key the gate below lets through. */
+export function isKnownParam(key: string): boolean {
+  return KEPT_PARAMS.includes(key) || GATE_ALSO_ALLOWS.includes(key);
+}
+
 /**
  * The address Google is allowed to see: origin + path + utm tags. Never the rest of
  * the query, never the fragment. An unparseable input yields '' rather than itself.
@@ -195,7 +200,7 @@ export function isShareableAddress(href: string): boolean {
     return false;
   }
   for (const key of url.searchParams.keys()) {
-    if (!KEPT_PARAMS.includes(key) && !GATE_ALSO_ALLOWS.includes(key)) return false;
+    if (!isKnownParam(key)) return false;
   }
   return url.hash === '' || /^#[\w-]*$/.test(url.hash);
 }

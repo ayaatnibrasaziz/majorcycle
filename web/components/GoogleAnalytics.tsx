@@ -4,7 +4,8 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { applyOptOutFromHash, installAnalytics, trackPageView } from '@/lib/analytics';
-import { installMetaPixel, trackMetaPageView } from '@/lib/metaPixel';
+import { installMetaPixel, thisAdClickNote, trackMetaPageView } from '@/lib/metaPixel';
+import { reportBrowserNote } from '@/lib/sentryLater';
 import { whenLoaded } from '@/lib/whenLoaded';
 
 /** Counted from when React is ready, so the tags still never compete with the page itself. */
@@ -35,6 +36,8 @@ export function GoogleAnalytics() {
   useEffect(() => {
     // `#analytics-off` / `#analytics-on` — the owner's "don't count this browser" switch.
     applyOptOutFromHash(window.location.hash);
+    // Read now: the reader may have moved on by the time the tags start.
+    const adNote = thisAdClickNote();
     const start = () => {
       loaded.current = true;
       // ⚠️ `timeout`: without one, "idle" on a slow phone meant "after the page has
@@ -53,6 +56,7 @@ export function GoogleAnalytics() {
         if (!ready.current && installAnalytics()) ready.current = true;
         // The install sends this page's PageView itself.
         if (!metaReady.current && installMetaPixel()) metaReady.current = true;
+        if (adNote) reportBrowserNote('Ad click arrived in an unexpected shape', adNote);
       });
     };
     return whenLoaded(start, LOAD_CAP_MS);

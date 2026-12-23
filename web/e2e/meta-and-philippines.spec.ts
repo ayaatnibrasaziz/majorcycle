@@ -3,7 +3,7 @@ import type Stripe from 'stripe';
 
 import { cleanLocation, isShareableAddress } from '@/lib/analytics';
 import { contentSecurityPolicy } from '@/lib/csp';
-import { META_CSP, inEuropeanTimeZone, metaEventFor, metaPixelIdValid } from '@/lib/metaPixel';
+import { META_CSP, adClickNote, inEuropeanTimeZone, metaEventFor, metaPixelIdValid } from '@/lib/metaPixel';
 import {
   META_GRAPH_VERSION,
   clientIpFrom,
@@ -157,6 +157,17 @@ test.describe('Meta pixel (browser)', () => {
     expect(isShareableAddress('https://www.majorcycle.com/stocks?q=apple')).toBe(false);
   });
 
+  test('an odd ad click is reported by the NAMES of its keys, and only from a Meta app', () => {
+    const app = 'Mozilla/5.0 (Linux; Android 15) Chrome/159.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/591.1;]';
+    const ad = 'https://www.majorcycle.com/?utm_source=meta&fbclid=IwAR0secretvalue';
+    expect(adClickNote(ad, app, ['utm_id', 'brid'])).toBe('brid,utm_id');
+    expect(adClickNote(ad, app, []), 'as expected: nothing to say').toBeNull();
+    expect(adClickNote('https://www.majorcycle.com/?utm_source=meta', app, [])).toBe('no-fbclid');
+    expect(adClickNote(ad, app, ['a b@c.com']), 'a strange name is never repeated').toBe('odd-name');
+    expect(adClickNote(ad, 'facebookexternalhit/1.1', ['utm_id']), "Meta's crawler").toBeNull();
+    expect(adClickNote('https://www.majorcycle.com/', app, [])).toBeNull();
+  });
+
   test("the pixel's script is two paths on Meta's host, never the whole host", () => {
     const args = { nonce: 'n', dev: false, supabaseUrl: 'https://example.supabase.co', siteOrigin: 'https://www.majorcycle.com' };
     const policy = contentSecurityPolicy({
@@ -171,6 +182,9 @@ test.describe('Meta pixel (browser)', () => {
     expect(scripts.some((s) => s.includes('*'))).toBe(false);
     expect(dir('img-src')).toContain('https://www.facebook.com');
     expect(dir('connect-src')).toContain('https://www.facebook.com');
+    // Meta's script asks the Facebook app for the click id through this scheme.
+    expect(dir('connect-src').split(' ')).toContain('properties:');
+    expect(dir('script-src'), 'and it may load no code').not.toContain('properties:');
     // Control: without the pixel the policy names no Meta origin at all.
     expect(contentSecurityPolicy(args)).not.toContain('facebook');
   });
