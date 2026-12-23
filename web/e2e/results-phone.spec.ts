@@ -518,5 +518,12 @@ test.describe('the Results page on a phone', () => {
     await expect(panel).toHaveCount(0);
     await expect(page.locator('[data-filter-trigger-wide]')).toBeFocused();
     await expect(page.locator('[data-filter-trigger-wide] .tool-badge')).toContainText('1');
+
+    // Tabbing past its last control closes it, or the reader would be on the table under it.
+    await page.locator('[data-filter-trigger-wide]').click();
+    await expect(panel).toBeFocused();
+    for (let i = 0; i < 40 && (await panel.count()); i++) await page.keyboard.press('Tab');
+    await expect(panel).toHaveCount(0);
+    expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
   });
 });

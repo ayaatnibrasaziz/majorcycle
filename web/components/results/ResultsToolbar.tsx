@@ -270,9 +270,18 @@ function FilterPanel({
         buttonRef.current?.focus();
       }
     };
+    // Tabbing out of it closes it: the panel lies over the table, so the next control a
+    // keyboard reader reaches would otherwise be underneath it, out of sight. `relatedTarget`
+    // is empty when focus is merely lost (a removed rule, another window): not a departure.
+    const wrap = wrapRef.current;
+    const onLeave = (e: FocusEvent) => {
+      if (e.relatedTarget instanceof Node && !wrap?.contains(e.relatedTarget)) onOpenChange(false);
+    };
+    wrap?.addEventListener('focusout', onLeave);
     document.addEventListener('pointerdown', onDoc);
     document.addEventListener('keydown', onKey);
     return () => {
+      wrap?.removeEventListener('focusout', onLeave);
       document.removeEventListener('pointerdown', onDoc);
       document.removeEventListener('keydown', onKey);
     };
