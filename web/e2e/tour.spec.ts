@@ -18,7 +18,9 @@ test.skip(!HAVE_SERVICE_ROLE, 'set SUPABASE_SERVICE_ROLE_KEY + NEXT_PUBLIC_SUPAB
 
 const users: ThrowawayUser[] = [];
 test.afterAll(async () => {
-  for (const u of users) await u.remove();
+  // Emptied, not just removed: this can run between two tests of ONE worker, and the size
+  // tests below then found the deleted account here and could not sign in (CI, 2026-12-23).
+  for (const u of users.splice(0)) await u.remove();
 });
 
 const days = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
