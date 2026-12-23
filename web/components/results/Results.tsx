@@ -4,7 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import Link from 'next/link';
 import { FolderSearch, Loader2, SearchX, Sparkles } from 'lucide-react';
 
-import { useAnalysis } from '@/lib/analysis';
+import { useAnalysis, useRunRestored } from '@/lib/analysis';
 import { track } from '@/lib/analytics';
 import { horizonQueryFromRequest } from '@/lib/horizon';
 import { downloadCsv, toCsv } from '@/lib/ratings';
@@ -45,7 +45,6 @@ const NOTHING_YET = {
   params: null,
   runMeta: null,
   progress: { running: false } as const,
-  restored: true,
 };
 
 export type ResultsLookup = Record<string, { name: string | null; sector: string | null; market: Market }>;
@@ -70,8 +69,10 @@ export function Results({
 }) {
   const analysis = useAnalysis();
   const { example } = analysis;
-  const { results, unavailable, params, runMeta, progress, restored } =
+  const { results, unavailable, params, runMeta, progress } =
     exampleOnly && !example ? NOTHING_YET : analysis;
+  const looked = useRunRestored();
+  const restored = looked || !!example || exampleOnly;
 
   const rows = useMemo(() => buildRows(results, lookup), [results, lookup]);
 
@@ -253,7 +254,7 @@ export function Results({
       </div>
     );
   }
-  // Not read back yet: say so, never "No analysis run yet" (lib/analysis.tsx, `restored`).
+  // Not read back yet: say so, never "No analysis run yet" (lib/analysis.tsx, `useRunRestored`).
   if (!restored) {
     return (
       <div className="results-empty" role="status" data-results-opening>
