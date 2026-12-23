@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
-import { Sparkles, AlertCircle, Loader2, CreditCard } from 'lucide-react';
+import { Sparkles, AlertCircle, Loader2 } from 'lucide-react';
+import { CardTip } from '@/components/account/CardTip';
 import { FeatureTick } from '@/components/FeatureTick';
 
 import {
@@ -23,8 +24,6 @@ import {
   CURRENCY_SYMBOL,
   CURRENCY_CODE_LABEL,
   PREMIUM_UNLOCKS,
-  PH_CARD_TIP_BODY,
-  PH_CARD_TIP_LEAD,
   trialTodayNote,
   annualPerMonth,
   annualSavingPercent,
@@ -283,24 +282,10 @@ export function StartTrialModal({
               )}
             </Button>
 
-            {/* Philippines: how to make a local card work, read BEFORE the reader leaves
-                for Stripe's card form (lib/pricing.ts, PH_CARD_TIP — the same words Stripe
-                shows under its pay button). Under OUR button too, so on a phone the button
-                stays on screen (above it, the note pushed the button below the fold at
-                390x844). Peso readers only. */}
-            {currency === 'php' && (
-              <div
-                data-testid="ph-card-tip"
-                // The site's blue "helpful tip" style (owner-approved, 2026-12-04): seen,
-                // without reading as a warning just before the card form.
-                className="mt-3 flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--brand-light-border)] bg-[var(--brand-light)] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--brand-deep)]"
-              >
-                <CreditCard className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--brand-mid)]" strokeWidth={2} aria-hidden />
-                <p>
-                  <strong>{PH_CARD_TIP_LEAD}</strong> {PH_CARD_TIP_BODY}
-                </p>
-              </div>
-            )}
+            {/* How to make a local card work, read BEFORE the reader leaves for Stripe's card
+                form. Under OUR button, so on a phone the button stays on screen (above it,
+                the note pushed the button below the fold at 390x844). */}
+            <CardTip currency={currency} className="mt-3" />
 
             {/* The last step before Stripe's card form: one line for a reader who is not
                 ready to add a card, while they still have free screens. */}

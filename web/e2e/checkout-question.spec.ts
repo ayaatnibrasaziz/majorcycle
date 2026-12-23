@@ -10,14 +10,15 @@ import { createThrowawayUser, HAVE_SERVICE_ROLE, type ThrowawayUser } from './li
 
 test('the ways to pay follow the country, and every answer is one the server accepts', () => {
   const ids = (c: string | null) => checkoutReasons(c).map((r) => r.id);
-  expect(ids('PH')).toEqual(['no_card', 'wallet_gcash', 'wallet_maya', 'card_upfront', 'too_expensive', 'just_looking']);
+  expect(ids('PH')).toEqual(['no_card', 'wallet_gcash', 'wallet_maya', 'card_failed', 'card_upfront', 'too_expensive', 'just_looking']);
+  expect(ids('ZA')).toEqual(['no_card', 'wallet_capitec_pay', 'wallet_instant_eft', 'card_failed', 'card_upfront', 'too_expensive', 'just_looking']);
   expect(ids('ph')).toEqual(ids('PH'));
   for (const c of ['AU', 'US', 'CA', 'GB', '', null]) {
     expect(ids(c), String(c)).toContain('wallet_paypal');
     expect(ids(c).join(), String(c)).not.toMatch(/gcash|maya/);
   }
   expect(ids('IN')).toContain('wallet_upi');
-  for (const c of ['PH', 'MY', 'CN', 'KE', null]) {
+  for (const c of ['PH', 'ZA', 'MY', 'CN', 'KE', null]) {
     for (const id of ids(c)) {
       expect(isCheckoutReason(id), id).toBe(true);
       expect(id, 'the database accepts it').toMatch(/^[a-z_]{2,40}$/);
@@ -76,6 +77,21 @@ test.describe('on the page', () => {
     await expect(page.locator('[data-plan-card]')).toBeVisible();
     await page.waitForTimeout(2_500);
     await expect(question(page)).toHaveCount(0);
+  });
+
+  test('a South African reader is offered South African answers, all on screen, with their own card tip', async ({ page }) => {
+    const u = await reader('za', { country: 'ZA' });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signInAs(page, u.email, u.password);
+    await page.goto('/account');
+    await leftCheckout(page);
+    await page.goto('/account?checkout=cancelled');
+    await expect(question(page)).toBeVisible({ timeout: 30_000 });
+    await expect(question(page)).not.toContainText(/GCash|Maya|PayPal/);
+    for (const b of await question(page).locator('[data-reason]').all()) await expect(b).toBeInViewport({ ratio: 1 });
+    await question(page).locator('[data-reason="card_failed"]').click();
+    await expect(question(page).getByTestId('card-tip')).toContainText('Paying with a South African card?');
+    await expect.poll(() => stored(u)).toEqual({ reason: 'card_failed', country: 'ZA' });
   });
 
   test('anywhere else no Filipino wallet is named, and closing it is an answer', async ({ page }) => {

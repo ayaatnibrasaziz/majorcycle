@@ -42,18 +42,31 @@ export const PREMIUM_UNLOCKS = [
 ] as const;
 
 /**
- * The Philippines card tip (owner, 2026-11-27 and 2026-12-03). The commonest failure for
- * a Filipino card at a foreign merchant is the bank's or wallet's own switch for online
- * or international payments being off, and only the reader can turn it on. Shown in TWO
- * places from this one string: our trial window (before they leave for Stripe — the two
- * readers who reached Stripe on 2 Dec left at the card form) and Stripe's note under its
- * pay button (`app/api/checkout/route.ts`). Peso sessions only.
+ * The card tip, for countries whose cards often fail at a foreign merchant because the
+ * bank's own switch for online or international payments is off. Only the reader can turn
+ * it on. Philippines: owner, 2026-11-27 and 2026-12-03. South Africa: owner, 2026-12-24
+ * (Capitec's and Absa's own pages describe the same switch in their apps).
+ *
+ * One table, read by `components/account/CardTip.tsx` (the trial window, the tour's last
+ * step, the "What stopped you?" window) and by Stripe's note under its pay button
+ * (`app/api/checkout/route.ts`).
  */
-export const PH_CARD_TIP_LEAD = 'Paying with GCash, Maya or a debit card?';
-export const PH_CARD_TIP_BODY =
-  'Turn on online and international payments in your bank or wallet app first, and approve the one-time code if your bank sends one.';
-/** The whole note as one sentence pair — Stripe's own note under its pay button. */
-export const PH_CARD_TIP = `${PH_CARD_TIP_LEAD} ${PH_CARD_TIP_BODY}`;
+export const CARD_TIP: Partial<Record<BillingCurrency, { lead: string; body: string }>> = {
+  php: {
+    lead: 'Paying with GCash, Maya or a debit card?',
+    body: 'Turn on online and international payments in your bank or wallet app first, and approve the one-time code if your bank sends one.',
+  },
+  zar: {
+    lead: 'Paying with a South African card?',
+    body: 'Turn on online and international payments in your banking app first, and approve the payment there if your bank asks.',
+  },
+};
+/**
+ * No Link on Stripe's page for these: its saved-details service puts a large green "Pay
+ * with link" button above the card form and, already ticked, a box asking for a mobile
+ * number. An unknown brand, and one more thing to give away, where readers already stop.
+ */
+export const NO_LINK_CURRENCIES: readonly BillingCurrency[] = ['php', 'zar'];
 
 /** The free trial's length. Checkout grants this many (`TRIAL_PERIOD_DAYS`, lib/stripe.ts). */
 export const TRIAL_DAYS = 7;

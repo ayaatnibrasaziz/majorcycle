@@ -6,7 +6,6 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
-  CreditCard,
   Download,
   Filter,
   Loader2,
@@ -17,6 +16,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 
+import { CardTip } from '@/components/account/CardTip';
 import { SupportDialog } from '@/components/SupportDialog';
 import { HookChart } from '@/components/tour/HookChart';
 import { Button } from '@/components/ui/button';
@@ -31,8 +31,6 @@ import {
   annualSavingPercent,
   CURRENCY_CODE_LABEL,
   CURRENCY_SYMBOL,
-  PH_CARD_TIP_BODY,
-  PH_CARD_TIP_LEAD,
   trialTodayNote,
   PRICE_TABLE,
 } from '@/lib/pricing';
@@ -489,14 +487,7 @@ export function OfferPanel({
               'Start 7-day free trial'
             )}
           </Button>
-          {currency === 'php' && (
-            <div className="mt-3 flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--brand-light-border)] bg-[var(--brand-light)] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--brand-deep)]">
-              <CreditCard className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--brand-mid)]" strokeWidth={2} aria-hidden="true" />
-              <p>
-                <strong>{PH_CARD_TIP_LEAD}</strong> {PH_CARD_TIP_BODY}
-              </p>
-            </div>
-          )}
+          <CardTip currency={currency} className="mt-3" />
         </>
       ) : (
         <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
