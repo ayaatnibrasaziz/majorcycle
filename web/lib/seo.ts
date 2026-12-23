@@ -209,6 +209,9 @@ export const PUBLIC_ENDPOINTS: readonly string[] = [
   // The route verifies the Svix signature on every request and answers 400 to an
   // unsigned POST, 503 when the secret is unset — it never fails open.
   '/api/resend/webhook',
+  // The sign-up form asks it before there is an account. It returns public data that is
+  // the same for everyone and accepts nothing but five hex characters.
+  '/api/password-check',
 ] as const;
 
 /** Path → page, for the metadata helper and the guards. */

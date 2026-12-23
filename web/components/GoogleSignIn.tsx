@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { preconnect } from 'react-dom';
+import { preconnect, preload } from 'react-dom';
 import Script from 'next/script';
 import { Loader2 } from 'lucide-react';
 import { GoogleButton } from '@/components/GoogleButton';
@@ -9,6 +9,7 @@ import { track } from '@/lib/analytics';
 import { CLIENT_LOAD_FAILED, loadSupabase } from '@/lib/supabase/later';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { getSiteURL, safeNextPath, withTourMark } from '@/lib/url';
+import { useHydrated } from '@/lib/useHydrated';
 
 // ── Minimal typings for the Google Identity Services (GIS) client ────────────
 interface CredentialResponse {
@@ -42,6 +43,8 @@ declare global {
     google?: { accounts: { id: GoogleIdApi } };
   }
 }
+
+const GSI_SCRIPT = 'https://accounts.google.com/gsi/client';
 
 const SUPABASE_ORIGIN = process.env['NEXT_PUBLIC_SUPABASE_URL']
   ? new URL(process.env['NEXT_PUBLIC_SUPABASE_URL']).origin
@@ -110,8 +113,13 @@ export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' 
   // Open the two connections a sign-in needs before the reader presses anything: Google's
   // script and Supabase's token exchange. Here, not in the public layout, so the pages
   // without this button do not spend a slow phone's first second on them.
-  if (clientId) preconnect('https://accounts.google.com');
+  if (clientId) {
+    preconnect('https://accounts.google.com');
+    // Fetched early but at LOW priority: see the note on the <Script> below.
+    preload(GSI_SCRIPT, { as: 'script', fetchPriority: 'low' });
+  }
   if (SUPABASE_ORIGIN) preconnect(SUPABASE_ORIGIN, { crossOrigin: 'anonymous' });
+  const hydrated = useHydrated();
   const buttonRef = useRef<HTMLDivElement>(null);
   const rawNonceRef = useRef<string>('');
   const initializedRef = useRef(false);
@@ -300,11 +308,18 @@ export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' 
 
   return (
     <>
-      <Script
-        src="https://accounts.google.com/gsi/client"
-        strategy="afterInteractive"
-        onReady={() => setScriptReady(true)}
-      />
+      {/* ⚠️ Added after hydration (2026-12-24). In the server's HTML, Next preloads it as
+          a HIGH-priority file, and its 105 KB took the connection from our own stylesheet
+          and fonts: on a slow phone the form itself appeared later. The low-priority
+          `preload` above fetches the same file behind ours, because WAITING for React to
+          ask for it drew Google's button 1.3 s later, and most readers join with Google. */}
+      {hydrated && (
+        <Script
+          src={GSI_SCRIPT}
+          strategy="afterInteractive"
+          onReady={() => setScriptReady(true)}
+        />
+      )}
       {/* Google renders its official button into this container. It lives in a
           cross-origin iframe, so it can't be custom-styled — width is matched
           to the container for mobile (375px) responsiveness.

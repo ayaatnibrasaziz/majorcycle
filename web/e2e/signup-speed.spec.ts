@@ -95,6 +95,8 @@ test("Google's button keeps its place while it loads", async ({ page }) => {
   await page.goto('/signup');
   const host = page.locator('[data-google-button]');
   if ((await host.count()) === 0) return;
+  // React must own the page first: a box filled before that makes it draw the page again.
+  await expect(page.locator('form').getByRole('button', { name: /^create free account$/i })).toBeEnabled({ timeout: 30_000 });
   const terms = page.getByText(/By creating an account/);
   const before = (await terms.boundingBox())!.y;
   // What Google does for a frame: its placeholder and the finished button, both at once.
