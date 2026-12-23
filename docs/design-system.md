@@ -1094,7 +1094,11 @@ top line. Results has ONE toolbar (`ResultsToolbar.tsx`), pinned under the heade
 height: search, Filter, Detail (1024px and up) and More. Every filter lives in one shared set of
 controls (`ResultsFilters.tsx`) shown as a "Sort & filter" sheet below 1024px and a Filter panel
 above it; the applied ones show as removable chips (`AppliedFilters.tsx`), and the count line
-appears only when the list is filtered (a screen-reader status announces it either way). The
+appears only when the list is filtered (a screen-reader status announces it either way). Below
+1024px a **one-tap Sort row** (`QuickSort`: Overall, Valuation, Cycle Position) sits under the
+toolbar and scrolls with the page (owner-approved 2026-12-23: sorting the cards took three presses,
+and half the readers who ran a screen left the tour at that step or the two after it); every other
+column and the direction stay in the pop-up. The
 briefing pills, the tier chips, a card's tier badge and the map legend all set one `hiddenTiers`.
 More holds the Opportunity map (a pop-up; its stack picker is drawn inside the pop-up, because a
 modal makes everything outside it inert) and both downloads.

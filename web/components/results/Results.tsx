@@ -19,7 +19,7 @@ import { Dialog, DialogSheetContent, DialogTitle } from '@/components/ui/dialog'
 import { AppliedFilters } from './AppliedFilters';
 import { BriefingCard } from './BriefingCard';
 import { OpportunityMap, OpportunityMapTip } from './OpportunityMap';
-import { ResultsToolbar } from './ResultsToolbar';
+import { QuickSort, ResultsToolbar } from './ResultsToolbar';
 import { ResultsTable } from './ResultsTable';
 import { SkippedTickers } from './SkippedTickers';
 import { CSV_COLUMNS, FIELD_BY_KEY, buildRows, type ViewMode } from './columns';
@@ -170,6 +170,13 @@ export function Results({
   }, [filter, viewMode, sortKey]);
 
   const clearFilters = () => setFilter(() => INITIAL_FILTER);
+
+  // Choosing a column to sort by (the pop-up, the one-tap row): the same default as a
+  // desktop header click on a new column.
+  const onSortKey = (key: string) => {
+    setSortKey(key);
+    setSortAsc(FIELD_BY_KEY[key]?.type === 'text');
+  };
 
   const onSort = (key: string) => {
     if (key === sortKey) {
@@ -333,17 +340,15 @@ export function Results({
           onViewMode={setViewMode}
           sortKey={sortKey}
           sortAsc={sortAsc}
-          onSortKey={(key) => {
-            // The same default as a desktop header click on a new column.
-            setSortKey(key);
-            setSortAsc(FIELD_BY_KEY[key]?.type === 'text');
-          }}
+          onSortKey={onSortKey}
           onSortDir={() => setSortAsc((a) => !a)}
           resultCount={sorted.length}
           onOpenMap={() => setMapOpen(true)}
           onExport={onExport}
           onExportXlsx={onExportXlsx}
         />
+
+        <QuickSort sortKey={sortKey} sortAsc={sortAsc} onSortKey={onSortKey} />
 
         <AppliedFilters filter={filter} setFilter={setFilter} />
 

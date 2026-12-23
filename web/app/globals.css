@@ -2723,6 +2723,20 @@ td.num             { font-weight: 600; }
   .results-toolbar .more-wrap { margin-left: auto; }
 }
 
+/* One-tap sorting under the toolbar, below 1024px (ResultsToolbar.tsx, QuickSort). It
+   scrolls with the page: pinned, it would take another 50px from a short phone. The top
+   margin leaves the onboarding tour's ring room below the pinned toolbar. */
+.quick-sort { display: flex; align-items: center; gap: 6px; max-width: 480px; margin: 8px 0 12px; }
+.quick-sort-label { flex: none; margin-right: 4px; white-space: nowrap; }
+.quick-sort .rf-seg-btn { flex: 1 1 auto; min-width: 0; padding: 0 8px; white-space: nowrap; }
+/* Label and three buttons need ~330px; the smallest phones have 278. The buttons keep
+   their full words and the label goes (the group still carries the name). */
+@media (max-width: 374.98px) { .quick-sort-label { display: none; } }
+/* ⚠️ Linux draws Sora about 9px wider across this row than Windows does: 13px spare here
+   at 380px was 4px on CI (2026-12-23), and an Android phone may be either. */
+@media (max-width: 479.98px) { .quick-sort .rf-seg-btn { padding: 0 6px; } }
+@media (min-width: 1024px) { .quick-sort { display: none; } }
+
 /* A white, bordered toolbar button: Filter, More, and the two square icons. */
 .tool-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;

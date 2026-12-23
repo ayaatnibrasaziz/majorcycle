@@ -271,13 +271,10 @@ export function useStage({
           tabWithoutChartMs: noChartSince ? now - noChartSince : 0,
         });
       }
-      const sheet = $('[data-filter-sheet][data-state="open"]');
-      const sort = sheet?.querySelector<HTMLSelectElement>('.rf-select')?.value;
       return {
         ready: false,
         narrow: isNarrow(),
         running: running && step === 5 && !spot,
-        sheet: !sheet ? 'closed' : sort === 'cyclePos' ? 'show' : 'pick',
         noneGood: step === 7 && !spot && !!$('[data-results-list]') && !$('[data-pill="constructive"]'),
         chart,
         mode: (dd?.dataset.drawdownCard as PageState['mode']) ?? null,
@@ -338,9 +335,10 @@ export function useStage({
       target.current = aim;
       const tabOpen = spot || step < 10 || step > 15 || !!$('#tab-cycle[aria-selected="true"]');
       let lit = aim && tabOpen ? visible(aim.lit) : null;
-      // A control in a pop-up that is still sliding open (the phone's Sort & filter sheet at
-      // step 8) is not lit until the pop-up has stopped: chasing a moving target sent the
-      // light wandering across the top of the screen. Then it travels from the card to it.
+      // A control in a pop-up that is still sliding open (none is today; the phone's Sort &
+      // filter sheet was, until step 8 became one tap) is not lit until the pop-up has stopped:
+      // chasing a moving target sent the light wandering across the top of the screen. Then
+      // it travels from the card to it.
       const opening = lit?.closest<HTMLElement>('[role="dialog"]');
       // Only an animation that ENDS counts: a spinner inside would otherwise hold it forever.
       const sliding = (a: Animation) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity;
@@ -414,7 +412,7 @@ export function useStage({
       const litBox = boxOf(lit);
       const must = boxOf((aim?.must ? visible(aim.must) : null) ?? lit);
       must.h = Math.min(must.h, aim?.peek ?? 260); // a tall list needs only its beginning in sight
-      const forStep = `${ready}|${vw}|${Math.round(vh / 120)}|${seen.sheet}|${seen.mode}`;
+      const forStep = `${ready}|${vw}|${Math.round(vh / 120)}|${seen.mode}`;
       const all = `${forStep}|${cardH}|${Math.round((litBox.t + window.scrollY) / 4)}|${Math.round(Math.min(litBox.h, 1200) / 4)}`;
       const fresh = forStep !== layout.step || nudged !== nudge.current;
       if (fresh) {
@@ -464,7 +462,7 @@ export function useStage({
        * wherever the reader scrolls. Only a very tall list is cut, a screen beyond each edge,
        * so the layer is not thousands of pixels tall.
        */
-      // ⚠️ While a pop-up is open (the phone filter sheet at step 8) NO bar is lifted. The
+      // ⚠️ While a pop-up is open (as the phone filter sheet at step 8 was) NO bar is lifted. The
       // lifted bars sit at 310, above every pop-up (200), so the tab bar covered the sheet's
       // "Show results" and the reader could neither press nor scroll to it (owner,
       // 2026-12-19). A pop-up's own backdrop dims what is behind it anyway.
@@ -485,10 +483,17 @@ export function useStage({
         const r = bar.getBoundingClientRect();
         return moving.l < r.right && moving.l + moving.w > r.left && moving.t < r.bottom && moving.t + moving.h > r.top;
       };
+      // ⚠️ And the Results toolbar is only a bar while it is PINNED under the header. Resting
+      // in the page it is ordinary content, and lifting it there put it over the light on its
+      // way from step 7 down to the Sort row, which sits just below it (2026-12-23: the light
+      // vanished behind the search box for two frames). Nothing slides under a bar at rest.
+      const atRest = (bar: HTMLElement) =>
+        bar.matches('.results-toolbar') &&
+        (getComputedStyle(bar).position !== 'sticky' || bar.getBoundingClientRect().top > under + 1);
       for (const bar of bars()) {
         // A bar INSIDE the lit area (the Results toolbar inside the ranked list at step 6)
         // is part of what is lit; dimming it left a dull strip inside a bright frame.
-        if (modal || bar.contains(lit) || lit.contains(bar) || crossing(bar)) put(bar, 'data-tour-holds', '');
+        if (modal || bar.contains(lit) || lit.contains(bar) || crossing(bar) || atRest(bar)) put(bar, 'data-tour-holds', '');
         else if (bar.hasAttribute('data-tour-holds')) {
           bar.removeAttribute('data-tour-holds');
           written.get(bar)?.delete('data-tour-holds');
@@ -593,7 +598,11 @@ export function useStage({
         const most = vh - bottom - 8 - cardH;
         const want = Math.min(most, Math.max(top + 6, y));
         const at = glideCard({ x: place.x, y: want }, scrolled);
-        put(cardEl, 'translate', `${Math.round(at.x)}px ${Math.round(at.y)}px`);
+        // ⚠️ Never past the right edge on the way: step 9's card is 100px wider than step 8's
+        // and takes its width at once, so on a tablet it hung off the screen for the first
+        // quarter second of its glide (2026-12-23).
+        const x = Math.min(at.x, Math.max(place.x, vw - 8 - cardEl.offsetWidth));
+        put(cardEl, 'translate', `${Math.round(x)}px ${Math.round(at.y)}px`);
       } else {
         lastY = lastShownY = cardY.current = null;
       }
@@ -744,7 +753,6 @@ export function useOnlyTheLitControl({
         if ((e.key === 'Enter' || e.key === ' ') && active.matches('th')) after(active);
         return;
       }
-      if (e.key === 'Escape' && $('[data-filter-sheet]')) return;
       if (!panel && SCROLL_KEYS.includes(e.key)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -773,7 +781,7 @@ export function useOnlyTheLitControl({
     };
   }, [root, ring, target, nudge, panel]);
 
-  // The phone's Sort & filter pop-up closes when it is pressed or focused outside. The card
+  // A pop-up on the page closes when it is pressed or focused outside. The card
   // is outside it, so those two events stop at the card.
   useEffect(() => {
     const el = root.current;

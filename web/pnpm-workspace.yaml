@@ -49,3 +49,6 @@ overrides:
   'unzipper@<0.12.4': ^0.12.4                  # GHSA-2756-j7rr-9464
   'semver@>=6.0.0 <6.3.2': ^6.3.2              # ReDoS in range parsing (Dependabot 89, 2026-12-22; build tools)
   'semver@>=7.0.0 <7.8.6': ^7.8.6              # the same (Dependabot 90)
+  # 2026-12-23: Recharts' helper library. The fault is in its `template` function, which
+  # neither Recharts nor we call, so it was never reachable; same major as Recharts asks for.
+  'es-toolkit@>=1.26.0 <1.53.1': ^1.53.1       # Dependabot 91
