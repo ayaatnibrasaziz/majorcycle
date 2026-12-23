@@ -36,7 +36,6 @@ const COVERED = [
   'components/account/CheckoutQuestion.tsx',
   'components/account/DeleteAccountCard.tsx',
   'components/stocks/MethodologyModal.tsx',
-  'components/OnboardingModal.tsx',
   // The phone pop-ups (`DialogSheetContent`, simplify plan): Customise, Results' Sort &
   // filter and More, and the Opportunity map.
   'components/run/RunAnalysis.tsx',

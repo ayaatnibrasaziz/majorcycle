@@ -163,6 +163,21 @@ export const DialogContent = React.forwardRef<
 });
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+/** The sheet's box, without its movement: also the welcome window's, which is part of the
+ *  page rather than a pop-up over it (components/OnboardingModal.tsx). */
+export const SHEET_BOX_CLASS = [
+  'fixed z-[200] flex flex-col overflow-hidden bg-[var(--bg-surface)] shadow-[var(--shadow-lg)]',
+  // Phone: the full width, from the bottom edge, never taller than 92% of the
+  // screen so a strip of the page shows above it and says what it covers. The
+  // room under its last line is a spacer in globals.css ([data-dialog-sheet]).
+  'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[var(--radius)] border-t border-[var(--border)]',
+  // 768px and up: centred, as every other pop-up.
+  'min-[768px]:inset-x-auto min-[768px]:bottom-auto min-[768px]:left-1/2 min-[768px]:top-1/2',
+  'min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2',
+  'min-[768px]:w-[min(480px,calc(100vw-2rem))] min-[768px]:max-h-[85vh]',
+  'min-[768px]:rounded-[var(--radius)] min-[768px]:border',
+].join(' ');
+
 /**
  * The same dialog as a **sheet from the bottom on a phone**, centred from 768px
  * (simplify plan, Stage 7: "phone pop-ups slide up from the bottom; tablet and desktop
@@ -203,19 +218,10 @@ export const DialogSheetContent = React.forwardRef<
           restoreOpener(event);
         }}
         className={cn(
-          'fixed z-[200] flex flex-col overflow-hidden bg-[var(--bg-surface)] shadow-[var(--shadow-lg)]',
-          // Phone: the full width, from the bottom edge, never taller than 92% of the
-          // screen so a strip of the page shows above it and says what it covers. The
-          // room under its last line is a spacer in globals.css ([data-dialog-sheet]).
-          'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[var(--radius)] border-t border-[var(--border)]',
+          SHEET_BOX_CLASS,
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
           'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-          // 768px and up: centred, as every other pop-up.
-          'min-[768px]:inset-x-auto min-[768px]:bottom-auto min-[768px]:left-1/2 min-[768px]:top-1/2',
-          'min-[768px]:-translate-x-1/2 min-[768px]:-translate-y-1/2',
-          'min-[768px]:w-[min(480px,calc(100vw-2rem))] min-[768px]:max-h-[85vh]',
-          'min-[768px]:rounded-[var(--radius)] min-[768px]:border',
           'min-[768px]:data-[state=closed]:slide-out-to-bottom-0 min-[768px]:data-[state=open]:slide-in-from-bottom-0',
           'min-[768px]:data-[state=closed]:zoom-out-95 min-[768px]:data-[state=open]:zoom-in-95',
           className

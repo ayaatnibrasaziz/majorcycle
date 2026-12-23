@@ -1,76 +1,94 @@
 'use client';
 
-import { useState } from 'react';
+import { useActionState, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle } from 'lucide-react';
-import { Dialog, DialogSheetContent, DialogSheetHeader } from '@/components/ui/dialog';
+import { AlertTriangle, Check } from 'lucide-react';
+import { SHEET_BOX_CLASS, SHEET_HEADER_CLASS } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { track } from '@/lib/analytics';
 import { Label } from '@/components/ui/label';
-import { acknowledgeDisclaimer } from '@/app/(app)/actions';
+import { acknowledgeDisclaimer, acknowledgeDisclaimerForm } from '@/app/(app)/actions';
 import { RATING_PARTS } from '@/lib/ratingDefinition';
 import { OVERALL_LABELS, tierFromLabel } from '@/lib/ratings';
+import { useHydrated } from '@/lib/useHydrated';
+import { cn } from '@/lib/utils';
 
+/**
+ * The first thing a new account sees, and the whole page while it shows.
+ *
+ * ⚠️ PART OF THE PAGE, NOT A RADIX POP-UP. Radix draws a pop-up only once React has
+ * started, so the page the server sent held no words at all: measured live on
+ * 2026-12-23, a new sign-up looked at a BLANK screen for 2.2 s on a good connection,
+ * 3.6 s on slow 4G and 7–8 s on a weak one, and 5 of the last 24 accounts stopped there.
+ * Nothing is behind this window (the (app) layout returns it alone), so it needs no
+ * focus trap and nothing hidden from a screen reader.
+ *
+ * It also WORKS before the scripts arrive: the tick is a real checkbox and Continue
+ * submits a real form to a server action. `e2e/welcome-window.spec.ts` holds both.
+ */
 export function OnboardingModal() {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [acknowledged, setAcknowledged] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [sent, submitForm] = useActionState(acknowledgeDisclaimerForm, null);
+  const error = failed || sent?.ok === false;
 
-  // NOTE (F3 Step 10): opening this dialog logs a React hydration warning in dev —
-  // Radix sets `aria-hidden` directly on sibling DOM nodes, and App Router hydrates
-  // the page subtree progressively, so the mutation lands on nodes React hasn't
-  // hydrated yet. Deferring the open makes it MORE likely, not less; `ssr: false`,
-  // `useSyncExternalStore` and a `requestAnimationFrame` were all tried and none
-  // helps, because the race is with a subtree that hydrates later regardless.
-  // The warning is cosmetic (React keeps the client's aria-hidden, which is the
-  // correct accessible state) and dev-only. Fixing it properly means either dropping
-  // Radix's modal semantics — losing the focus trap on a mandatory disclaimer — or
-  // making onboarding its own route instead of an overlay. Left as-is deliberately.
-
-
-  async function handleProceed() {
-    if (!acknowledged) return;
+  async function handleProceed(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
     setLoading(true);
-    setError(null);
+    setFailed(false);
     // Server action — writes with the authenticated cookie-bound session, so it
     // can't silently no-op the way a cold browser-client write could.
-    const { ok } = await acknowledgeDisclaimer();
+    const { ok } = await acknowledgeDisclaimer().catch(() => ({ ok: false }));
     if (ok) {
       track('onboarding_complete');
       router.refresh();
     } else {
-      setError('Something went wrong. Please try again.');
+      setFailed(true);
       setLoading(false);
     }
   }
 
   return (
-    <Dialog open>
+    <main id="main-content">
+      <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
       {/* The shared pop-up shell (simplify plan, Stage 5, owner-approved 2026-12-11):
           a sheet from the bottom on a phone, centred from 768px. No ✕ — the window is
-          the acknowledgement, and Escape cannot close it either (no onOpenChange). */}
-      <DialogSheetContent
-        hideClose
+          the acknowledgement. */}
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onb-title"
+        aria-describedby="onb-sub"
+        action={submitForm}
+        onSubmit={handleProceed}
+        data-dialog-sheet
         data-onboarding
-        className="min-[768px]:w-[min(520px,calc(100vw-2rem))] min-[768px]:max-h-[92vh]"
+        className={cn(SHEET_BOX_CLASS, 'group min-[768px]:w-[min(520px,calc(100vw-2rem))] min-[768px]:max-h-[92vh]')}
       >
-        <DialogSheetHeader
-          className="pr-[18px]"
-          icon={
+        <div className={cn(SHEET_HEADER_CLASS, 'pr-[18px]')}>
+          <h1
+            id="onb-title"
+            className="flex items-center gap-2 text-[16px] font-bold tracking-tight text-[var(--text-primary)]"
+          >
             <Image
               src="/logo.png"
               alt=""
               width={36}
               height={36}
+              priority
               className="h-9 w-9 flex-shrink-0 rounded-[8px] shadow-[0_2px_8px_rgba(30,92,179,.3)]"
             />
-          }
-          title="Welcome to MajorCycle"
-          description="Two things to know before you start."
-        />
+            Welcome to MajorCycle
+          </h1>
+          <p id="onb-sub" className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
+            Two things to know before you start.
+          </p>
+        </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-[18px] py-4 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
           <section aria-labelledby="onb-rating">
@@ -145,16 +163,32 @@ export function OnboardingModal() {
               role="alert"
               className="rounded-[var(--radius-sm)] border border-[var(--status-danger-tint-strong)] bg-[var(--status-danger-tint)] px-3 py-2 text-[12px] text-[var(--status-danger-ink)]"
             >
-              {error}
+              Something went wrong. Please try again.
             </p>
           )}
           <div className="flex items-start gap-2.5">
-            <Checkbox
-              id="ack"
-              className="mt-[2px] flex-shrink-0"
-              checked={acknowledged}
-              onCheckedChange={(v) => setAcknowledged(v === true)}
-            />
+            {/* The look of components/ui/checkbox.tsx, on a real checkbox: that one is a
+                button that does nothing until the scripts arrive. */}
+            <span className="relative mt-[2px] h-4 w-4 flex-shrink-0">
+              <input
+                id="ack"
+                name="ack"
+                value="yes"
+                type="checkbox"
+                required
+                // A tick made before the scripts arrived is kept.
+                ref={(el) => {
+                  if (el?.checked && !acknowledged) setAcknowledged(true);
+                }}
+                onChange={(e) => setAcknowledged(e.target.checked)}
+                className="peer absolute inset-0 m-0 h-4 w-4 cursor-pointer appearance-none rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-surface)] transition-colors checked:border-[var(--brand-mid)] checked:bg-[var(--brand-mid)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-bright)]"
+              />
+              <Check
+                className="pointer-events-none absolute inset-0 m-auto h-2.5 w-2.5 text-white opacity-0 peer-checked:opacity-100"
+                strokeWidth={3}
+                aria-hidden="true"
+              />
+            </span>
             <Label
               htmlFor="ack"
               className="cursor-pointer text-[13px] font-medium normal-case tracking-normal leading-snug text-[var(--text-primary)]"
@@ -162,7 +196,15 @@ export function OnboardingModal() {
               I understand and acknowledge — this is not financial advice
             </Label>
           </div>
-          <Button onClick={handleProceed} disabled={!acknowledged || loading} size="lg" className="w-full">
+          {/* Faded until the box is ticked, by CSS, so it is right before the scripts too.
+              Never truly disabled: a press without the tick makes the browser say why. */}
+          <Button
+            type="submit"
+            // Before the scripts the server cannot know about the tick, so it claims nothing.
+            aria-disabled={hydrated ? !acknowledged || loading : undefined}
+            size="lg"
+            className={cn('w-full group-has-[#ack:not(:checked)]:opacity-65', loading && 'opacity-65')}
+          >
             {loading ? 'Continuing…' : 'Continue to MajorCycle →'}
           </Button>
           {/* The documents this screen asks the reader to accept (beta review D-10). They
@@ -178,7 +220,7 @@ export function OnboardingModal() {
             </a>
           </div>
         </div>
-      </DialogSheetContent>
-    </Dialog>
+      </form>
+    </main>
   );
 }
