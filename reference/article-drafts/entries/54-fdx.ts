@@ -1,0 +1,35 @@
+  {
+    slug: 'fedex-september-2026-quarter-results',
+    title: 'FedEx’s results for the quarter to September 2026, explained',
+    searchTitle: 'FedEx earnings: revenue +12%, 2026 profit outlook raised',
+    question: 'Why did FedEx’s net income halve while its forecast went up?',
+    answer:
+      'FedEx’s revenue rose 12% to $22.9 billion in the quarter to September 2026, and it raised its forecasts for the year. Net income fell by more than half, because the shares it kept in its former trucking business lost value. FedEx no longer reports in December: its financial year now matches the calendar.',
+    summary:
+      'FedEx’s latest results from its own filings: why it no longer reports in December, the FedEx Freight loss, the raised forecast, and how its shares react.',
+    kind: 'commentary',
+    deck: [
+      'Its delivery business grew, but the shares it kept in FedEx Freight lost $1.2 billion of value. ',
+      { strong: 'It raised its profit forecast for 2026.' },
+    ],
+    finding: [
+      'Revenue ',
+      { figure: '+12%' },
+      ', adjusted profit per share ',
+      { figure: '+28%' },
+      ', net income ',
+      { figure: '−55%' },
+      '; shares ',
+      { figure: '+1.1%' },
+      '.',
+    ],
+    facts: [
+      { value: '$1.2B', label: 'loss on the shares it kept in FedEx Freight' },
+      { value: '5.9%', label: 'average rise in its list prices from 4 January 2027' },
+      { value: '−10.7%', label: 'share price against its August record' },
+    ],
+    region: 'United States',
+    published: '2026-10-28',
+    reviewed: '2026-12-23',
+    minutes: 7,
+  },

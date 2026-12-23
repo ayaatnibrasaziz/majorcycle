@@ -1,0 +1,35 @@
+  {
+    slug: 'nike-q2-fy27-results',
+    title: 'Nike’s results for the quarter to November 2026, explained',
+    searchTitle: 'Nike Q2 FY27 earnings: revenue −11%, China −29%',
+    question: 'Where are Nike’s sales falling, and why?',
+    answer:
+      'Nike’s revenue fell 11% to $11.0 billion in the quarter to November 2026, with sales down in every region and down 29% in China. Its profit fell 31%. Nike kept its forecast for the year, but its shares fell 6.6% the next day, to their lowest close of 2026.',
+    summary:
+      'Nike’s Q2 FY27 results from its own filings: sales by region and product, the reset in China, its unchanged forecast, and how its shares react to results.',
+    kind: 'commentary',
+    deck: [
+      'Sales fell in every region, and most of the drop came from everyday shoes and clothes. ',
+      { strong: 'Its shares fell 6.6% to their lowest close of 2026.' },
+    ],
+    finding: [
+      'Revenue ',
+      { figure: '−11%' },
+      ', China ',
+      { figure: '−29%' },
+      ', profit ',
+      { figure: '−31%' },
+      '; shares ',
+      { figure: '−6.6%' },
+      ' the next day.',
+    ],
+    facts: [
+      { value: '−29%', label: 'fall in sales in Greater China' },
+      { value: '−16%', label: 'fall in Nike Sportswear sales' },
+      { value: '−81.8%', label: 'share price against its November 2021 record' },
+    ],
+    region: 'United States',
+    published: '2026-12-17',
+    reviewed: '2026-12-23',
+    minutes: 8,
+  },

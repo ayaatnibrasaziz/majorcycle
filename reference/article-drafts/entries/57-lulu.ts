@@ -1,0 +1,35 @@
+  {
+    slug: 'lululemon-q3-2026-results',
+    title: 'Lululemon’s results for the quarter to October 2026, explained',
+    searchTitle: 'Lululemon Q3 2026 earnings: revenue −9%, ends footwear',
+    question: 'Why is Lululemon’s revenue falling, and why is it leaving shoes?',
+    answer:
+      'Lululemon’s revenue fell 9% to $2.34 billion in the quarter to October 2026, with sales in the Americas down 16%. It cut its forecast for the year and said it will stop selling shoes. Its shares rose 3.7% the next day, but have since fallen to their lowest close of the year.',
+    summary:
+      'Lululemon’s Q3 2026 results from its own filings: Americas sales, tariff refunds, the end of its shoes, its lower forecast, and how its shares react.',
+    kind: 'commentary',
+    deck: [
+      'Tariff refunds hid how far profit fell: without them, operating income was down 59%. ',
+      { strong: 'Its shares have since fallen to their lowest close of the year.' },
+    ],
+    finding: [
+      'Revenue ',
+      { figure: '−9%' },
+      ', Americas ',
+      { figure: '−16%' },
+      '; shares ',
+      { figure: '+3.7%' },
+      ' the next day, then ',
+      { figure: '−56.7%' },
+      ' for the year by 21 December.',
+    ],
+    facts: [
+      { value: '−19%', label: 'like-for-like sales in the Americas' },
+      { value: '+12%', label: 'revenue growth in China' },
+      { value: '$85.5M', label: 'tariff refunds in the quarter' },
+    ],
+    region: 'United States',
+    published: '2026-12-08',
+    reviewed: '2026-12-23',
+    minutes: 7,
+  },
