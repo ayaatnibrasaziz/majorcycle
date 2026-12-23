@@ -252,9 +252,15 @@ function FilterPanel({
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
+  // ⚠️ On opening ONLY. Beside the listeners below it ran again on every redraw (the parent
+  // hands over a new `onOpenChange` each time), so each filter pressed threw a keyboard
+  // reader back to the top of the panel, and a redraw just after Escape lost the focus
+  // altogether (CI, 2026-12-23).
+  useEffect(() => {
+    if (open) panelRef.current?.focus();
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    panelRef.current?.focus();
     const onDoc = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) onOpenChange(false);
     };
@@ -264,9 +270,18 @@ function FilterPanel({
         buttonRef.current?.focus();
       }
     };
+    // Tabbing out of it closes it: the panel lies over the table, so the next control a
+    // keyboard reader reaches would otherwise be underneath it, out of sight. `relatedTarget`
+    // is empty when focus is merely lost (a removed rule, another window): not a departure.
+    const wrap = wrapRef.current;
+    const onLeave = (e: FocusEvent) => {
+      if (e.relatedTarget instanceof Node && !wrap?.contains(e.relatedTarget)) onOpenChange(false);
+    };
+    wrap?.addEventListener('focusout', onLeave);
     document.addEventListener('pointerdown', onDoc);
     document.addEventListener('keydown', onKey);
     return () => {
+      wrap?.removeEventListener('focusout', onLeave);
       document.removeEventListener('pointerdown', onDoc);
       document.removeEventListener('keydown', onKey);
     };

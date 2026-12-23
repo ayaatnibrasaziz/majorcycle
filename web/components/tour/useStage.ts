@@ -246,6 +246,17 @@ export function useStage({
       return null;
     };
 
+    /**
+     * The same, asked of the page again when the FIRST match has changed. ⚠️ Sorting moves the
+     * rows without replacing them, so the remembered first stock was still in the page and still
+     * matched, 160px further down: step 9 scrolled a phone held sideways to it and then back
+     * (2026-12-23). `querySelector` stops at the first match, so this costs next to nothing.
+     */
+    const firstVisible = (sel: string): HTMLElement | null => {
+      if (document.querySelector(sel) !== (memo.get(sel)?.els[0] ?? null)) memo.delete(sel);
+      return visible(sel);
+    };
+
     /** Press one of the page's own buttons for the reader (a tab, Max), 3 a second at most. */
     const tap = (sel: string) => {
       const t = performance.now();
@@ -383,6 +394,10 @@ export function useStage({
       put(cardEl, 'width', `${phone || !place ? cardW : Math.min(cardW, place.w)}px`);
       const cardH = cardEl.offsetHeight;
       const ready = key.current;
+      // ⚠️ Never past the right edge on the way: a wider step's card takes its width at once,
+      // so it hung off the screen for the first quarter second of its glide, at step 9 on a
+      // tablet and, with the next page still loading, at step 6 on a laptop (2026-12-23).
+      const onScreenX = (x: number, goal: number) => Math.min(x, Math.max(goal, vw - 8 - cardEl.offsetWidth));
 
       if (!lit) {
         // Nothing to light yet, or any more: the card waits at the foot, or in the middle.
@@ -392,7 +407,8 @@ export function useStage({
           x: (vw - cardEl.offsetWidth) / 2,
           y: Math.max(top + 6, phone ? vh - bottom - 10 - cardH : (vh - cardH) / 2),
         });
-        put(cardEl, 'translate', `${Math.round(foot.x)}px ${Math.round(foot.y)}px`);
+        const x = onScreenX(foot.x, (vw - cardEl.offsetWidth) / 2);
+        put(cardEl, 'translate', `${Math.round(x)}px ${Math.round(foot.y)}px`);
         ringShown.current = false;
         layout = { step: '', all: '' };
         place = null;
@@ -410,7 +426,7 @@ export function useStage({
       const pending = scroll ? scroll.to - window.scrollY : 0;
       const settled = (b: Box): Box => ({ ...b, t: b.t - pending });
       const litBox = boxOf(lit);
-      const must = boxOf((aim?.must ? visible(aim.must) : null) ?? lit);
+      const must = boxOf((aim?.must ? firstVisible(aim.must) : null) ?? lit);
       must.h = Math.min(must.h, aim?.peek ?? 260); // a tall list needs only its beginning in sight
       const forStep = `${ready}|${vw}|${Math.round(vh / 120)}|${seen.mode}`;
       const all = `${forStep}|${cardH}|${Math.round((litBox.t + window.scrollY) / 4)}|${Math.round(Math.min(litBox.h, 1200) / 4)}`;
@@ -467,38 +483,6 @@ export function useStage({
       // "Show results" and the reader could neither press nor scroll to it (owner,
       // 2026-12-19). A pop-up's own backdrop dims what is behind it anyway.
       const modal = inSheet || !!document.querySelector('[role="dialog"][data-state="open"]');
-      // ⚠️ While the light is MOVING, a bar it is passing over stays under it (owner,
-      // 2026-12-20). Step 6 to 7 shrinks the light from the ranked list up past the Results
-      // toolbar to "Constructive or better", and the lifted toolbar hid the light on its way:
-      // the search box covered the very thing the reader was meant to follow. Once the light
-      // has landed the bar is lifted again, which changes nothing where the light is not.
-      // Only a bar that was ALREADY under the light: one lifted and dimmed until now (the
-      // phone's tab bar under a tall list) would flash bright for the move and dim again.
-      // ⚠️ Asked of where the light IS, not of whether it is moving (owner, 2026-12-20, a
-      // 1536 x 647 window): the step changes a few frames before the move begins, and a
-      // rule that waited for the move let the bar go in those frames and never took it back.
-      const moving = ringShown.current ? ringBox.current : null;
-      const crossing = (bar: HTMLElement) => {
-        if (!moving || !bar.hasAttribute('data-tour-holds')) return false;
-        const r = bar.getBoundingClientRect();
-        return moving.l < r.right && moving.l + moving.w > r.left && moving.t < r.bottom && moving.t + moving.h > r.top;
-      };
-      // ⚠️ And the Results toolbar is only a bar while it is PINNED under the header. Resting
-      // in the page it is ordinary content, and lifting it there put it over the light on its
-      // way from step 7 down to the Sort row, which sits just below it (2026-12-23: the light
-      // vanished behind the search box for two frames). Nothing slides under a bar at rest.
-      const atRest = (bar: HTMLElement) =>
-        bar.matches('.results-toolbar') &&
-        (getComputedStyle(bar).position !== 'sticky' || bar.getBoundingClientRect().top > under + 1);
-      for (const bar of bars()) {
-        // A bar INSIDE the lit area (the Results toolbar inside the ranked list at step 6)
-        // is part of what is lit; dimming it left a dull strip inside a bright frame.
-        if (modal || bar.contains(lit) || lit.contains(bar) || crossing(bar) || atRest(bar)) put(bar, 'data-tour-holds', '');
-        else if (bar.hasAttribute('data-tour-holds')) {
-          bar.removeAttribute('data-tour-holds');
-          written.get(bar)?.delete('data-tour-holds');
-        }
-      }
       const raw = boxOf(lit);
       const goal: Box = {
         l: Math.max(4, raw.l - pad),
@@ -570,12 +554,54 @@ export function useStage({
       // On a screen glide the light aims at where the control will be when the scroll ends.
       const left = onScreen && scroll ? scroll.to - window.scrollY : 0;
       const dest = left ? { ...goal, t: goal.t - left } : goal;
+      // Where the light was last frame; on a new page, the card it sets out from.
+      const before = glide.at === now ? glide.from : ringBox.current;
       ringBox.current =
         from && g < 1
           ? { l: mix(from.l, dest.l), t: mix(from.t, dest.t), w: mix(from.w, dest.w), h: mix(from.h, dest.h) }
           : goal;
       paint(ringEl, onScreen ? ringBox.current : cut(ringBox.current), onPage && !onScreen);
       if (!onScreen && glide.screen) glide.screen = false;
+      /*
+       * ⚠️ ONE RULE for the bars (owner, 2026-12-23: "every time I am finding a new one").
+       * A bar covers the light only where the light RESTS under it; a light passing a bar
+       * on its way goes over it. Each earlier fix named one bar and one move (6 to 7, 7 to 8)
+       * and the next move broke the same way: 9 to 10 went behind the stock page's tabs at
+       * every size, and a phone held sideways lost the light behind the header at four more.
+       * e2e/tour-light.spec.ts reads every frame of every move, both ways, at eleven sizes.
+       *
+       * Decided AFTER the ring's box for this frame, so the bar never trails it by a frame.
+       */
+      const overlap = (bar: DOMRect, b: Box | null) =>
+        b && b.l < bar.right && b.l + b.w > bar.left ? Math.min(b.t + b.h, bar.bottom) - Math.max(b.t, bar.top) : 0;
+      // Where the light will be once the page has finished scrolling.
+      const rest: Box = { ...goal, t: goal.t - (scroll ? scroll.to - window.scrollY : 0) };
+      for (const bar of bars()) {
+        const r = bar.getBoundingClientRect();
+        const held = bar.hasAttribute('data-tour-holds');
+        // A bar resting in the page (the toolbar, the stock tabs before they stick) is
+        // ordinary content: nothing slides under it, so it is never lifted.
+        const inPage = bar.matches('.results-toolbar, .stock-tabs');
+        const atRest = inPage && (getComputedStyle(bar).position !== 'sticky' || r.top > under + 1);
+        // Such a bar is pinned only while the page is past it, so a control ABOVE it on the
+        // page cannot end up under it, wherever the two are while the page still scrolls.
+        const above = inPage && !!(bar.compareDocumentPosition(lit) & Node.DOCUMENT_POSITION_PRECEDING);
+        const passing =
+          // The light travelling, or the tour's own scroll still carrying it.
+          (g < 1 || !!scroll) &&
+          overlap(r, ringBox.current) > 0 &&
+          // Resting under it, more than by the ring's own margin: there it slides under.
+          (above || overlap(r, rest) <= pad + 2) &&
+          // Already under it (the tab bar under a tall list): it would flash bright and dim again.
+          (held || overlap(r, before) <= pad + 2);
+        // A bar INSIDE the lit area (the Results toolbar inside the ranked list at step 6)
+        // is part of what is lit; dimming it left a dull strip inside a bright frame.
+        if (modal || bar.contains(lit) || lit.contains(bar) || atRest || passing) put(bar, 'data-tour-holds', '');
+        else if (held) {
+          bar.removeAttribute('data-tour-holds');
+          written.get(bar)?.delete('data-tour-holds');
+        }
+      }
       const round = parseFloat(getComputedStyle(lit).borderTopLeftRadius) || 6;
       put(ringEl, 'border-radius', `${round + pad}px`);
       const inner = aim?.press ? visible(aim.press) : null;
@@ -598,10 +624,7 @@ export function useStage({
         const most = vh - bottom - 8 - cardH;
         const want = Math.min(most, Math.max(top + 6, y));
         const at = glideCard({ x: place.x, y: want }, scrolled);
-        // ⚠️ Never past the right edge on the way: step 9's card is 100px wider than step 8's
-        // and takes its width at once, so on a tablet it hung off the screen for the first
-        // quarter second of its glide (2026-12-23).
-        const x = Math.min(at.x, Math.max(place.x, vw - 8 - cardEl.offsetWidth));
+        const x = onScreenX(at.x, place.x);
         put(cardEl, 'translate', `${Math.round(x)}px ${Math.round(at.y)}px`);
       } else {
         lastY = lastShownY = cardY.current = null;

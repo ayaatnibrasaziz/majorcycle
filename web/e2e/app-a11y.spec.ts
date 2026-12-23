@@ -681,6 +681,9 @@ test.describe('the PAID product is accessible', () => {
     await box.getByRole('button', { name: /^More filters/ }).click();
     await box.getByRole('button', { name: '+ Add filter' }).click();
     await expect(box.locator('.adv-rule')).toHaveCount(1);
+    // Start the walk where a reader's focus is, at the top of the panel: it closes when they
+    // tab out of its far end, so a walk begun at its last control would measure none of it.
+    if (wide) await box.focus();
     await check(`/results, filters open (entitled, ${width}px)`);
     await page.keyboard.press('Escape');
     await expect(box).toHaveCount(0);

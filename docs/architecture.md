@@ -2333,7 +2333,9 @@ Seventeen steps standing on the LIVE pages, not on copies of them.
   instead. Before this, a ring repainted every frame lagged a phone's scroll and was clipped at the header,
   so it slid off its target and came back. The bars (header, phone tab bar, stock tabs, results toolbar)
   are lifted above the dim and dimmed themselves, so the ring passes UNDER them; a bar holding the lit
-  control is marked `data-tour-holds` and stays lit. The wheel/touch holds are registered only while a
+  control is marked `data-tour-holds` and stays lit. **A bar covers the light only where the light RESTS
+  under it (2026-12-23):** while the light travels, or the tour's own scroll carries it, a bar in its way is
+  held down, and a bar resting in the page is never lifted (`e2e/tour-light.spec.ts`). The wheel/touch holds are registered only while a
   window is up: a non-passive touch listener makes every phone scroll wait for the main thread.
   Measured with a per-frame sampler at 320/375/768/1280, 4x CPU: 0 px between ring and target on every
   step, except one frame at the moment the Results toolbar sticks during a fast flick.

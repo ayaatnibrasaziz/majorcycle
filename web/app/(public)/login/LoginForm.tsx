@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formErrorReason, track } from '@/lib/analytics';
-import { createBrowserClient } from '@/lib/supabase/client';
+import { CLIENT_LOAD_FAILED, loadSupabase, useWarmSupabase } from '@/lib/supabase/later';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { safeNextPath, withTourMark } from '@/lib/url';
 import { adoptEarlyInput, useHydrated } from '@/lib/useHydrated';
@@ -90,6 +90,7 @@ export function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const captcha = useCaptcha('login');
+  useWarmSupabase();
   const hash =useSyncExternalStore(subscribeToHash, readHash, noHashOnTheServer);
   const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
   const hashFailure = linkFailure(
@@ -110,7 +111,13 @@ export function LoginForm() {
       setLoading(false);
       return;
     }
-    const supabase = createBrowserClient();
+    const client = await loadSupabase().catch(() => null);
+    if (!client) {
+      setError(CLIENT_LOAD_FAILED);
+      setLoading(false);
+      return;
+    }
+    const supabase = client.createBrowserClient();
     const { error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -190,16 +197,19 @@ export function LoginForm() {
           </div>
         )}
 
-        {captcha.widget}
-
         <Button
           type="submit"
           size="lg"
           disabled={loading || !hydrated || captcha.failed}
-          className="w-full mt-1"
+          className="w-full mt-5"
         >
           {captcha.waiting ? CHECKING_LABEL : loading ? 'Signing in…' : 'Sign in'}
         </Button>
+
+        {/* ⚠️ BELOW the button: when Cloudflare does draw its box, it must not push the
+            button away from a finger already on its way (2026-12-23). The two margins
+            keep the form exactly as it was while there is nothing to draw. */}
+        <div className="-mb-4">{captcha.widget}</div>
       </form>
 
       <AuthDivider />

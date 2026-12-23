@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { FolderSearch, Loader2, SearchX, Sparkles } from 'lucide-react';
 
-import { useAnalysis } from '@/lib/analysis';
+import { useAnalysis, useRunRestored } from '@/lib/analysis';
 import { track } from '@/lib/analytics';
 import { horizonQueryFromRequest } from '@/lib/horizon';
 import { downloadCsv, toCsv } from '@/lib/ratings';
@@ -71,6 +71,8 @@ export function Results({
   const { example } = analysis;
   const { results, unavailable, params, runMeta, progress } =
     exampleOnly && !example ? NOTHING_YET : analysis;
+  const looked = useRunRestored();
+  const restored = looked || !!example || exampleOnly;
 
   const rows = useMemo(() => buildRows(results, lookup), [results, lookup]);
 
@@ -139,11 +141,22 @@ export function Results({
   }, []);
 
   const markets = useMemo(() => runMarkets(rows), [rows]);
-  const filtered = useMemo(() => applyFilters(rows, filter), [rows, filter]);
+  // ⚠️ THE LIST FOLLOWS THE CONTROLS, one beat later (2026-12-23). The button a reader
+  // pressed is drawn first and the list re-orders behind it: sorting a full screen held a
+  // mid-range phone for 0.7 s, and a slow laptop for 2.6 s, with nothing on screen to say
+  // the press had landed. Everything that describes the LIST reads these; every control
+  // reads the state itself.
+  const listFilter = useDeferredValue(filter);
+  const listSortKey = useDeferredValue(sortKey);
+  const listSortAsc = useDeferredValue(sortAsc);
+  const listView = useDeferredValue(viewMode);
+  const listBehind =
+    listFilter !== filter || listSortKey !== sortKey || listSortAsc !== sortAsc || listView !== viewMode;
+  const filtered = useMemo(() => applyFilters(rows, listFilter), [rows, listFilter]);
   // The map follows every filter EXCEPT the tier list, which it draws as its legend:
   // a tier switched off must still have a chip to switch it back on.
-  const mapRows = useMemo(() => applyFilters(rows, { ...filter, hiddenTiers: [] }), [rows, filter]);
-  const sorted = useMemo(() => sortRows(filtered, sortKey, sortAsc), [filtered, sortKey, sortAsc]);
+  const mapRows = useMemo(() => applyFilters(rows, { ...listFilter, hiddenTiers: [] }), [rows, listFilter]);
+  const sorted = useMemo(() => sortRows(filtered, listSortKey, listSortAsc), [filtered, listSortKey, listSortAsc]);
 
   // A Market choice is offered only when the run spans more than one market. A run's
   // rows only ever grow, so a market that was offered never stops being offered and a
@@ -191,16 +204,20 @@ export function Results({
   // ⚠️ Not while the tour is showing the page (owner, 2026-12-20): the tour scrolls the page
   // itself, and this jump fought it, so step 7's filter sent the page 270px in one frame on a
   // phone before the tour scrolled it back.
-  const toList = () => {
+  const toList = useCallback(() => {
     if (document.documentElement.dataset.tour) return;
     tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  }, []);
 
   // A tier badge on a row or card: just that tier, and its chip says so.
-  const onTierFilter = (label: OverallLabel) => {
-    setFilter((f) => onlyTier(f, label));
-    toList();
-  };
+  // Stable, because every row holds it: a new one each time would redraw them all.
+  const onTierFilter = useCallback(
+    (label: OverallLabel) => {
+      setFilter((f) => onlyTier(f, label));
+      toList();
+    },
+    [setFilter, toList],
+  );
 
   const onToggleTier = (label: OverallLabel) => setFilter((f) => toggleTier(f, label));
 
@@ -234,6 +251,15 @@ export function Results({
           </Link>{' '}
           and choose Take the tour.
         </div>
+      </div>
+    );
+  }
+  // Not read back yet: say so, never "No analysis run yet" (lib/analysis.tsx, `useRunRestored`).
+  if (!restored) {
+    return (
+      <div className="results-empty" role="status" data-results-opening>
+        <Loader2 className="results-empty-icon animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        <div className="results-empty-title">Opening your results</div>
       </div>
     );
   }
@@ -295,7 +321,7 @@ export function Results({
   // ── Populated ──────────────────────────────────────────────────────────────
   // ⚠️ No <h1> here: the page's one h1 is the header's "Results". This component used
   // to add a second, visually hidden — two h1s on one page.
-  const filteredView = isFilterActive(filter);
+  const filteredView = isFilterActive(listFilter);
   return (
     <div className="results-layout">
       {example ? (
@@ -330,7 +356,7 @@ export function Results({
         <SkippedTickers unavailable={unavailable} lookup={lookup} statusMap={skippedStatus} horizonQuery={horizonQuery} />
       )}
 
-      <div ref={tableRef} className="results-list" data-results-list>
+      <div ref={tableRef} className="results-list" data-results-list aria-busy={listBehind || undefined}>
         <ResultsToolbar
           rows={rows}
           markets={markets}
@@ -368,7 +394,7 @@ export function Results({
         {sorted.length > 0 ? (
           <ResultsTable
             rows={sorted}
-            viewMode={viewMode}
+            viewMode={listView}
             sortKey={sortKey}
             sortAsc={sortAsc}
             onSort={onSort}

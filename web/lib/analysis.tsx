@@ -546,6 +546,33 @@ const setLapsed = storeSetter('lapsed');
 const setInterrupted = storeSetter('interrupted');
 
 /*
+ * Whether this tab has looked for a saved screen yet. `false` in the server's HTML and until
+ * the scripts run, which on a slow phone is seconds: an empty `results` there means "not read
+ * yet", not "none" (CLAUDE.md 11e). Results said "No analysis run yet" to a reader refreshing
+ * their own screen, for up to 6 s (2026-12-23).
+ *
+ * ⚠️ ITS OWN CHANNEL, not a field of the store above. That store is read by the provider
+ * around EVERY signed-in page, so this one flip re-rendered the stock page while it was still
+ * arriving, and React drew its streamed sections a second time (caught by CI, same day).
+ */
+let restored = false;
+const restoredListeners = new Set<() => void>();
+function setRestored() {
+  if (restored) return;
+  restored = true;
+  for (const l of restoredListeners) l();
+}
+export const useRunRestored = () =>
+  useSyncExternalStore(
+    (l) => {
+      restoredListeners.add(l);
+      return () => restoredListeners.delete(l);
+    },
+    () => restored,
+    () => false,
+  );
+
+/*
  * The onboarding tour's EXAMPLE screen (lib/tour/progress.ts, `usesExample`): a stored real
  * screen laid over this tab's own results while the tour shows it.
  *
@@ -613,7 +640,10 @@ export function AnalysisProvider({
     // and reading would put an older stored run over a newer one in memory.
     if (hydratedFor === ownerId) return;
     hydratedFor = ownerId;
-    if (store.progress.running) return;
+    if (store.progress.running) {
+      setRestored();
+      return;
+    }
     const read = (raw: string | null): AnalysisSnapshot | null => {
       if (!raw) return null;
       const snap = JSON.parse(raw) as AnalysisSnapshot;
@@ -639,6 +669,8 @@ export function AnalysisProvider({
     } catch {
       // Ignore corrupt/unavailable storage.
     }
+    // Last, whatever was found: the answer is now known, even when it is "nothing".
+    setRestored();
   }, [ownerId, lastRunKey, applySnapshot]);
 
   // Another tab of the same account finished a run: show it here too, unless this tab

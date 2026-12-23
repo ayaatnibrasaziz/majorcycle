@@ -60,8 +60,12 @@ async function closeSheet(page: Page): Promise<void> {
   await expect(page.locator('[data-filter-sheet]')).toHaveCount(0);
 }
 
-const firstColumn = (page: Page) =>
-  page.locator('.result-card .result-card-ticker').allTextContents();
+/** The list follows its controls by a beat (Results.tsx, `useDeferredValue`) and says so. */
+const caughtUp = (page: Page) => expect(page.locator('[data-results-list][aria-busy]')).toHaveCount(0);
+const firstColumn = async (page: Page) => {
+  await caughtUp(page);
+  return page.locator('.result-card .result-card-ticker').allTextContents();
+};
 
 test.describe('the Results page on a phone', () => {
   test.describe.configure({ mode: 'serial' });
@@ -106,6 +110,7 @@ test.describe('the Results page on a phone', () => {
       await openSheet(page);
       await page.getByRole('button', { name: mode, exact: true }).click();
       await closeSheet(page);
+      await caughtUp(page);
       const shown = await page.locator('.result-card').first().locator('.result-card-band').allTextContents();
       expect(shown.map((s) => s.trim()), `${mode} view`).toEqual(groups);
     }
@@ -116,6 +121,7 @@ test.describe('the Results page on a phone', () => {
     await openSheet(page);
     await page.getByRole('button', { name: 'Full', exact: true }).click();
     await closeSheet(page);
+    await caughtUp(page);
     // The page builds ONE layout at a time (cards below 1024px, the table above), so the
     // cards are read here and the table after widening the window: same run, same
     // detail level, the same component's state.
@@ -436,6 +442,55 @@ test.describe('the Results page on a phone', () => {
     await expect(page.getByText('Your last run did not finish.')).toHaveCount(0);
   });
 
+  test('a refresh never says there is no analysis while the saved one is being read', async ({ page }) => {
+    await openResults(page, 375);
+    // The scripts arrive late, as on a slow phone: what shows meanwhile is the server's HTML.
+    await page.route('**/_next/static/**/*.js*', async (route) => {
+      await new Promise((r) => setTimeout(r, 2_500));
+      await route.continue();
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-results-opening]')).toBeVisible();
+    await expect(page.getByText('No analysis run yet')).toHaveCount(0);
+    await expect(page.locator('.result-card')).toHaveCount(RUN_SNAPSHOT_ROWS, { timeout: 60_000 });
+    await expect(page.locator('[data-results-opening]')).toHaveCount(0);
+  });
+
+  test('sorting moves the rows without rebuilding them', async ({ page }) => {
+    // React hangs each element's props on the element. The same object after a sort means
+    // that row was moved, not drawn again (2026-12-23: 0.7 s on a phone, 2.6 s on a slow laptop).
+    const props = (sel: string) =>
+      page.evaluate((s) => {
+        const w = window as unknown as { __kept?: Map<Element, unknown> };
+        const of = (el: Element) =>
+          (el as unknown as Record<string, unknown>)[Object.keys(el).find((k) => k.startsWith('__reactProps$'))!];
+        const els = [...document.querySelectorAll(s)];
+        if (!w.__kept) {
+          w.__kept = new Map(els.map((el) => [el, of(el)]));
+          return -1;
+        }
+        const redrawn = els.filter((el) => w.__kept!.get(el) !== of(el)).length;
+        w.__kept = undefined;
+        return redrawn;
+      }, sel);
+    const order = (sel: string) => page.locator(sel).allTextContents();
+
+    await openResults(page, 375);
+    let was = await order('.result-card-ticker');
+    expect(await props('.result-card-open')).toBe(-1);
+    await page.locator('[data-sort="cyclePos"]').click();
+    // CONTROL: the order did change, or "nothing was rebuilt" would be true of a dead button.
+    await expect.poll(() => order('.result-card-ticker')).not.toEqual(was);
+    expect(await props('.result-card-open')).toBe(0);
+
+    await openResults(page, 1280);
+    was = await order('.results-table .ticker-cell');
+    expect(await props('.results-table tbody tr')).toBe(-1);
+    await page.locator('th[data-col="cyclePos"]').click();
+    await expect.poll(() => order('.results-table .ticker-cell')).not.toEqual(was);
+    expect(await props('.results-table tbody tr')).toBe(0);
+  });
+
   test('cards run to 1023px with the pop-up; from 1024px the table, the Filter panel and headings', async ({ page }) => {
     await openResults(page, 768);
     // Below 1024px the table is not built at all, not merely hidden.
@@ -456,9 +511,19 @@ test.describe('the Results page on a phone', () => {
     await expect(panel.getByLabel('Sort by')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Bearish' }).click();
     await expect(page.locator('.results-table tbody tr')).toHaveCount(RUN_SNAPSHOT_ROWS - 1);
+    await caughtUp(page);
+    // A keyboard reader keeps their place: the panel takes focus when it opens, never again.
+    await expect(panel.getByRole('button', { name: 'Bearish' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     await expect(page.locator('[data-filter-trigger-wide]')).toBeFocused();
     await expect(page.locator('[data-filter-trigger-wide] .tool-badge')).toContainText('1');
+
+    // Tabbing past its last control closes it, or the reader would be on the table under it.
+    await page.locator('[data-filter-trigger-wide]').click();
+    await expect(panel).toBeFocused();
+    for (let i = 0; i < 40 && (await panel.count()); i++) await page.keyboard.press('Tab');
+    await expect(panel).toHaveCount(0);
+    expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
   });
 });

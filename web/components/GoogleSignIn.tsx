@@ -6,7 +6,7 @@ import Script from 'next/script';
 import { Loader2 } from 'lucide-react';
 import { GoogleButton } from '@/components/GoogleButton';
 import { track } from '@/lib/analytics';
-import { createBrowserClient } from '@/lib/supabase/client';
+import { CLIENT_LOAD_FAILED, loadSupabase } from '@/lib/supabase/later';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { getSiteURL, safeNextPath, withTourMark } from '@/lib/url';
 
@@ -127,7 +127,13 @@ export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' 
   const handleCredential = useCallback(
     async (response: CredentialResponse) => {
       setSigningIn(true);
-      const supabase = createBrowserClient();
+      const client = await loadSupabase().catch(() => null);
+      if (!client) {
+        setSigningIn(false);
+        onError(CLIENT_LOAD_FAILED);
+        return;
+      }
+      const supabase = client.createBrowserClient();
       const { data, error } = await supabase.auth.signInWithIdToken({
         provider: 'google',
         token: response.credential,
@@ -219,8 +225,9 @@ export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' 
 
   // Fallback only — classic redirect flow when no client ID is configured yet.
   const handleRedirectFallback = useCallback(async () => {
-    const supabase = createBrowserClient();
-    const { error } = await supabase.auth.signInWithOAuth({
+    const client = await loadSupabase().catch(() => null);
+    if (!client) return onError(CLIENT_LOAD_FAILED);
+    const { error } = await client.createBrowserClient().auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${getSiteURL()}/auth/callback?next=${encodeURIComponent(safeNextPath(next))}`,
@@ -300,10 +307,13 @@ export function GoogleSignIn({ next, onError, disabled, label = 'continue_with' 
       />
       {/* Google renders its official button into this container. It lives in a
           cross-origin iframe, so it can't be custom-styled — width is matched
-          to the container for mobile (375px) responsiveness. */}
+          to the container for mobile (375px) responsiveness.
+          ⚠️ A FIXED height (2026-12-23): while it loads, Google holds two buttons in here
+          for a frame, and `min-h` let that push everything below down 36px and back. */}
       <div
         ref={buttonRef}
-        className={`justify-center min-h-[44px] ${signingIn ? 'hidden' : 'flex'}`}
+        data-google-button
+        className={`justify-center h-[44px] ${signingIn ? 'hidden' : 'flex'}`}
         aria-busy={!scriptReady}
       />
       {signingIn && (
