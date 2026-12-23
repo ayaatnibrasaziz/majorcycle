@@ -4,12 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
 
-import { sendWelcomeEmail } from '@/lib/email/welcomeEmail';
+import { queueWelcomeEmail } from '@/lib/email/welcomeQueue';
 import { clientIpFrom, metaWebsiteEvent, sendToMeta } from '@/lib/metaServer';
 import { SIGNED_IN_LAYOUT, SITE_ORIGIN } from '@/lib/url';
 import { acknowledgeWriteDecision } from '@/lib/entitlement';
 import { reportIssue } from '@/lib/observability';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import type { TourProgress } from '@/lib/tour/progress';
 
 /**
@@ -91,15 +91,13 @@ export async function acknowledgeDisclaimer(): Promise<{ ok: boolean }> {
     return { ok: false };
   }
 
-  // The ONE welcome email (lib/email/welcomeEmail.ts), scheduled for tomorrow. Here
-  // because this write happens exactly once per account — it is write-once above —
-  // so the email cannot be sent twice; its idempotency key is a second guard. A failed
-  // send is logged inside and never stops the reader getting past the modal.
-  // `after()`: sent once the reader is already past the modal, so a slow email service
-  // can never hold them on it.
+  // The ONE welcome email, owed from here because this write happens exactly once per
+  // account. The daily cron sends it tomorrow if the account still exists
+  // (lib/email/welcomeQueue.ts). A failure is logged inside, and `after()` means it can
+  // never hold the reader on the modal.
   const email = user.email;
   if (email) {
-    after(() => sendWelcomeEmail({ to: email, name: existing?.display_name ?? null, userId: user.id }));
+    after(() => queueWelcomeEmail(createAdminClient(), { userId: user.id, to: email }));
   }
 
   // Meta: THE registration — the only copy Meta gets (lib/metaPixel.ts). It fires here,

@@ -19,8 +19,8 @@ import { TRIAL_PERIOD_DAYS } from '@/lib/stripe';
  * day. Changing the example means changing all three together (CLAUDE.md 11c-v, 11k).
  *
  * Triggered by `acknowledgeDisclaimer` — the write-once first-login record — so it can
- * only be scheduled once per account. The Resend idempotency key is the user id as a
- * second guard. noreply@ is unmonitored, so the email invites questions through
+ * only be queued once per account; the daily cron sends it, and only while the account
+ * still exists (lib/email/welcomeQueue.ts). The Resend idempotency key is a second guard. noreply@ is unmonitored, so the email invites questions through
  * /contact, never a reply.
  */
 
@@ -39,8 +39,11 @@ export const WELCOME_EXAMPLE = {
   asOf: '20 December 2026',
 } as const;
 
-/** Sent this long after the first sign-in, so it never lands on top of the confirmation email. */
-export const WELCOME_DELAY_HOURS = 24;
+/**
+ * The soonest it may go out after the first sign-in. The cron that sends it runs once a
+ * day (03:00 UTC, 11 am in Manila), so it arrives 12 to 36 hours on: the next day.
+ */
+export const WELCOME_DELAY_HOURS = 12;
 
 /** Opens the onboarding tour on arrival (components/tour/TourHost.tsx reads it). */
 export const WELCOME_TOUR_PATH = '/run#tour';
@@ -182,23 +185,20 @@ export function welcomeEmailAllowed(vercelEnv: string | undefined, to: string): 
   return vercelEnv === 'production' && !RESERVED_DOMAIN.test(to.trim());
 }
 
-/** Schedule the welcome email for tomorrow. Never throws (sendBrandEmail does not). */
+/** Send the welcome email now. Never throws (sendBrandEmail does not). */
 export async function sendWelcomeEmail(opts: {
   to: string;
   name: string | null;
   userId: string;
-  now?: Date;
 }): Promise<boolean> {
   // Production only. The e2e suite signs up throwaway `@example.com` accounts and
-  // presses the first-login button; scheduling real mail to them from a dev server or
+  // presses the first-login button; sending real mail to them from a dev server or
   // a preview would bounce, and bounces cost the sending domain its reputation.
   if (!welcomeEmailAllowed(process.env['VERCEL_ENV'], opts.to)) return false;
   const email = buildWelcomeEmail(opts.name);
-  const when = new Date((opts.now ?? new Date()).getTime() + WELCOME_DELAY_HOURS * 3_600_000);
   return sendBrandEmail({
     to: opts.to,
     ...email,
     idempotencyKey: `welcome:${opts.userId}`,
-    scheduledAt: when.toISOString(),
   });
 }
