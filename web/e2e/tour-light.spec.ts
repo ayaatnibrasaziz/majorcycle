@@ -64,8 +64,9 @@ async function watch(page: Page) {
   });
 }
 
-const readMove = (page: Page): Promise<Move> =>
-  page.evaluate(() => {
+/** `fromWindow`: the light opens as the whole screen there, which is not resting under a bar. */
+const readMove = (page: Page, fromWindow = false): Promise<Move> =>
+  page.evaluate((fromWindow) => {
     type R = { l: number; t: number; r: number; b: number };
     type F = { ring: R; bars: Record<string, { box: R; over: boolean }>; moving: boolean; off: boolean; sy: number; at: string };
     const w = window as unknown as { __light: F[] };
@@ -80,7 +81,7 @@ const readMove = (page: Page): Promise<Move> =>
     const last = film[film.length - 1];
     const behind = Object.keys(last?.bars ?? {}).flatMap((bar) => {
       // The ring's own margin may touch a bar; more than that at either end means it rests there.
-      if (!first || !last || under(first, bar) > 8 || under(last, bar) > 8) return [];
+      if (!first || !last || (!fromWindow && under(first, bar) > 8) || under(last, bar) > 8) return [];
       const hidden = film.filter((f) => f.moving && f.bars[bar]?.over && under(f, bar) > 8);
       // One frame is this test's own press, which may nudge a half-shown row into view.
       return hidden.length > 1 ? [{ bar, frames: hidden.length, worst: Math.round(Math.max(...hidden.map((f) => under(f, bar)))) }] : [];
@@ -91,7 +92,7 @@ const readMove = (page: Page): Promise<Move> =>
     const [lo, hi] = [Math.min(here[0]?.sy ?? 0, last?.sy ?? 0), Math.max(here[0]?.sy ?? 0, last?.sy ?? 0)];
     const past = Math.round(here.reduce((n, f) => Math.max(n, lo - f.sy, f.sy - hi), 0));
     return { past, frames: film.length, moving: film.filter((f) => f.moving).length, behind, off: film.filter((f) => f.off).length };
-  });
+  }, fromWindow);
 
 const step = async (page: Page) => Number(await page.locator('[data-tour-root]').getAttribute('data-step'));
 
@@ -104,7 +105,7 @@ for (const [width, height] of SIZES) {
     test(`${width}x${height}, ${way}: the light is never behind a bar, and the page never overshoots`, async ({ page }) => {
       test.setTimeout(240_000);
       page.setDefaultTimeout(30_000);
-      const at = way === 'forward' ? 3 : 15;
+      const at = way === 'forward' ? 2 : 15;
       let u: ThrowawayUser | null = null;
       try {
         u = await createThrowawayUser(`light${width}`, {
@@ -116,6 +117,13 @@ for (const [width, height] of SIZES) {
         await watch(page);
         await signInAs(page, u.email, u.password);
         await settled(page);
+        // Arrive at 16 from 15, as a reader does: opened cold there, Back has no figures to
+        // show for 12 to 15 and skips them.
+        if (way === 'back') {
+          await act(page, 15);
+          await expect(page.locator('[data-tour-root]')).toHaveAttribute('data-step', '16', { timeout: 60_000 });
+          await settled(page);
+        }
         const faults: string[] = [];
         let moved = 0;
         let moves = 0;
@@ -124,11 +132,14 @@ for (const [width, height] of SIZES) {
           if (way === 'forward' ? from >= 15 : from <= 3) break;
           await readMove(page);
           if (way === 'forward') await act(page, from, { finger: true });
-          else await page.locator('[data-tour-card]').getByRole('button', { name: /^back$/i }).click();
+          else {
+            // By code: on a phone Next's own development badge, which never ships, sits on it.
+            await page.locator('[data-tour-root]').getByRole('button', { name: /^back$/i }).dispatchEvent('click');
+          }
           await expect(page.locator('[data-tour-root]')).not.toHaveAttribute('data-step', String(from), { timeout: 60_000 });
           await settled(page);
           const to = await step(page);
-          const m = await readMove(page);
+          const m = await readMove(page, from === 2 || from === 16);
           moves += 1;
           moved += m.moving;
           for (const b of m.behind) faults.push(`${from} to ${to}: ${b.frames} of ${m.moving} moving frames behind the ${b.bar} (up to ${b.worst}px)`);
@@ -137,7 +148,7 @@ for (const [width, height] of SIZES) {
         }
         if (process.env.LIGHT_LOG) console.log(`LIGHT ${width}x${height} ${way}: ${moves} moves, ${moved} frames :: ${faults.join(' ; ') || 'clean'}`);
         // CONTROLS: it went the whole way, and it was watching while things moved.
-        expect(moves).toBeGreaterThanOrEqual(9);
+        expect(moves).toBeGreaterThanOrEqual(10);
         expect(moved).toBeGreaterThan(moves * 5);
         expect(faults).toEqual([]);
       } finally {

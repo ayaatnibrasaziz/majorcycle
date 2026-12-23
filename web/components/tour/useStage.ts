@@ -193,6 +193,8 @@ export function useStage({
     let lastSy = 0;
     let cardGlide: { from: Pt; at: number; ms: number } | null = null;
     const REFLOW_PX = 16;
+    /** The light set out from a full window: it opens as the whole screen and closes in. */
+    let fromWindow = false;
     /** Where the card is drawn this frame: `want`, reached by a glide when it jumped. */
     const glideCard = (want: Pt, scrolled = 0): Pt => {
       const now = performance.now();
@@ -509,10 +511,12 @@ export function useStage({
       const scrolled = sy - lastSy;
       if (glide.to !== aim!.lit) {
         let from = ringBox.current;
+        fromWindow = false;
         if (!ringShown.current) {
           // Coming back on: start from the card, the last thing the reader looked at.
           const c = cardEl.getBoundingClientRect();
           const seenCard = c.width > 0 && Number(getComputedStyle(cardEl).opacity) > 0.05;
+          fromWindow = !seenCard;
           from = seenCard ? { l: c.left, t: c.top, w: c.width, h: c.height } : { l: 0, t: 0, w: vw, h: vh };
         }
         const dist = from
@@ -555,7 +559,9 @@ export function useStage({
       const left = onScreen && scroll ? scroll.to - window.scrollY : 0;
       const dest = left ? { ...goal, t: goal.t - left } : goal;
       // Where the light was last frame; on a new page, the card it sets out from.
-      const before = glide.at === now ? glide.from : ringBox.current;
+      // Out of a full window it was nowhere yet: opening as the whole screen is not resting
+      // under the header, so the header stays down until the light has closed in past it.
+      const before = glide.at !== now ? ringBox.current : fromWindow ? null : glide.from;
       ringBox.current =
         from && g < 1
           ? { l: mix(from.l, dest.l), t: mix(from.t, dest.t), w: mix(from.w, dest.w), h: mix(from.h, dest.h) }
