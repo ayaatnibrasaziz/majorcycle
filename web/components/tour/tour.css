@@ -177,11 +177,11 @@ html[data-tour='coach'] main { padding-bottom: 75vh; }
   border-radius: 50%; background: var(--brand-light); color: var(--brand-mid); font: 700 12px var(--font-mono);
 }
 .tour-stats { display: flex; gap: 8px; }
-.tour-stat { flex: 1; min-width: 0; padding: 8px 10px; background: var(--bg-stripe); border: 1px solid var(--border); border-radius: 8px; }
+.tour-stat { flex: 1; padding: 8px 10px; background: var(--bg-stripe); border: 1px solid var(--border); border-radius: 8px; }
 .tour-stat-n { font: 700 17px var(--font-mono); color: var(--text-primary); }
 .tour-stat-n--good { color: var(--c-tier-2-ink, var(--text-primary)); }
 .tour-stat-n--down { color: #B22222; }
-.tour-stat-l { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--text-muted); overflow-wrap: anywhere; }
+.tour-stat-l { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--text-muted); overflow-wrap: break-word; }
 
 .tour-peek { margin: 12px 0 8px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-sm); }
 .tour-bar { display: grid; grid-template-columns: 96px 1fr 38px; align-items: center; gap: 10px; margin-top: 7px; font-size: 12px; }
