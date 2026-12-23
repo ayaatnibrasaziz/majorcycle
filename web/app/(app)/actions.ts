@@ -131,3 +131,16 @@ export async function acknowledgeDisclaimer(): Promise<{ ok: boolean }> {
   revalidatePath(SIGNED_IN_LAYOUT, 'layout');
   return { ok: true };
 }
+
+/**
+ * The same acknowledgement from the welcome window's own form, for a reader who ticks and
+ * presses Continue before the page's scripts have arrived (components/OnboardingModal.tsx).
+ * The tick is read from what was sent: no tick, no record.
+ */
+export async function acknowledgeDisclaimerForm(
+  _previous: { ok: boolean } | null,
+  form: FormData,
+): Promise<{ ok: boolean }> {
+  if (form.get('ack') !== 'yes') return { ok: false };
+  return acknowledgeDisclaimer();
+}

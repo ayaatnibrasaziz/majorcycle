@@ -136,6 +136,13 @@ test('every form that submits in the browser waits for the page to be ready', ()
   expect(forms.length, 'found no forms at all — the walk is broken').toBeGreaterThanOrEqual(7);
   const unguarded = forms
     .filter((p) => !/useHydrated\(\)/.test(code(p)) || !/disabled=\{[^}]*!hydrated/.test(code(p)))
+    // The one other safe shape: a form that also carries a SERVER action works before the
+    // scripts, so an early press is sent rather than lost (the welcome window; its own test,
+    // e2e/welcome-window.spec.ts, presses it with JavaScript off).
+    .filter((p) => {
+      const action = /const \[\w+, (\w+)\] = useActionState\(/.exec(code(p))?.[1];
+      return !(action && code(p).includes(`action={${action}}`));
+    })
     .map((p) => relative(root, p));
   expect(unguarded, 'a form whose submit button is live before React owns the page').toEqual([]);
 });
