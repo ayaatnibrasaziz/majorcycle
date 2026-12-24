@@ -89,4 +89,89 @@ test.describe('the welcome window', () => {
       expect((await read(user)).acknowledged_disclaimer_at).not.toBeNull();
     });
   });
+
+  /**
+   * Continue without the tick (owner, 2026-12-24): one new account pressed it six times and
+   * left. The page answers in its own words beside the box, the box is brought into view
+   * only when it is out of view, and nothing already on screen moves.
+   */
+  test('Continue without the tick says so, shows the box, and moves nothing', async ({ page }) => {
+    await withNewAccount(page, 'welcometick', async (user) => {
+      for (const [width, height] of [
+        [320, 568],
+        [360, 640],
+        [390, 844],
+        [640, 300],
+        // Shorter than any phone: the one way the box can be off screen while the button is on it.
+        [640, 120],
+        [844, 390],
+        [768, 1024],
+        [1280, 800],
+      ] as const) {
+        const at = `${width}x${height}`;
+        await page.setViewportSize({ width, height });
+        await page.goto('/run');
+        const gate = page.getByRole('dialog', { name: 'Welcome to MajorCycle' });
+        const box = gate.getByRole('checkbox');
+        const go = gate.getByRole('button', { name: /Continue to MajorCycle/ });
+        await expect(go).toHaveAttribute('aria-disabled', 'true', { timeout: 60_000 });
+        await expect(gate.getByText('Tick this box to continue')).toHaveCount(0);
+
+        await go.evaluate((el) => {
+          el.closest('form')!.scrollTop = 1e6;
+          el.scrollIntoView({ block: 'nearest' });
+        });
+        if (height === 120) {
+          await gate.evaluate((form) => {
+            const b = form.querySelector('button[type=submit]')!.getBoundingClientRect();
+            form.scrollTop += b.top - 10; // the button at the top edge, the box above it
+          });
+        }
+        const rects = () =>
+          gate.evaluate((form) => {
+            const of = (s: string) => {
+              const r = form.querySelector(s)!.getBoundingClientRect();
+              return { top: r.top, bottom: r.bottom };
+            };
+            const f = form.getBoundingClientRect();
+            return { box: of('#ack'), go: of('button[type=submit]'), top: f.top, bottom: Math.min(f.bottom, innerHeight) };
+          });
+        const inSight = (r: Awaited<ReturnType<typeof rects>>) => r.box.top >= r.top && r.box.bottom <= r.bottom;
+        const before = await rects();
+        if (height === 120) expect(inSight(before), 'CONTROL: the box starts out of sight').toBe(false);
+
+        const press = async () => {
+          const b = (await go.boundingBox())!;
+          await page.mouse.click(b.x + b.width / 2, Math.min(b.y + b.height / 2, height - 4));
+        };
+        await press();
+        const says = gate.getByRole('alert').filter({ hasText: 'Tick this box to continue' });
+        await expect(says, at).toBeVisible();
+        await expect(box, at).toBeFocused();
+        await expect(box).toHaveAttribute('aria-describedby', 'ack-missing');
+        const after = await rects();
+        expect(inSight(after), `${at}: the box is on screen`).toBe(true);
+        if (inSight(before)) {
+          expect(Math.abs(after.box.top - before.box.top), `${at}: the box moved`).toBeLessThan(1);
+          // The button lifts by 1px under a pointer (its hover); anything more is a jump.
+          expect(Math.abs(after.go.top - before.go.top), `${at}: the button moved`).toBeLessThan(1.5);
+        }
+        // A second press changes nothing but is answered.
+        await go.focus();
+        await page.keyboard.press('Enter');
+        await expect(box).toBeFocused();
+        await expect(says).toBeVisible();
+        const again = await rects();
+        expect(again.box, `${at}: a second press moved the box`).toEqual(after.box);
+        expect(Math.abs(again.go.top - after.go.top), `${at}: a second press moved the button`).toBeLessThan(1.5);
+
+        await gate.getByText(/I understand and acknowledge/).click();
+        await expect(box).toBeChecked();
+        await expect(says).toHaveCount(0);
+        await expect(go).toHaveAttribute('aria-disabled', 'false');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), at).toBeLessThanOrEqual(0);
+      }
+      expect((await read(user)).acknowledged_disclaimer_at, 'recorded without Continue').toBeNull();
+    });
+  });
 });

@@ -2132,6 +2132,37 @@ td.num             { font-weight: 600; }
 }
 [data-dialog-sheet]:has(> [data-sheet-fine])::after { background: var(--bg-stripe); }
 
+/* The welcome window's tick, and what it says when Continue is pressed without it
+   (components/OnboardingModal.tsx). The box round the row is always there and only gains
+   its colour, so answering a press never moves the tick or the button. */
+.ack-row {
+  position: relative; margin: -6px -8px -2px; padding: 6px 8px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  scroll-margin-block: 12px;
+}
+.ack-row[data-missed] { background: var(--status-danger-tint); border-color: var(--status-danger-ink); }
+.ack-missing { margin: 0; font-size: 12.5px; line-height: 18px; font-weight: 700; color: var(--status-danger-ink); }
+.ack-row[data-missed] .ack-missing { margin-bottom: 4px; }
+@media (min-width: 768px), (max-height: 480px) {
+  .ack-missing { min-height: 18px; margin-bottom: 4px; }
+}
+.ack-pulse {
+  position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 0 var(--status-danger-ink); opacity: 0;
+  animation: ack-pulse .6s ease-out;
+}
+@keyframes ack-pulse {
+  from { opacity: .55; box-shadow: 0 0 0 0 var(--status-danger-ink); }
+  to { opacity: 0; box-shadow: 0 0 0 7px var(--status-danger-ink); }
+}
+@media (prefers-reduced-motion: reduce) { .ack-pulse { animation: none; } }
+/* A phone held sideways: the head and the foot alone fill the window, which left the words
+   between them no room at all. There the whole window scrolls instead. */
+@media (max-height: 480px) {
+  [data-onboarding][data-dialog-sheet] { overflow-y: auto; }
+  [data-onboarding] > * { flex: none; }
+}
+
 /* Technical Levels as the Price Chart's figure row (simplify plan, Stage 5), ABOVE
    the chart since 12 Dec, so the price chart sits straight on the drawdown chart. */
 .tech-embedded { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, type FormEvent } from 'react';
+import { useActionState, useRef, useState, type FormEvent, type InvalidEvent } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Check } from 'lucide-react';
@@ -26,6 +26,11 @@ import { cn } from '@/lib/utils';
  *
  * It also WORKS before the scripts arrive: the tick is a real checkbox and Continue
  * submits a real form to a server action. `e2e/welcome-window.spec.ts` holds both.
+ *
+ * ⚠️ PRESSING CONTINUE WITHOUT THE TICK GETS OUR OWN ANSWER, beside the box (owner,
+ * 2026-12-24). The browser's bubble was the only one: it covers half the button and the
+ * words of the tick, and one new account pressed Continue six times and left. Before the
+ * scripts arrive the browser's bubble still answers.
  */
 export function OnboardingModal() {
   const router = useRouter();
@@ -33,6 +38,9 @@ export function OnboardingModal() {
   const [acknowledged, setAcknowledged] = useState(false);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** How many times Continue was pressed without the tick. 0 = nothing to say. */
+  const [missed, setMissed] = useState(0);
+  const tickRow = useRef<HTMLDivElement>(null);
   const [sent, submitForm] = useActionState(acknowledgeDisclaimerForm, null);
   const error = failed || sent?.ok === false;
 
@@ -51,6 +59,20 @@ export function OnboardingModal() {
       setFailed(true);
       setLoading(false);
     }
+  }
+
+  /** The browser refused the press because the box is empty: say so ourselves. */
+  function handleMissingTick(event: InvalidEvent<HTMLInputElement>) {
+    event.preventDefault();
+    const box = event.currentTarget;
+    if (missed === 0) track('form_error', { form: 'welcome', reason: 'tick_missing' });
+    setMissed((n) => n + 1);
+    // `nearest` moves nothing when the row is already in sight, and brings it in when it is
+    // not (a phone held sideways, very large text). Focus must not scroll on its own.
+    window.requestAnimationFrame(() => {
+      tickRow.current?.scrollIntoView({ block: 'nearest' });
+      box.focus({ preventScroll: true });
+    });
   }
 
   return (
@@ -166,7 +188,16 @@ export function OnboardingModal() {
               Something went wrong. Please try again.
             </p>
           )}
-          <div className="flex items-start gap-2.5">
+          <div ref={tickRow} className="ack-row" data-missed={missed > 0 ? '' : undefined}>
+            {/* ABOVE the box, so neither the box nor the button moves on a phone, where the
+                sheet stands on the bottom edge. From 768px the pop-up is centred, and a phone held
+                sideways scrolls as a whole, so there the line's room is always kept. */}
+            <p id="ack-missing" role="alert" className="ack-missing">
+              {missed > 0 && 'Tick this box to continue'}
+            </p>
+            {/* A fresh ring for every press, so a second press is answered too. */}
+            {missed > 0 && <span key={missed} className="ack-pulse" aria-hidden="true" />}
+            <div className="flex items-start gap-2.5">
             {/* The look of components/ui/checkbox.tsx, on a real checkbox: that one is a
                 button that does nothing until the scripts arrive. */}
             <span className="relative mt-[2px] h-4 w-4 flex-shrink-0">
@@ -180,7 +211,13 @@ export function OnboardingModal() {
                 ref={(el) => {
                   if (el?.checked && !acknowledged) setAcknowledged(true);
                 }}
-                onChange={(e) => setAcknowledged(e.target.checked)}
+                aria-invalid={missed > 0 || undefined}
+                aria-describedby={missed > 0 ? 'ack-missing' : undefined}
+                onInvalid={handleMissingTick}
+                onChange={(e) => {
+                  setAcknowledged(e.target.checked);
+                  if (e.target.checked) setMissed(0);
+                }}
                 className="peer absolute inset-0 m-0 h-4 w-4 cursor-pointer appearance-none rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-surface)] transition-colors checked:border-[var(--brand-mid)] checked:bg-[var(--brand-mid)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-bright)]"
               />
               <Check
@@ -195,6 +232,7 @@ export function OnboardingModal() {
             >
               I understand and acknowledge — this is not financial advice
             </Label>
+            </div>
           </div>
           {/* Faded until the box is ticked, by CSS, so it is right before the scripts too.
               Never truly disabled: a press without the tick makes the browser say why. */}
