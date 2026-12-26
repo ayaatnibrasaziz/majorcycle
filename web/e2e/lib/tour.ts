@@ -46,6 +46,8 @@ export async function settled(page: Page): Promise<void> {
     expect(ok).toBe('ok');
   }).toPass({ timeout: 90_000 });
   // The scroll and the ring's glide: wait until nothing has moved for a half second and more (a slow engine can pause that long mid-scroll).
+  // ⚠️ And until it has DRAWN in that time: with no frames nothing can move, so a paused page read as a
+  // finished one, a hair before the end of the light's move and with no highlight yet (CI, 2026-12-26).
   await page.evaluate(async () => {
     const read = () =>
       ['.tour-ring', '[data-tour-card]', '.tour-panel']
@@ -54,13 +56,20 @@ export async function settled(page: Page): Promise<void> {
     const end = performance.now() + 12_000;
     let last = read();
     let since = performance.now();
+    let frames = 0;
+    const count = () => {
+      frames += 1;
+      if (performance.now() < end) requestAnimationFrame(count);
+    };
+    requestAnimationFrame(count);
     while (performance.now() < end) {
       await new Promise((r) => setTimeout(r, 50));
       const now = read();
       if (now !== last) {
         last = now;
         since = performance.now();
-      } else if (performance.now() - since > 600) return;
+        frames = 0;
+      } else if (performance.now() - since > 600 && frames > 5) return;
     }
   });
 }
