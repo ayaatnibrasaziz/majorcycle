@@ -470,6 +470,74 @@ for (const [width, height] of [[375, 760], [768, 1024], [844, 390]] as const) {
   });
 }
 
+// A reader from the ads tapped "Constructive or better" 44 times inside a minute
+// (2026-12-26): on a slow phone every extra tap switched the filter back, and nothing was
+// drawn until they stopped. The slow phone here is made by holding the page's thread, so the
+// test means the same on any machine.
+test('on a slow phone, tapping the lit button again and again answers it once', async ({ page }) => {
+  test.setTimeout(120_000);
+  const u = await reader('taps', { tour_progress: { status: 'active', step: 6, market: 'asx200', run: 'example', scored: 195, good: 69 } });
+  // Before the page's own code, so it counts every tap, including those the tour takes.
+  await page.addInitScript(() => {
+    window.addEventListener(
+      'click',
+      (e) => {
+        const w = window as unknown as { __taps?: { clicks: number } };
+        if (w.__taps && (e.target as Element).closest?.('[data-pill="constructive"]')) w.__taps.clicks += 1;
+      },
+      true,
+    );
+  });
+  await start(page, u, { width: 412, height: 800 });
+  await expectStep(page, 6);
+  await settled(page);
+  await page.evaluate(() => {
+    const hold = (ms: number) => {
+      const end = performance.now() + ms;
+      while (performance.now() < end);
+    };
+    const pill = document.querySelector<HTMLElement>('[data-pill="constructive"]')!;
+    const seen = { slow: true, frames: 0, last: 0, top: NaN, clicks: 0, flips: 0 };
+    (window as unknown as { __taps: typeof seen }).__taps = seen;
+    const look = () => {
+      if (seen.slow) hold(120);
+      if (document.querySelector('[data-tour-root]')?.getAttribute('data-step') === '7') {
+        seen.frames += 1;
+        const top = Math.round(pill.getBoundingClientRect().top);
+        if (top !== seen.top) seen.last = seen.frames;
+        seen.top = top;
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    pill.addEventListener('click', () => hold(300));
+    new MutationObserver((m) => void (seen.flips += m.length)).observe(pill, { attributes: true, attributeFilter: ['aria-pressed'] });
+  });
+  const read = () =>
+    page.evaluate(() => (window as unknown as { __taps: { slow: boolean; frames: number; last: number; clicks: number; flips: number } }).__taps);
+  await nextButton(page).click();
+  await expectStep(page, 7);
+  // The page scrolls the button into place. Every frame is slow, and it must still arrive in
+  // about a second's worth of them: it took 39, however slow each one was.
+  await expect.poll(async () => { const s = await read(); return s.frames - s.last; }, { timeout: 30_000 }).toBeGreaterThan(8);
+  const moved = (await read()).last;
+  expect(moved, 'CONTROL: the button did move').toBeGreaterThan(1);
+  expect(moved, 'slow frames before the button stood still').toBeLessThan(20);
+
+  await page.evaluate(() => void ((window as unknown as { __taps: { slow: boolean } }).__taps.slow = false));
+  await settled(page);
+  const box = (await page.locator('[data-pill="constructive"]').boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  // Not awaited one by one: the taps queue behind the answer to the first, as a finger's do.
+  await Promise.all(Array.from({ length: 6 }, () => [page.mouse.down(), page.mouse.up()]).flat());
+  await expectStep(page, 8);
+  await expect(page.locator('[data-pill="constructive"]')).toHaveAttribute('aria-pressed', 'true');
+  const s = await read();
+  expect(s.clicks, 'CONTROL: the taps reached the button').toBeGreaterThan(2);
+  expect(s.flips, 'times the filter switched').toBe(1);
+});
+
 const SIZES: Array<[number, number]> = [
   [320, 568], [360, 740], [390, 844], [414, 896], [600, 960], [768, 1024], [844, 390], [1023, 768], [1024, 768], [1280, 800], [1440, 900], [1920, 1080],
 ];
