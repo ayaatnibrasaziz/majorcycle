@@ -16,6 +16,12 @@ export type Trouble = 'run' | 'example' | 'slow' | 'nochart' | null;
 const SLOW_MS = 12_000;
 /** A stock page is the heaviest page we have: on a budget phone it can take half a minute. */
 const SLOW_STOCK_MS = 45_000;
+/** After the tour has answered a press, how long more presses of the same control are ignored. */
+const ANSWER_MS = 1500;
+/** How much lost time, in slow frames, a move of the light may wait for (see `forgive`). */
+const FORGIVE_MS = 450;
+/** A press off the lit control draws the eye back to it, but not on every one of a burst of taps. */
+const NUDGE_EVERY_MS = 600;
 const SCROLL_MS = 480;
 const GLIDE_MS = 520;
 /**
@@ -312,6 +318,7 @@ export function useStage({
     };
 
     let lastTick = 0;
+    let forgive = FORGIVE_MS;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       frameNo += 1;
@@ -324,9 +331,17 @@ export function useStage({
        * single 330px jump.
        */
       const tickAt = performance.now();
-      const stalled = lastTick ? tickAt - lastTick - 1000 / 60 : 0;
+      const took = lastTick ? tickAt - lastTick : 0;
       lastTick = tickAt;
+      // ⚠️ One hiccup is forgiven, a slow PHONE is not (2026-12-26). When every frame is slow,
+      // giving each one its time back made the half-second scroll of step 6 to 7 last 3 s at a
+      // sixth of this laptop's speed and over 10 s at a twelfth, with the button the card asks
+      // for still sliding away from the reader's taps. So the allowance runs out, and refills
+      // slowly: past it, a slow phone takes bigger steps and arrives on time.
+      forgive = Math.min(FORGIVE_MS, forgive + took * 0.1);
+      const stalled = Math.min(took - 1000 / 60, forgive);
       if (stalled > 20) {
+        forgive -= stalled;
         if (scroll) scroll.at += stalled;
         if (glide.from) glide.at += stalled;
         if (cardGlide) cardGlide.at += stalled;
@@ -716,31 +731,67 @@ export function useOnlyTheLitControl({
       const button = el.closest('button, [role="button"]');
       return !button || button === hit || !hit.contains(button);
     };
+    /*
+     * ⚠️ ONE PRESS PER STEP, HOWEVER OFTEN IT IS TAPPED (2026-12-26). A reader from the ads
+     * tapped "Constructive or better" 44 times inside a minute. On a slow phone the answer
+     * takes a moment, and a second tap in that moment switched the filter off again, a third
+     * on; worse, the browser serves taps before it draws, so nothing was drawn and the tour
+     * could not move for as long as they kept tapping (measured on the live site at a sixth
+     * of this laptop's speed: 7 seconds of a still screen). So once a control has been
+     * pressed, more presses of it do nothing until the tour has answered. `Infinity` until
+     * the answer has run, then long enough for a slow phone to draw the next step.
+     */
+    let nudgedAt = -Infinity;
+    let answered: { allow: string | undefined; until: number } | null = null;
+    const repeat = () =>
+      !!answered && answered.allow === target.current?.allow && performance.now() < answered.until;
     // The page answers the press first, the tour after it: the other way round, "keep
     // Constructive" is already on when its own button toggles it, and goes off again.
-    const after = (el: Element) => void window.setTimeout(() => press.current(el), 0);
+    const after = (el: Element) => {
+      const mine = { allow: target.current?.allow, until: Infinity };
+      answered = mine;
+      window.setTimeout(() => {
+        press.current(el);
+        mine.until = performance.now() + ANSWER_MS;
+      }, 0);
+    };
     const guard = (e: MouseEvent) => {
-      if (!e.isTrusted || supportOpen()) return;
+      if (!e.isTrusted) return;
       const el = e.target instanceof Element ? e.target : document.documentElement;
-      if (ours(el)) return;
+      if (ours(el)) {
+        // Back, straight after a press: the same control may be pressed again at once.
+        answered = null;
+        return;
+      }
       const plain = !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && e.type !== 'auxclick';
+      if (plain && allowed(el)) {
+        if (!repeat()) {
+          if (e.type === 'click') after(el);
+          return;
+        }
+        // Every part of the extra tap, so the page spends nothing on it.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      // ⚠️ Asked last: with nothing open this reads the WHOLE page (16,000 elements on Results),
+      // three times a tap, 80 ms each on a slow phone.
+      if (supportOpen()) return;
       // "Any stock can be tapped": a small button inside a row (its rating, an ⓘ) opens the
       // row too, and the ⓘ in the column heading sorts the column.
       const row = plain && e.type === 'click' && !panel ? rowOf(el, target.current?.allow) : null;
-      if (plain && allowed(el)) {
-        if (e.type === 'click') after(el);
-        return;
-      }
       // Dragging the page's own scrollbar is scrolling, not a press.
       if (el === document.documentElement && e.type !== 'click') return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (row) {
+        if (repeat()) return;
         row.click();
         after(row);
         return;
       }
-      if (e.type === 'click' && !panel) {
+      if (e.type === 'click' && !panel && performance.now() - nudgedAt > NUDGE_EVERY_MS) {
+        nudgedAt = performance.now();
         nudge.current += 1;
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           ring.current?.animate(
@@ -779,7 +830,10 @@ export function useOnlyTheLitControl({
       if (active && ours(active)) return;
       if (active && allowed(active)) {
         // The table's headings sort on Enter with no click to hear.
-        if ((e.key === 'Enter' || e.key === ' ') && active.matches('th')) after(active);
+        if ((e.key !== 'Enter' && e.key !== ' ') || !active.matches('th')) return;
+        if (!repeat()) return after(active);
+        e.preventDefault();
+        e.stopImmediatePropagation();
         return;
       }
       if (!panel && SCROLL_KEYS.includes(e.key)) return;
