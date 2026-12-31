@@ -252,7 +252,7 @@ function PastMoves({ detail, stats: s, falls }: { detail: WatchDetail; stats: Wa
               −
             </button>
             <output aria-live="polite" data-watch-size>
-              {sizeStep(least)}
+              {sizeStep(least, falls)}
             </output>
             <button type="button" aria-label="Bigger" disabled={step.up === null} onClick={() => change(step.up)}>
               +
@@ -269,7 +269,7 @@ function PastMoves({ detail, stats: s, falls }: { detail: WatchDetail; stats: Wa
               </h3>
               <p>
                 {answer.n} past {word}
-                {answer.n > 1 && 's'} of {sizeStep(least)} or more since {s.first.slice(0, 4)}.{' '}
+                {answer.n > 1 && 's'} of {sizeStep(least, falls)} or more since {s.first.slice(0, 4)}.{' '}
                 {falls ? 'Getting back took ' : answer.n === 1 ? 'It took ' : 'They took '}
                 <b>{termRange(answer.minDays, answer.maxDays)}</b>
                 {answer.n > 2 && ` (middle: ${term(answer.middleDays)})`}.
@@ -354,7 +354,7 @@ function PastMoves({ detail, stats: s, falls }: { detail: WatchDetail; stats: Wa
 }
 
 const signed = (v: number, falls: boolean) => (falls ? fallen(v) : risen(v));
-const signedStep = (v: number, falls: boolean) => `${falls ? '−' : '+'}${sizeStep(v)}`;
+const signedStep = (v: number, falls: boolean) => `${falls ? '−' : '+'}${sizeStep(v, falls)}`;
 const timeNote = (days: number, falls: boolean) => `${falls ? 'back in' : 'in'} ${term(days)}`;
 
 function caption(m: DrawnMove, falls: boolean, today: number): string {
@@ -391,7 +391,7 @@ function Never({
     if (!everBack) return <h3>It has never been back at its first high</h3>;
     return (
       <>
-        <h3>It has never come back from a fall {atToday ? 'this deep' : `of ${sizeStep(least)} or more`}</h3>
+        <h3>It has never come back from a fall {atToday ? 'this deep' : `of ${sizeStep(least, falls)} or more`}</h3>
         {biggest && (
           <p>
             The deepest fall it came back from was {size(biggest[1])}. That took <b>{term(biggest[2])}</b>.
@@ -403,7 +403,7 @@ function Never({
   if (!biggest) return <h3>This is its first rise</h3>;
   return (
     <>
-      <h3>{atToday ? 'This is its biggest rise so far' : `No past rise of ${sizeStep(least)} or more`}</h3>
+      <h3>{atToday ? 'This is its biggest rise so far' : `No past rise of ${sizeStep(least, falls)} or more`}</h3>
       <p>
         Its biggest finished rise was {risen(biggest[1])}. That took <b>{term(biggest[2])}</b>.
       </p>

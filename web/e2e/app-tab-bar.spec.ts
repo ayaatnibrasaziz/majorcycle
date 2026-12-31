@@ -77,6 +77,8 @@ test.describe('the phone tab bar', () => {
     // Exactly one current tab, or a screen reader hears two "current page"s.
     await expect(bar(page).locator('[aria-current="page"]')).toHaveCount(1);
 
+    // Next's dev badge sits in this corner, over the first of four tabs. It never ships.
+    await page.addStyleTag({ content: 'nextjs-portal { display: none }' });
     await bar(page).getByRole('link', { name: 'Screener' }).click();
     await expect(page).toHaveURL(/\/run$/, { timeout: 45_000 });
     await expect(bar(page).getByRole('link', { name: 'Screener' })).toHaveAttribute('aria-current', 'page');

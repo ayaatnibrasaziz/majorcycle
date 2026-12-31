@@ -141,9 +141,10 @@ test.describe('the words', () => {
     expect(share(0.0004)).toBe('<1%');
     expect(share(0.9996)).toBe('99%');
     expect(share(1)).toBe('100%');
-    expect(sizeStep(0.2)).toBe('20%');
-    expect(sizeStep(0.4234)).toBe('42.3%');
-    expect(sizeStep(0.9997), 'the same words as `fallen`').toBe('99.9%');
+    expect(sizeStep(0.2, true)).toBe('20%');
+    expect(sizeStep(0.4234, true)).toBe('42.3%');
+    expect(sizeStep(0.9997, true), 'the same words as `fallen`').toBe('99.9%');
+    expect(sizeStep(0.9997, false), 'and as `risen`').toBe('100.0%');
   });
 
   test('the setting steps through round sizes and keeps today’s own size among them', () => {

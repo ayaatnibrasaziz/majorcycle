@@ -95,7 +95,7 @@ export function SizeBars({
           <rect x={room + 3} y={line - 11} width={LABEL_W} height={22} rx={4} className="wl-bar-tag" />
           <text x={room + 3 + LABEL_W / 2} y={line + 4} textAnchor="middle" className="wl-bar-tag-text">
             {down ? '−' : '+'}
-            {sizeStep(least)}
+            {sizeStep(least, down)}
           </text>
           {(nowAt < 0 || nowX > 62) && (
             <text x={3} y={textY} className="wl-axis">

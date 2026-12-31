@@ -51,8 +51,8 @@ export const fallen = (v: number) => {
 };
 export const risen = (v: number) => (size(v) === '0.0%' ? '0.0%' : `+${size(v)}`);
 /** The setting: "20%" for a step, "42.3%" for today's own size. */
-export const sizeStep = (v: number) =>
-  v > 0.999 && v < 1
+export const sizeStep = (v: number, falls: boolean) =>
+  falls && v > 0.999
     ? '99.9%' // the same limit as `fallen`: a price cannot lose all of itself
     : Math.abs(v * 100 - Math.round(v * 100)) < 1e-6 ? `${Math.round(v * 100).toLocaleString('en-US')}%` : size(v);
 
