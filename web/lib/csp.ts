@@ -72,6 +72,7 @@ export const NONCE_ROUTES = [
   '/run',
   '/signup',
   '/stocks',
+  '/watchlist',
 ] as const;
 
 /**

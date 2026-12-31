@@ -504,7 +504,7 @@ if (robots && pages) {
     }
   }
   // The gated list must still actually cover the paid surfaces.
-  for (const must of ['/stocks', '/run', '/results', '/account']) {
+  for (const must of ['/stocks', '/run', '/results', '/watchlist', '/account']) {
     check();
     if (!gated.includes(must)) {
       fail(`app/robots.ts: ${must} must be in GATED. It is a paid or private surface and must not be crawlable.`);

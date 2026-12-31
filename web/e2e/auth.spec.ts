@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
  * with a dedicated test account without hard-coding secrets.
  */
 
-const PROTECTED_ROUTES = ['/results', '/run', '/stocks', '/request', '/account'];
+const PROTECTED_ROUTES = ['/results', '/run', '/stocks', '/request', '/watchlist', '/account'];
 const BUILT_PUBLIC_PAGES = [
   '/login',
   '/signup',

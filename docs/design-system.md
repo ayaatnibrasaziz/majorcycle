@@ -2906,6 +2906,17 @@ west of Greenwich — the off-by-one-day class of 14a.
 **Default is ACTIVE.** Only an explicit `is_active === false` renders it. Telling a customer
 that a healthy company has stopped trading is worse than the status quo it replaced.
 
+## The Watchlist (`/watchlist`) — BUILT 2026-12-31, owner-approved design v3
+
+Its stylesheet is a route file (`app/(app)/watchlist/watchlist.css`). The search box, two-way switch, dropdown, buttons, cards and ⓘ are the site's own classes.
+
+- **Falls and Rises say the same three words**: Smallest, Middle, Biggest, each with a percentage (owner: not "fastest, middle, slowest"). Two past moves show no Middle box; one shows "Only time".
+- **The setting is above what it changes** and its value is drawn on the bars as a dashed line.
+- **No Edit button**: drag with a mouse, hold with a finger, swipe left to remove, Alt + ↑/↓ and Delete on a keyboard. Every removal can be undone for 7 seconds.
+- **The drawing is about the fall.** After it ends, the line runs to 1.4 × the old high at most: a price that rose tenfold straight afterwards squashed the fall into a flat strip.
+- **A figure never overlaps the price line**: the low's label looks for a clear place, then falls back to a pale outline.
+- Below 1024px the open stock is a screen of its own with the header's back link, and Back closes it; from 1024px it stays beside the list.
+
 ## The landing film and the film-style pictures — BUILT November 2026
 
 Owner decision: the public site's pictures are one drawn world. The landing page's

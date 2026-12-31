@@ -153,6 +153,9 @@ test.describe('the server-only tables refuse the public roles outright', () => {
     'billing_disputes',
     // Added 2026-12-21: why a reader left the payment page.
     'checkout_feedback',
+    // Added 2026-12-31: each reader's saved stocks, and the measurements behind them.
+    'watchlist_items',
+    'watch_stats',
   ];
 
   for (const table of SERVER_ONLY) {

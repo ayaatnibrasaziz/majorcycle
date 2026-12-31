@@ -8,13 +8,14 @@ import { ChevronLeft } from 'lucide-react';
 
 /**
  * Title only (simplify plan, Stage 1): the subtitles repeated their titles. Titles
- * follow the three tabs, so the page a reader is on and the tab lit beneath it say the
+ * follow the tabs, so the page a reader is on and the tab lit beneath it say the
  * same word.
  */
 const PAGE_TITLES: Record<string, { title: string }> = {
   '/results': { title: 'Results' },
   '/run': { title: 'Screener' },
   '/stocks': { title: 'Stocks' },
+  '/watchlist': { title: 'Watchlist' },
   '/account': { title: 'Account' },
 };
 
@@ -92,6 +93,8 @@ export function Header({ freeLeft = null }: HeaderProps) {
       {/* Results lives INSIDE the Screener tab (simplify plan, Stage 3), so its strip
           leads back there: a back arrow on a phone in place of the mark, and a
           "Screener / Results" trail from 768px. One link, two looks. */}
+      {/* An open watchlist stock puts its "back to the list" here (phone and tablet). */}
+      {pathname === '/watchlist' && <div id="header-back-slot" className="contents" />}
       {parent ? (
         <Link
           href={parent.href}

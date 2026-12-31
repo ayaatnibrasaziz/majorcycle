@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Filter, Search, UserRound } from 'lucide-react';
+import { Filter, Search, Star, UserRound } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
 /**
- * The signed-in product's three destinations (simplify plan, Stage 1 — owner-approved
- * 2026-12-10): **Screener, Stocks, Account**, in that order, everywhere.
+ * The signed-in product's destinations (simplify plan, Stage 1 — owner-approved
+ * 2026-12-10; Watchlist added 2026-12-31): **Screener, Stocks, Watchlist, Account**, in
+ * that order, everywhere.
  *
  * ⚠️ ONE list, read by the side rail (768px and up) and by the phone tab bar below it.
  * Two lists would be two places to rename a tab, and the rail and the bar would drift
@@ -33,6 +34,7 @@ export interface AppNavItem {
 export const APP_NAV: readonly AppNavItem[] = [
   { label: 'Screener', href: '/run', owns: ['/run', '/results'], icon: Filter },
   { label: 'Stocks', href: '/stocks', owns: ['/stocks', '/request'], icon: Search },
+  { label: 'Watchlist', href: '/watchlist', owns: ['/watchlist'], icon: Star },
   { label: 'Account', href: '/account', owns: ['/account'], icon: UserRound },
 ];
 
@@ -100,7 +102,7 @@ export function BottomTabBar() {
       data-tab-bar
       className="min-[768px]:hidden fixed bottom-0 left-0 right-0 z-[100] border-t border-[var(--border)] bg-[var(--bg-header)] pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_3px_rgba(0,0,0,0.04)]"
     >
-      <ul className="list-none m-0 p-0 grid grid-cols-3 h-[var(--tabbar-h)]">
+      <ul className="list-none m-0 p-0 grid grid-cols-4 h-[var(--tabbar-h)]">
         {APP_NAV.map((item) => {
           const active = navItemIsActive(item, pathname);
           const Icon = item.icon;

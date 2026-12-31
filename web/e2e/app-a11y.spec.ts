@@ -69,6 +69,8 @@ const APP_PATHS = [
   // Request a Ticker, inside the Stocks search since the simplify plan's Stage 6 (the
   // /request page is now a redirect): a search that finds nothing we cover.
   '/stocks?q=Austral%20Gold',
+  // Empty for this account; a full list is scanned in watchlist-layout.spec.ts.
+  '/watchlist',
   '/account',
   '/account#profile',
   '/account#password',

@@ -507,6 +507,9 @@ const PREMIUM_KEYS = [
     ['app/api/listings/search/route.ts', ['app', 'api', 'listings', 'search', 'route.ts']],
     ['app/api/listings/status/route.ts', ['app', 'api', 'listings', 'status', 'route.ts']],
     ['app/api/request-ticker/route.ts', ['app', 'api', 'request-ticker', 'route.ts']],
+    ['app/api/watchlist/route.ts', ['app', 'api', 'watchlist', 'route.ts']],
+    ['app/api/watchlist/detail/route.ts', ['app', 'api', 'watchlist', 'detail', 'route.ts']],
+    ['app/api/watchlist/stocks/route.ts', ['app', 'api', 'watchlist', 'stocks', 'route.ts']],
     ['app/api/password-check/route.ts', ['app', 'api', 'password-check', 'route.ts']],
     ['app/api/cron/purge-accounts/route.ts', ['app', 'api', 'cron', 'purge-accounts', 'route.ts']],
   ]) {

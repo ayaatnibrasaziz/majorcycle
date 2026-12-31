@@ -5,12 +5,12 @@ import { APP_NAV, navItemIsActive } from '../components/AppNav';
 import { SHELL_DESKTOP_MIN_PX } from '../lib/shell';
 
 /**
- * The signed-in product's three destinations — Screener, Stocks, Account (simplify plan,
- * Stage 1). A tab bar at the foot of a phone, the rail from 768px.
+ * The signed-in product's destinations — Screener, Stocks, Watchlist, Account (simplify plan,
+ * Stage 1; Watchlist added 2026-12-31). A tab bar at the foot of a phone, the rail from 768px.
  *
  * ⚠️ `app-responsive.spec.ts` proves the page FITS. Nothing there notices a tab that
  * lights for the wrong page, a bar that covers the end of every page, or a bar that is
- * missing on a phone — and on a phone it is the only way to move between the three
+ * missing on a phone — and on a phone it is the only way to move between them
  * without typing an address. A layout guard is not a behaviour guard.
  */
 
@@ -20,7 +20,7 @@ test.describe('which tab a page belongs to', () => {
   const owner = (path: string) => APP_NAV.filter((i) => navItemIsActive(i, path)).map((i) => i.label);
 
   test('every signed-in page lights exactly one tab, the right one', () => {
-    expect(APP_NAV.map((i) => i.label), 'the three tabs, in order').toEqual(['Screener', 'Stocks', 'Account']);
+    expect(APP_NAV.map((i) => i.label), 'the tabs, in order').toEqual(['Screener', 'Stocks', 'Watchlist', 'Account']);
     const cases: Array<[string, string]> = [
       ['/run', 'Screener'],
       ['/results', 'Screener'],
@@ -28,6 +28,7 @@ test.describe('which tab a page belongs to', () => {
       ['/stocks/us/AAPL', 'Stocks'],
       ['/stocks/au/BHP', 'Stocks'],
       ['/request', 'Stocks'],
+      ['/watchlist', 'Watchlist'],
       ['/account', 'Account'],
     ];
     for (const [path, tab] of cases) expect(owner(path), path).toEqual([tab]);

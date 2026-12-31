@@ -314,7 +314,12 @@ export type AnalyticsEvent =
   | 'tour_choice'
   // Added 2026-12-21: why a reader left Stripe's payment page (`reason` = an id from
   // lib/checkoutFeedback.ts, or 'closed'). The database keeps its own copy.
-  | 'checkout_feedback';
+  | 'checkout_feedback'
+  // Added 2026-12-31 with the Watchlist: a stock followed, taken off, or opened on it
+  // (`ticker`, already a registered dimension).
+  | 'watchlist_add'
+  | 'watchlist_remove'
+  | 'watchlist_open';
 
 /**
  * Who the reader is, in the only two terms analytics may know: their PLAN STATE (the
