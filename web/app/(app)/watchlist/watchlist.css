@@ -132,6 +132,8 @@ html:has([data-watchlist]) { scroll-padding-top: calc(var(--header-h) + 12px); }
 .wl-foot { margin: 12px 0 0; text-align: center; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
 
 /* Remove by swiping */
+/* A row pushed aside stays inside the card, rather than sliding over the page's edge. */
+.wl-row:not([data-lifted]) { overflow: clip; }
 .wl-swipe {
   position: absolute; inset: 0 0 0 auto; display: flex; align-items: center; justify-content: flex-end; width: 120px; padding: 0;
   border: 0; background: var(--status-danger-ink); color: #fff; font: 600 13px 'Sora', sans-serif; cursor: pointer;

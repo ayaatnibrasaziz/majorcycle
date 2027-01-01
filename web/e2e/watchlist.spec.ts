@@ -301,6 +301,7 @@ test.describe('the watchlist', () => {
     await expect(row(page, 'KO')).not.toHaveAttribute('data-swiped');
     await push(-130);
     await expect(row(page, 'KO')).toHaveAttribute('data-swiped');
+    expect(await row(page, 'KO').evaluate((e) => getComputedStyle(e).overflowX), 'the row stays inside its card').toBe('clip');
     await expect(page, 'a push is not a press').toHaveURL(/\/watchlist$/);
     await row(page, 'KO').getByText('Remove', { exact: true }).click();
     await expect(row(page, 'KO')).toHaveCount(0);
