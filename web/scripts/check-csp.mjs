@@ -90,6 +90,7 @@ const ROUTES = [
   ['/pricing', true, false, 'per-request, and it starts Checkout'],
   ['/stocks', true, true, 'Browse — the signed-in entry point'],
   ['/stocks/us/AAPL', true, true, 'the heaviest page we ship, 57 inline scripts'],
+  ['/watchlist', true, true, 'the watchlist'],
   ['/account', true, true, 'the account page'],
 
   /**

@@ -40,6 +40,7 @@ const GATED = [
   '/run',
   '/results',
   '/request',
+  '/watchlist',
   '/account',
   '/reactivate',
   '/dev-fixtures',

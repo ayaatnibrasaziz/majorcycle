@@ -92,6 +92,8 @@ const APP_PAGES = [
   // Request a Ticker, inside the Stocks search since the simplify plan's Stage 6 (the
   // /request page is now a redirect): a search that finds nothing we cover.
   '/stocks?q=Austral%20Gold',
+  // Empty for this account; a full list is measured in watchlist-layout.spec.ts.
+  '/watchlist',
   '/account',
   // Each Account row OPEN (simplify plan, Stage 4): a closed row hides its form.
   '/account#profile',

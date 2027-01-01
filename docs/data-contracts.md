@@ -1930,6 +1930,17 @@ state sync; checkout just links the customer:
   auth.users, cascade), `reason` (an id from `web/lib/checkoutFeedback.ts`, never typed text),
   `country`, `answered_at`. Server-only; written by `/api/checkout-feedback`. The wallets
   offered (GCash, Maya, UPI…) come from the reader's billing country.
+- **`watchlist_items`** (table, 2026-12-31; migration `20261231000000`): the stocks a reader
+  follows — `user_id` (→ auth.users, cascade), `ticker` (→ stocks, cascade), `position` (the
+  reader's own order), `added_at`; pk (user_id, ticker). No limit since 2027-01-02
+  (owner): `WATCHLIST_LIMIT` is `null`; a number there brings one back, enforced inside
+  `watchlist_add` under a per-reader lock. The list is read in pages of 1,000 (14c). Server-only; written
+  through `watchlist_add` / `_remove` / `_order` by `/api/watchlist`.
+- **`watch_stats`** (table, same migration): the measured past falls and rises of one stock —
+  `ticker` (pk), `version` (the price pack's), `calc` (`WATCH_CALC` in `web/lib/watchlist/moves.ts`;
+  bump it when the measuring changes), `summary` and `detail` (jsonb, the `WatchSummary` /
+  `WatchDetail` types). Measurements of past prices, never a score or label (rule 15). A row is
+  used only while both version numbers match, so a price write retires it at once.
 - **`billing_disputes`** (table, 2026-10-07; migration `20261007010000`): one row per REAL
   dispute — `dispute_id` (pk), `user_id` (→ auth.users, cascade), `state` (`open`/`won`/`lost`),
   `updated_at`. Server-only (RLS on, no grants to `anon`/`authenticated`). A win lifts the hold

@@ -18,7 +18,7 @@ import type { PaymentBanner as PaymentBannerState } from '@/lib/entitlement';
  * The signed-in chrome — rail, header, page — as ONE component.
  *
  * ── Simplify plan, Stage 1 (2026-12) ────────────────────────────────────────
- * Three destinations — Screener, Stocks, Account. From 768px they are the rail; below it
+ * Four destinations — Screener, Stocks, Watchlist, Account. From 768px they are the rail; below it
  * they are a tab bar at the bottom of the screen, as a phone app keeps them. Both read
  * ONE list (`components/AppNav.tsx`). The drawer the phone used to open is gone: three
  * tabs fit a phone's width, so there is nothing left to hide behind a menu button.
