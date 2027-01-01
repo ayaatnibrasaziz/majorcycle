@@ -36,12 +36,13 @@ overrides:
   # `pnpm gates` and a production build.
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.2         # GHSA-ghv9-86vm-4v8m (critical, Windows batch-file injection)
   'terser@>=5.0.0 <5.51.3': ^5.51.3           # GHSA-6jpm-p5cq-9q44
-  'glob@<14.0.9': ^14.0.9                      # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g; Dependabot 93, 94 (2027-01-02)
+  'glob@<15.0.14': ^15.0.14                    # GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g; Dependabot 93, 94, 103, 106 (2027-01-02)
   'minimatch@>=7.0.0 <11.0.25': ^11.0.25       # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; Dependabot 92, 95-97, 99 (2027-01-02)
   '@isaacs/nonrecursive-glob-match@<1.1.11': ^1.1.11  # Dependabot 98 (2027-01-02; what minimatch uses inside)
   'zod@<4.6.6': ^4.6.6                         # GHSA-mrhx-c7xc-m3w5 (ESLint's react-hooks plugin, Lighthouse)
   'ws@>=7.0.0 <7.5.14': ^7.5.14                # GHSA-37g9-w4hg-h9qr (Lighthouse)
-  'ws@>=8.0.0 <8.23.0': ^8.23.0                # GHSA-37g9-w4hg-h9qr
+  'ws@>=8.0.0 <8.23.4': ^8.23.4                # GHSA-37g9-w4hg-h9qr; Dependabot 102, 104 (2027-01-02)
+  'js-yaml@>=4.0.0 <4.3.3': ^4.3.3             # Dependabot 100 (2027-01-02; ESLint's config reader)
   # 2026-12-12, owner: fix the open audit finding. exceljs 4.4.0 asks for unzipper
   # ^0.10, whose path check can be bypassed (Zip Slip). exceljs only uses it to READ
   # a workbook (lib/stream/xlsx/workbook-reader.js) and we only ever WRITE one, so it
