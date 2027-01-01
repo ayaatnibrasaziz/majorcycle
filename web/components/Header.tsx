@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
 /**
@@ -23,6 +23,16 @@ const PAGE_TITLES: Record<string, { title: string }> = {
 const PARENTS: Record<string, { href: string; label: string }> = {
   '/results': { href: '/run', label: 'Screener' },
 };
+
+/** Pages a stock can be opened from, and what its back link calls them. */
+const BACK_LABELS: Record<string, string> = {
+  '/stocks': 'Stocks',
+  '/results': 'Results',
+  '/watchlist': 'Watchlist',
+  '/run': 'Screener',
+  '/account': 'Account',
+};
+const FROM_KEY = 'mcFrom';
 
 function getPageMeta(pathname: string) {
   // A deeper /stocks/[market]/[ticker] path is a single-stock detail view, not
@@ -55,24 +65,33 @@ export function Header({ freeLeft = null }: HeaderProps) {
   const router = useRouter();
   const stockDetail = pathname.startsWith('/stocks/');
 
-  // Where the reader was before this page, inside the app (pathname + query). The
-  // Stock page's back link returns THERE — Stocks with its filters, or Results — the
-  // way an app's back button does (simplify plan, Stage 5: "where you came from").
-  // The header persists across client navigations, so a ref sees every move.
+  // The Stock page's back link returns to the page the reader OPENED IT FROM, the way an
+  // app's back button does (simplify plan, Stage 5; the Watchlist and the Screener were
+  // missing until 2027-01-02, so both sent the reader to Stocks).
+  //
+  // The origin is written on the history ENTRY itself, once, when the reader arrives. A
+  // note kept in memory was wrong after a reload, and wrong when the browser's own Back
+  // or Forward brought them here from somewhere else: `router.back()` would then go to a
+  // different page than the label said. Next keeps custom state on an entry, and a new
+  // visit starts a new entry, so "no note yet" means "just arrived".
   const here = useRef<string | null>(null);
-  const [prev, setPrev] = useState<string | null>(null);
-  useEffect(() => {
-    const now = window.location.pathname + window.location.search;
-    if (here.current !== null && here.current !== now) setPrev(here.current);
-    here.current = now;
-  }, [pathname]);
-  const prevPath = prev?.split('?')[0] ?? null;
-  const cameFrom = stockDetail && (prevPath === '/stocks' || prevPath === '/results') ? prev : null;
+  const [from, setFrom] = useState<string | null>(null);
+  // Before the paint, or the link would say "Stocks" for a moment first.
+  useLayoutEffect(() => {
+    if (stockDetail) {
+      const state = window.history.state as Record<string, unknown> | null;
+      let origin = state?.[FROM_KEY] as string | null | undefined;
+      if (origin === undefined) {
+        origin = here.current && here.current in BACK_LABELS ? here.current : null;
+        window.history.replaceState({ ...state, [FROM_KEY]: origin }, '');
+      }
+      setFrom(origin);
+    }
+    here.current = pathname;
+  }, [pathname, stockDetail]);
 
   const parent = stockDetail
-    ? cameFrom && prevPath === '/results'
-      ? { href: '/results', label: 'Results' }
-      : { href: cameFrom ?? '/stocks', label: 'Stocks' }
+    ? { href: from ?? '/stocks', label: BACK_LABELS[from ?? '/stocks'] ?? 'Stocks' }
     : (PARENTS[pathname] ?? null);
 
   // On a page that names itself, this strip is a label, not the page's heading.
@@ -103,7 +122,7 @@ export function Header({ freeLeft = null }: HeaderProps) {
           onClick={(e) => {
             // Back, not forward: the reader returns to the page they left, scroll and
             // all, and the history does not grow a loop.
-            if (cameFrom && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+            if (stockDetail && from && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
               e.preventDefault();
               router.back();
             }

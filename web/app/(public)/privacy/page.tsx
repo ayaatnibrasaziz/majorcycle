@@ -29,8 +29,9 @@ export default function PrivacyPage() {
       // switched by a build flag below. 25 September 2026: the cookies-and-storage
       // clause and the complaints paragraph, which apply whatever is switched on —
       // so the date is no longer conditional (it was, while the latest change was).
+      // 2 January 2027: the Watchlist (stocks followed; the cookie that remembers its view).
       // 27 November 2026: Meta advertising measurement — only when it is switched on.
-      updated={'21 December 2026'}
+      updated={'2 January 2027'}
       intro={
         <p>
           This policy explains what personal information MajorCycle collects, how we
@@ -57,7 +58,7 @@ export default function PrivacyPage() {
                 </li>
                 <li>authentication data when you sign in with Google;</li>
                 <li>billing information handled by our payment processor;</li>
-                <li>your analysis activity within the app;</li>
+                <li>your analysis activity within the app, and the stocks you follow on your Watchlist;</li>
                 {/* Added 2026-09-25: /contact collects a name, email and message and
                     had never been listed. It is emailed to us through Resend (already a
                     listed provider) and not stored in our database —
@@ -200,8 +201,8 @@ export default function PrivacyPage() {
                   <li>
                     <strong>Meta (Facebook and Instagram)</strong> — measuring our ads. When
                     you visit the website, Meta receives the pages you visit, a few of the
-                    things you do here (creating an account, opening a stock, starting
-                    checkout), your browser and device type, and your IP address. When a
+                    things you do here (creating an account, opening a stock, following
+                    a stock, starting checkout), your browser and device type, and your IP address. When a
                     trial starts or a subscription is paid, our server tells Meta that it
                     happened, with the plan and the amount, linked to Meta’s browser
                     identifier and to a scrambled (one-way hashed) copy of your email address
@@ -277,7 +278,8 @@ export default function PrivacyPage() {
           body: (
             <p>
               We use cookies that are necessary to keep you signed in and to secure
-              the Service (including the authentication session). If you use Google
+              the Service (including the authentication session), and one that remembers
+              how you last viewed your Watchlist. If you use Google
               sign-in, Google may also set a cookie that remembers whether you closed
               its sign-in prompt. The app keeps a few settings in your browser&rsquo;s
               own storage — such as your chosen time horizon and your latest screen

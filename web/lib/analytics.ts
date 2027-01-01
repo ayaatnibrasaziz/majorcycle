@@ -316,7 +316,8 @@ export type AnalyticsEvent =
   // lib/checkoutFeedback.ts, or 'closed'). The database keeps its own copy.
   | 'checkout_feedback'
   // Added 2026-12-31 with the Watchlist: a stock followed, taken off, or opened on it
-  // (`ticker`, already a registered dimension).
+  // (`ticker`, and for an add `source` = search or quick_add; both already registered).
+  // Meta hears only that a stock was followed, as AddToWishlist (lib/metaPixel.ts).
   | 'watchlist_add'
   | 'watchlist_remove'
   | 'watchlist_open';

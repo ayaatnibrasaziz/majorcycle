@@ -5,6 +5,7 @@ import { Check, Loader2, Plus, Search } from 'lucide-react';
 
 import { RequestNotice } from '@/components/request/RequestNotice';
 import { StockName } from '@/components/watchlist/parts';
+import { track } from '@/lib/analytics';
 import { matchesQuery, matchStrength } from '@/lib/stockSearch';
 import { tickerToUrlParts } from '@/lib/ticker';
 import type { ListingHit } from '@/lib/types';
@@ -38,15 +39,12 @@ function loadStocks(): Promise<PickStock[]> {
  */
 export function AddStock({
   has,
-  adding,
   onAdd,
   query,
   onQuery,
 }: {
   has: ReadonlySet<string>;
-  /** Tickers being saved right now. */
-  adding: ReadonlySet<string>;
-  onAdd: (ticker: string) => void;
+  onAdd: (ticker: string, name: string | null) => void;
   query: string;
   onQuery: (q: string) => void;
 }) {
@@ -80,6 +78,12 @@ export function AddStock({
       .map((x) => x.s);
   }, [all, q]);
 
+  /** The TICKER chosen, never the words typed (the same event as the other search boxes). */
+  const pick = (ticker: string, name: string | null) => {
+    track('search', { search_term: ticker, location: 'watchlist' });
+    onAdd(ticker, name);
+  };
+
   const beyond = q !== '' && all !== null && (found.length === 0 || wide === q);
 
   return (
@@ -105,7 +109,7 @@ export function AddStock({
                 onQuery('');
               }
               const first = found[0];
-              if (e.key === 'Enter' && first && !has.has(first.t)) onAdd(first.t);
+              if (e.key === 'Enter' && first && !has.has(first.t)) pick(first.t, first.n);
             }}
             autoComplete="off"
             autoCapitalize="off"
@@ -155,12 +159,12 @@ export function AddStock({
             found.length > 0 && (
               <ul>
                 {found.map((s) => (
-                  <PickRow key={s.t} ticker={s.t} name={s.n} has={has.has(s.t)} busy={adding.has(s.t)} onAdd={onAdd} />
+                  <PickRow key={s.t} ticker={s.t} name={s.n} has={has.has(s.t)} onAdd={pick} />
                 ))}
               </ul>
             )
           )}
-          {beyond && <Beyond key={q} q={q} skip={found} has={has} adding={adding} onAdd={onAdd} />}
+          {beyond && <Beyond key={q} q={q} skip={found} has={has} onAdd={pick} />}
           {all && found.length > 0 && wide !== q && (
             <p className="wl-more">
               Not the one you want?{' '}
@@ -179,14 +183,12 @@ function PickRow({
   ticker,
   name,
   has,
-  busy,
   onAdd,
 }: {
   ticker: string;
   name: string | null;
   has: boolean;
-  busy: boolean;
-  onAdd: (t: string) => void;
+  onAdd: (ticker: string, name: string | null) => void;
 }) {
   const { market, symbol } = tickerToUrlParts(ticker);
   return (
@@ -197,8 +199,8 @@ function PickRow({
           <Check className="h-3.5 w-3.5" aria-hidden="true" /> Added
         </span>
       ) : (
-        <button type="button" className="tool-btn" disabled={busy} onClick={() => onAdd(ticker)}>
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+        <button type="button" className="tool-btn" onClick={() => onAdd(ticker, name)}>
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Add<span className="sr-only"> {symbol}</span>
         </button>
       )}
@@ -211,14 +213,12 @@ function Beyond({
   q,
   skip,
   has,
-  adding,
   onAdd,
 }: {
   q: string;
   skip: readonly PickStock[];
   has: ReadonlySet<string>;
-  adding: ReadonlySet<string>;
-  onAdd: (t: string) => void;
+  onAdd: (ticker: string, name: string | null) => void;
 }) {
   const [hits, setHits] = useState<ListingHit[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -278,7 +278,7 @@ function Beyond({
       <ul>
         {rest.map((h) =>
           h.covered ? (
-            <PickRow key={h.symbol} ticker={h.symbol} name={h.name} has={has.has(h.symbol)} busy={adding.has(h.symbol)} onAdd={onAdd} />
+            <PickRow key={h.symbol} ticker={h.symbol} name={h.name} has={has.has(h.symbol)} onAdd={onAdd} />
           ) : (
             <li key={h.symbol} className="wl-pick">
               <StockName item={{ ticker: h.symbol, name: h.name ?? h.symbol, market: h.market }} />

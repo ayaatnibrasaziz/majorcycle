@@ -118,6 +118,10 @@ test.describe('Meta pixel (browser)', () => {
     expect(metaEventFor('view_paywall', { feature: 'Overall Rating', source: 'lock', example: 'overall' })).toEqual({
       name: 'ViewPaywall', custom: true, params: { feature: 'Overall Rating' },
     });
+    // Meta learns that a stock was followed, never which one.
+    expect(metaEventFor('watchlist_add', { ticker: 'AAPL', source: 'search' })).toEqual({
+      name: 'AddToWishlist', custom: false, params: { content_type: 'stock' },
+    });
     expect(metaEventFor('run_screen', { tickers: 50 })).toEqual({ name: 'RunScreen', custom: true, params: { free: 'no' } });
     expect(metaEventFor('run_screen', { tickers: 50, free: true })).toEqual({ name: 'RunScreen', custom: true, params: { free: 'yes' } });
     // Everything else stays in Google Analytics only.

@@ -65,7 +65,7 @@ test.describe('the watchlist', () => {
     await setList([]);
     await visit(page, PHONE);
     await expect(page.locator('[data-watch-empty]')).toBeVisible();
-    await page.getByRole('button', { name: '+ NVIDIA' }).click();
+    await page.getByRole('button', { name: 'NVIDIA' }).click();
     await expect(row(page, 'NVDA')).toBeVisible({ timeout: 30_000 });
     await expect(link(page, 'NVDA')).toContainText(/−\d+\.\d%/);
 
@@ -286,6 +286,30 @@ test.describe('the watchlist', () => {
     }
   });
 
+  test('pushing a stock left uncovers Remove, with a mouse too', async ({ page }) => {
+    await setList(STOCKS);
+    await visit(page, PHONE);
+    const box = (await link(page, 'KO').boundingBox())!;
+    const push = async (by: number) => {
+      await page.mouse.move(box.x + 250, box.y + 30);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 250 + by / 2, box.y + 32, { steps: 4 });
+      await page.mouse.move(box.x + 250 + by, box.y + 32, { steps: 4 });
+      await page.mouse.up();
+    };
+    await push(-30); // a small push springs back
+    await expect(row(page, 'KO')).not.toHaveAttribute('data-swiped');
+    await push(-130);
+    await expect(row(page, 'KO')).toHaveAttribute('data-swiped');
+    await expect(page, 'a push is not a press').toHaveURL(/\/watchlist$/);
+    await row(page, 'KO').getByText('Remove', { exact: true }).click();
+    await expect(row(page, 'KO')).toHaveCount(0);
+    await expect.poll(stored).toEqual(STOCKS.filter((t) => t !== 'KO'));
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(row(page, 'KO')).toBeVisible();
+    await expect.poll(stored).toEqual(STOCKS);
+  });
+
   test('a change that cannot be saved goes back, and says so', async ({ page }) => {
     await setList(STOCKS);
     await visit(page);
@@ -294,7 +318,7 @@ test.describe('the watchlist', () => {
     await row(page, 'KO').getByRole('button', { name: 'Remove KO' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'couldn’t save' })).toBeVisible();
     await expect(row(page, 'KO')).toBeVisible();
-    await expect(page.locator('[data-watch-toast]'), 'it still says the stock was removed').toHaveCount(0);
+    await expect(page.locator('[data-watch-toast]'), 'it still says the stock was removed').not.toContainText('removed');
     const before = await order(page);
     await link(page, before[1]!).focus();
     await page.keyboard.press('Alt+ArrowUp');
@@ -339,23 +363,115 @@ test.describe('the watchlist', () => {
     await expect(row(page, 'KO')).toHaveCount(0);
   });
 
-  test('a full list says so, and the database holds the line too', async ({ page }) => {
-    const { data } = await user.admin.from('stocks').select('ticker').eq('market', 'us').eq('is_active', true).order('ticker').limit(WATCHLIST_LIMIT);
-    const fifty = data!.map((r) => r.ticker as string);
-    expect(fifty).toHaveLength(WATCHLIST_LIMIT);
-    await setList(fifty);
-    const over = await user.admin.rpc('watchlist_add', { p_user: user.id, p_ticker: 'WBC.AX', p_limit: WATCHLIST_LIMIT });
+  test('a list longer than fifty works, and the database can still hold a limit', async ({ page }) => {
+    // No limit (owner, 2027-01-02). The one-line way back stays tested: the database refuses past p_limit.
+    expect(WATCHLIST_LIMIT).toBeNull();
+    const { data } = await user.admin.from('stocks').select('ticker').eq('market', 'us').eq('is_active', true).order('ticker').limit(60);
+    const sixty = data!.map((r) => r.ticker as string);
+    await setList(sixty);
+    const over = await user.admin.rpc('watchlist_add', { p_user: user.id, p_ticker: 'WBC.AX', p_limit: 60 });
     expect(over.data).toBe('full');
     await visit(page);
-    await expect(page.locator('[data-row]')).toHaveCount(WATCHLIST_LIMIT);
+    await expect(page.locator('[data-row]')).toHaveCount(60);
     await page.getByRole('searchbox', { name: 'Add a stock' }).fill('WBC');
     await page.getByRole('button', { name: 'Add WBC' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: `It holds ${WATCHLIST_LIMIT} stocks` })).toBeVisible();
-    // Beside a long list, the open stock stays on screen.
     await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('[data-row]')).toHaveCount(61);
+    await expect.poll(async () => (await stored()).length, { timeout: 20_000 }).toBe(61);
+    // Beside a long list, the open stock stays on screen.
     await page.evaluate(() => window.scrollTo(0, 3000));
     await expect(page.locator('.wl-detail-head')).toBeInViewport();
   });
+
+  test('a stock is on the list the moment Add is pressed, before the server answers', async ({ page }) => {
+    await setList([]);
+    await visit(page, PHONE);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/api/watchlist', async (r) => {
+      await held;
+      await r.continue();
+    });
+    await page.getByRole('button', { name: 'Apple' }).click();
+    await expect(row(page, 'AAPL')).toContainText('Getting its prices', { timeout: 1_000 });
+    const box = page.getByRole('searchbox', { name: 'Add a stock' });
+    await box.fill('coca');
+    await page.getByRole('button', { name: 'Add KO' }).click();
+    await expect(page.locator('.wl-pick', { hasText: 'KO' }).first()).toContainText('Added', { timeout: 1_000 });
+    await page.getByRole('button', { name: 'Done' }).click();
+    // Taken off again before its save has finished: it must not come back.
+    await link(page, 'AAPL').focus();
+    await page.keyboard.press('Delete');
+    await expect(row(page, 'AAPL')).toHaveCount(0);
+    release();
+    await expect(row(page, 'KO')).toContainText('of days', { timeout: 30_000 });
+    await expect.poll(stored, { timeout: 20_000 }).toEqual(['KO']);
+    await expect(page.locator('[data-row]')).toHaveCount(1);
+  });
+
+  test('an add that fails says so and leaves the others alone', async ({ page }) => {
+    await setList(['KO']);
+    await visit(page);
+    await page.route('**/api/watchlist', (r) =>
+      r.request().postData()?.includes('PYPL') ? r.fulfill({ status: 503, json: {} }) : r.continue(),
+    );
+    const box = page.getByRole('searchbox', { name: 'Add a stock' });
+    await box.fill('PYPL');
+    await page.getByRole('button', { name: 'Add PYPL' }).click();
+    await box.fill('NVDA');
+    await page.getByRole('button', { name: 'Add NVDA' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('[data-watch-toast]')).toContainText('couldn’t save', { timeout: 20_000 });
+    await expect(row(page, 'NVDA')).toContainText('of days', { timeout: 30_000 });
+    await expect(row(page, 'PYPL')).toHaveCount(0);
+    await page.getByRole('button', { name: 'OK' }).click();
+    await expect(page.locator('[data-watch-toast]')).toHaveCount(0);
+    expect(await stored()).toEqual(['KO', 'NVDA']);
+  });
+
+  for (const [name, size] of [['a phone', PHONE], ['a laptop', LAPTOP]] as const) {
+    test(`on ${name}, a stock page opened from here comes back here, to the same stock`, async ({ page }) => {
+      await setList(STOCKS);
+      await visit(page, size);
+      const back = page.locator('[data-header-back]');
+      const fullPage = async () => {
+        await page.getByRole('link', { name: 'Full stock page' }).click();
+        await expect(page).toHaveURL(/\/stocks\/us\/KO$/, { timeout: 60_000 });
+      };
+      await link(page, 'KO').click();
+      await fullPage();
+      await expect(back).toContainText('Watchlist');
+      await page.reload(); // the way back survives a refresh
+      await expect(back).toContainText('Watchlist', { timeout: 60_000 });
+      await back.click();
+      await expect(page).toHaveURL(/\/watchlist#KO$/, { timeout: 45_000 });
+      await expect(page.locator('[data-watch-detail="KO"]')).toBeVisible();
+      if (size === PHONE) {
+        // One press to the list, and no second copy of it behind.
+        await page.locator('[data-watch-back]').click();
+        await expect(row(page, 'KO')).toBeVisible();
+        await expect(page).toHaveURL(/\/watchlist$/);
+        await link(page, 'KO').click();
+        await page.locator('[data-tab-bar]').getByRole('link', { name: 'Watchlist' }).click();
+        await expect(row(page, 'KO'), 'the Watchlist tab closes the open stock').toBeVisible();
+        await expect(page).toHaveURL(/\/watchlist$/);
+        await link(page, 'KO').click();
+      }
+      // The same stock from Stocks goes back to Stocks, and Back to the first visit still says Watchlist.
+      await fullPage();
+      const nav = page.locator(size === PHONE ? '[data-tab-bar]' : '[data-shell-rail]');
+      await nav.getByRole('link', { name: 'Stocks' }).click();
+      await page.getByRole('searchbox').first().fill('coca-cola');
+      await page.locator('a[href^="/stocks/us/KO"]').first().click();
+      await expect(page).toHaveURL(/\/stocks\/us\/KO$/, { timeout: 60_000 });
+      await expect(back).toContainText('Stocks');
+      await page.goBack();
+      await expect(page).toHaveURL(/\/stocks(\?|$)/, { timeout: 45_000 });
+      await page.goBack();
+      await expect(page).toHaveURL(/\/stocks\/us\/KO$/, { timeout: 45_000 });
+      await expect(back).toContainText('Watchlist');
+    });
+  }
 
   test('the endpoints answer only the reader whose list it is', async ({ page, request }) => {
     await setList(['KO']);

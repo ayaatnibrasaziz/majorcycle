@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { reportIssue } from '@/lib/observability';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { TICKER_PATTERN, WATCHLIST_LIMIT, type ChangeReply, type WatchlistChange } from '@/lib/watchlist/types';
+import { ORDER_MAX, TICKER_PATTERN, type ChangeReply, type WatchlistChange } from '@/lib/watchlist/types';
 import { addToWatchlist, orderWatchlist, removeFromWatchlist } from '@/lib/watchlist/watchlist.server';
 
 /**
@@ -22,7 +22,7 @@ function parseChange(body: unknown): WatchlistChange | null {
   }
   if (b['op'] === 'remove' && isTicker(b['ticker'])) return { op: 'remove', ticker: b['ticker'] };
   const list = b['tickers'];
-  if (b['op'] === 'order' && Array.isArray(list) && list.length <= WATCHLIST_LIMIT && list.every(isTicker)) {
+  if (b['op'] === 'order' && Array.isArray(list) && list.length <= ORDER_MAX && list.every(isTicker)) {
     return { op: 'order', tickers: list };
   }
   return null;

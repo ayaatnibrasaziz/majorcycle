@@ -36,7 +36,6 @@ const PARALLEL = 6;
  * read, or one stock that cannot be read, never holds up or hides the rest of the list.
  */
 const PAGE_WAIT_MS = 1_500;
-const ADD_WAIT_MS = 6_000;
 
 /**
  * The price pack: int32 n | n × int32 day | high, low, close, each n × float8, big-endian
@@ -72,7 +71,7 @@ async function measure(
   admin: Admin,
   ticker: string,
   version: number,
-): Promise<{ summary: WatchSummary; detail: WatchDetail } | null> {
+): Promise<{ summary: WatchSummary; detail: WatchDetail; kept: Promise<void> } | null> {
   const { data, error } = await admin.rpc('get_cycle_bars_packed', { p_ticker: ticker });
   if (error) throw new WatchlistError('price history', error);
   if (!data) return null;
@@ -83,19 +82,20 @@ async function measure(
     throw new WatchlistError('price history', cause);
   }
   if (!measured) return null;
-  // Kept for the next reader. A failure only costs that reader the same work again.
-  const { error: saveError } = await admin.from('watch_stats').upsert({
+  return { ...measured, kept: keep(admin, ticker, version, measured) };
+}
+
+/** Kept for the next reader, who would otherwise do the same work. Nobody waits for it. */
+async function keep(admin: Admin, ticker: string, version: number, m: { summary: WatchSummary; detail: WatchDetail }): Promise<void> {
+  const { error } = await admin.from('watch_stats').upsert({
     ticker,
     version,
     calc: WATCH_CALC,
-    summary: measured.summary,
-    detail: measured.detail,
+    summary: m.summary,
+    detail: m.detail,
     computed_at: new Date().toISOString(),
   });
-  if (saveError) {
-    reportIssue('watchlist: could not keep a measurement', { cause: saveError, level: 'warning', tags: { ticker } });
-  }
-  return measured;
+  if (error) reportIssue('watchlist: could not keep a measurement', { cause: error, level: 'warning', tags: { ticker } });
 }
 
 interface ListRow {
@@ -108,23 +108,37 @@ interface ListRow {
   summary: WatchSummary | null;
 }
 
-export async function fetchWatchlist(userId: string, waitMs = PAGE_WAIT_MS): Promise<WatchlistData> {
+/** ⚠️ In pages: the database answers at most 1,000 rows and says nothing (CLAUDE.md 14c). */
+const PAGE_ROWS = 1_000;
+async function readList(admin: Admin, userId: string): Promise<ListRow[]> {
+  const rows: ListRow[] = [];
+  for (let from = 0; ; from += PAGE_ROWS) {
+    const { data, error } = await admin.rpc('get_watchlist', { p_user: userId, p_calc: WATCH_CALC }).range(from, from + PAGE_ROWS - 1);
+    if (error || !Array.isArray(data)) throw new WatchlistError('list', error);
+    rows.push(...(data as ListRow[]));
+    if (data.length < PAGE_ROWS) return rows;
+  }
+}
+
+/** The reader's list; with `only`, the one row just added to it. */
+export async function fetchWatchlist(userId: string, only?: string): Promise<WatchlistData> {
   // Taken before the read, so a change saved while it ran counts as the later one.
   const at = Date.now();
   const admin = createAdminClient();
-  const { data, error } = await admin.rpc('get_watchlist', { p_user: userId, p_calc: WATCH_CALC });
-  if (error || !Array.isArray(data)) throw new WatchlistError('list', error);
-  const rows = data as ListRow[];
+  const rows = (await readList(admin, userId)).filter((r) => only === undefined || r.ticker === only);
 
   const waiting = new Set(rows.filter((r) => !r.summary));
   if (waiting.size > 0) {
     const stale = [...waiting];
+    const kept: Array<Promise<void> | undefined> = [];
     let next = 0;
     const all = Promise.all(
       Array.from({ length: Math.min(PARALLEL, stale.length) }, async () => {
         for (let r = stale[next++]; r; r = stale[next++]) {
           try {
-            r.summary = (await measureOnce(admin, r.ticker, r.version))?.summary ?? null;
+            const m = await measureOnce(admin, r.ticker, r.version);
+            kept.push(m?.kept);
+            r.summary = m?.summary ?? null;
             waiting.delete(r);
           } catch (cause) {
             reportIssue('watchlist: could not measure a stock', { cause, level: 'warning', tags: { ticker: r.ticker } });
@@ -132,9 +146,9 @@ export async function fetchWatchlist(userId: string, waitMs = PAGE_WAIT_MS): Pro
         }
       }),
     );
-    after(() => all); // whatever is not ready in time is finished and kept for the next ask
+    after(() => all.then(() => Promise.all(kept))); // whatever is not ready in time is finished and kept for the next ask
     let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([all, new Promise((done) => (timer = setTimeout(done, waitMs)))]);
+    await Promise.race([all, new Promise((done) => (timer = setTimeout(done, PAGE_WAIT_MS)))]);
     clearTimeout(timer);
   }
   const items = rows.map((r) => ({
@@ -156,7 +170,11 @@ export async function fetchWatchDetail(userId: string, ticker: string): Promise<
   if (error || !Array.isArray(data)) throw new WatchlistError('detail', error);
   const row = data[0] as { version: number; detail: WatchDetail | null } | undefined;
   if (!row) return undefined;
-  return row.detail ?? (await measureOnce(admin, ticker, row.version))?.detail ?? null;
+  if (row.detail) return row.detail;
+  const m = await measureOnce(admin, ticker, row.version);
+  if (!m) return null;
+  after(() => m.kept);
+  return m.detail;
 }
 
 export async function addToWatchlist(
@@ -173,7 +191,7 @@ export async function addToWatchlist(
   if (error) throw new WatchlistError('add', error);
   const result = data as AddResult;
   if (result !== 'added' && result !== 'already') return { result, item: null };
-  return { result, item: (await fetchWatchlist(userId, ADD_WAIT_MS)).items.find((i) => i.ticker === ticker) ?? null };
+  return { result, item: (await fetchWatchlist(userId, ticker)).items[0] ?? null };
 }
 
 export async function removeFromWatchlist(userId: string, ticker: string): Promise<void> {

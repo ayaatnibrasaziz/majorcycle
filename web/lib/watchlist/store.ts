@@ -41,7 +41,11 @@ export function applyChange(items: readonly WatchItem[], change: WatchlistChange
     const place = new Map(change.tickers.map((t, i) => [t, i]));
     return [...items].sort((a, b) => (place.get(a.ticker) ?? 1e3) - (place.get(b.ticker) ?? 1e3));
   }
-  if (!item || items.some((i) => i.ticker === item.ticker)) return [...items];
+  if (!item) return [...items];
+  // Already drawn while it was being saved: the server's copy, with its figures, takes over.
+  if (items.some((i) => i.ticker === item.ticker)) {
+    return items.map((i) => (i.ticker === item.ticker && !i.stats ? item : i));
+  }
   const at = items.findIndex((i) => i.ticker === change.before);
   return at < 0 ? [...items, item] : [...items.slice(0, at), item, ...items.slice(at)];
 }

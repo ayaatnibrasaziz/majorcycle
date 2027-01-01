@@ -1,8 +1,14 @@
 import type { Currency, Market } from '@/lib/types';
 import type { WatchDetail, WatchSummary } from '@/lib/watchlist/moves';
 
-/** The most stocks one list holds. Enforced in the database (`watchlist_add`). */
-export const WATCHLIST_LIMIT = 50;
+/**
+ * The most stocks one list holds; `null` = no limit (owner, 2027-01-02: "let's not limit
+ * the watchlist for now, but we might"). Put a number here to bring a limit back: the
+ * database enforces it (`watchlist_add`) and the page already knows how to say so.
+ */
+export const WATCHLIST_LIMIT: number | null = null;
+/** A new order naming more stocks than this is not a real list. */
+export const ORDER_MAX = 5_000;
 
 export interface WatchItem {
   ticker: string;

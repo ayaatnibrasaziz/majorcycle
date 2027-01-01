@@ -16,8 +16,8 @@ export function DistanceTip({ falls }: { falls: boolean }) {
 export function OftenTip({ falls }: { falls: boolean }) {
   return (
     <InfoTip title="How often" className="wl-tip">
-      Out of every 100 trading days in its history, how many ended this far {falls ? 'below its high' : 'above its latest low'}, or
-      further. A lower number is rarer. It describes the past, not the future.
+      How much of its past the stock has spent this far {falls ? 'below its high' : 'above its latest low'}, or further. For
+      example, 8% means 8 out of every 100 days the market was open. A low number means it is rare.
     </InfoTip>
   );
 }

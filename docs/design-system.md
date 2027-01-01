@@ -2908,7 +2908,7 @@ that a healthy company has stopped trading is worse than the status quo it repla
 
 ## The Watchlist (`/watchlist`) — BUILT 2026-12-31, owner-approved design v3
 
-Its stylesheet is a route file (`app/(app)/watchlist/watchlist.css`). The search box, two-way switch, dropdown, buttons, cards and ⓘ are the site's own classes.
+Its stylesheet is a route file (`app/(app)/watchlist/watchlist.css`). The search box, two-way switch, dropdown, buttons, cards and ⓘ are the site's own classes. Since 2027-01-02 its labels and titles match too: column names, figure labels and Smallest / Middle / Biggest in 10px capitals, section titles as `.card-title` (12px capitals; a sentence or a date stays in its own letters), big figures at the 22px of a KPI tile, and 38px controls from 1024px. Problems are said in the same bar as Undo, which is always on screen.
 
 - **Falls and Rises say the same three words**: Smallest, Middle, Biggest, each with a percentage (owner: not "fastest, middle, slowest"). Two past moves show no Middle box; one shows "Only time".
 - **The setting is above what it changes** and its value is drawn on the bars as a dashed line.

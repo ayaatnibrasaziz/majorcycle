@@ -132,6 +132,10 @@ export function metaEventFor(event: AnalyticsEvent, params: Record<string, unkno
       // `free` lets Meta build an audience of readers who used a free screen (2026-12-05)
       // — a yes/no we set, nothing about what they screened.
       return { name: 'RunScreen', custom: true, params: { free: params['free'] === true ? 'yes' : 'no' } };
+    case 'watchlist_add':
+      // Meta's standard name for saving something to come back to (2027-01-02). Which
+      // stock is not sent: a list of what someone follows is theirs.
+      return { name: 'AddToWishlist', custom: false, params: { content_type: 'stock' } };
     default:
       return null;
   }

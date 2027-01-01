@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 
 /**
- * Moving and removing rows by hand: drag with a mouse; on a touch screen hold to lift a
- * row, or swipe it left for Remove. The page still scrolls under a normal finger move.
+ * Moving and removing rows by hand: drag up or down with a mouse, or hold to lift a row on
+ * a touch screen; push it left with either for Remove. The page still scrolls under a normal finger move.
  *
  * It moves the elements directly rather than through React state, so a drag stays smooth
  * on a slow phone. React hears about it once, when the reader lets go. Keyboard and
@@ -168,11 +168,13 @@ export function useRowGestures({ list, onMove, onSwipe }: Options): void {
       const dy = e.clientY - y0;
       yNow = e.clientY;
       if (mode === 'wait') {
-        if (!touch) {
+        // A mouse moves a row at once; a finger must hold first. Sideways is a swipe for both.
+        const sideways = Math.abs(dx) > SLOP && Math.abs(dx) > Math.abs(dy);
+        if (!touch && !sideways) {
           if (Math.hypot(dx, dy) > SLOP) lift();
           return;
         }
-        if (Math.abs(dx) > SLOP && Math.abs(dx) > Math.abs(dy)) {
+        if (sideways) {
           window.clearTimeout(timer);
           mode = 'swipe';
           card.style.transition = 'none';

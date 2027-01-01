@@ -329,7 +329,7 @@ function PastMoves({ detail, stats: s, falls }: { detail: WatchDetail; stats: Wa
                 </button>
               )}
               <div aria-live="polite">
-                <h3>
+                <h3 className="wl-says">
                   {monthYear(shown.from)} {word}
                 </h3>
                 <p>{caption(shown, falls, today)}</p>
@@ -388,10 +388,10 @@ function Never({
 }) {
   const biggest = moves.reduce<WatchDetail['falls'][number] | null>((m, x) => (!m || x[1] > m[1] ? x : m), null);
   if (falls) {
-    if (!everBack) return <h3>It has never been back at its first high</h3>;
+    if (!everBack) return <h3 className="wl-says">It has never been back at its first high</h3>;
     return (
       <>
-        <h3>It has never come back from a fall {atToday ? 'this deep' : `of ${sizeStep(least, falls)} or more`}</h3>
+        <h3 className="wl-says">It has never come back from a fall {atToday ? 'this deep' : `of ${sizeStep(least, falls)} or more`}</h3>
         {biggest && (
           <p>
             The deepest fall it came back from was {size(biggest[1])}. That took <b>{term(biggest[2])}</b>.
@@ -400,10 +400,10 @@ function Never({
       </>
     );
   }
-  if (!biggest) return <h3>This is its first rise</h3>;
+  if (!biggest) return <h3 className="wl-says">This is its first rise</h3>;
   return (
     <>
-      <h3>{atToday ? 'This is its biggest rise so far' : `No past rise of ${sizeStep(least, falls)} or more`}</h3>
+      <h3 className="wl-says">{atToday ? 'This is its biggest rise so far' : `No past rise of ${sizeStep(least, falls)} or more`}</h3>
       <p>
         Its biggest finished rise was {risen(biggest[1])}. That took <b>{term(biggest[2])}</b>.
       </p>

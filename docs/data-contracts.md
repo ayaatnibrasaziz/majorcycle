@@ -1932,8 +1932,9 @@ state sync; checkout just links the customer:
   offered (GCash, Maya, UPI…) come from the reader's billing country.
 - **`watchlist_items`** (table, 2026-12-31; migration `20261231000000`): the stocks a reader
   follows — `user_id` (→ auth.users, cascade), `ticker` (→ stocks, cascade), `position` (the
-  reader's own order), `added_at`; pk (user_id, ticker). At most `WATCHLIST_LIMIT` (50, passed
-  by the server, enforced inside `watchlist_add` under a per-reader lock). Server-only; written
+  reader's own order), `added_at`; pk (user_id, ticker). No limit since 2027-01-02
+  (owner): `WATCHLIST_LIMIT` is `null`; a number there brings one back, enforced inside
+  `watchlist_add` under a per-reader lock. The list is read in pages of 1,000 (14c). Server-only; written
   through `watchlist_add` / `_remove` / `_order` by `/api/watchlist`.
 - **`watch_stats`** (table, same migration): the measured past falls and rises of one stock —
   `ticker` (pk), `version` (the price pack's), `calc` (`WATCH_CALC` in `web/lib/watchlist/moves.ts`;

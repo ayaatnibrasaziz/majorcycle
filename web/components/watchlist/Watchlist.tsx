@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, GripVertical, Star, X } from 'lucide-react';
+import { ChevronLeft, GripVertical, Plus, Star, X } from 'lucide-react';
 
 import { AddStock } from '@/components/watchlist/AddStock';
 import { Spark } from '@/components/watchlist/MoveCharts';
@@ -38,6 +38,22 @@ const STARTERS = [
 const toHash = (ticker: string) => `#${ticker.replace(/\./g, '_')}`;
 const fromHash = () => window.location.hash.slice(1).replace(/_/g, '.');
 
+/** What the list shows the moment Add is pressed; its figures follow from the server. */
+const CURRENCY_OF = { us: 'USD', au: 'AUD', ca: 'CAD' } as const;
+function newRow(ticker: string, name: string | null): WatchItem {
+  const { market, symbol } = tickerToUrlParts(ticker);
+  return { ticker, name: name ?? symbol, market, currency: CURRENCY_OF[market], active: true, stats: null, waiting: true };
+}
+
+/** Kept on the history entry, so Back is right after a visit to another page or a reload. */
+interface OpenState {
+  /** This entry was added on top of the list's own, so closing the stock goes Back. */
+  wlOver?: boolean;
+  /** Where the list was scrolled to. */
+  wlY?: number;
+}
+const entry = () => (window.history.state ?? {}) as OpenState & Record<string, unknown>;
+
 /** Rarest first; then anything with no figure, then companies that no longer trade. */
 function rarest(items: readonly WatchItem[], mode: WatchPrefs['mode']): WatchItem[] {
   const key = (i: WatchItem) => {
@@ -51,7 +67,7 @@ function rarest(items: readonly WatchItem[], mode: WatchPrefs['mode']): WatchIte
 interface Toast {
   id: number;
   text: string;
-  undo: () => void;
+  undo?: () => void;
 }
 
 export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPrefs }) {
@@ -61,7 +77,6 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
   const [sort, setSort] = useState(prefs.sort);
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState<ReadonlySet<string>>(new Set());
-  const [notice, setNotice] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [said, setSaid] = useState('');
   const [open, setOpen] = useState<string | null>(null);
@@ -75,7 +90,8 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
   /** What the server has confirmed: where the list returns if a save fails. */
   const saved = useRef(items);
   const live = useRef(items);
-  const pushed = useRef(false);
+  /** Adds on their way to the server, so a different change failing cannot drop them. */
+  const pending = useRef(new Map<string, WatchItem>());
   const listScroll = useRef(0);
   const loadedAt = useRef(0);
 
@@ -86,6 +102,7 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
   }, []);
 
   // A newer copy from the server (coming back after a while, or "Try again").
+  const fail = useCallback((text: string) => setToast({ id: nextId(), text }), []);
   const [seen, setSeen] = useState(data);
   if (seen !== data) {
     setSeen(data);
@@ -109,17 +126,21 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
   }, [data, router]);
 
   const asked = useRef(0);
-  const anyWaiting = items.some((i) => i.waiting);
+  // Not the ones still being added: their own answer brings the figures.
+  const waiting = items.filter((i) => i.waiting && !adding.has(i.ticker)).length;
+  const fewest = useRef(Infinity);
   useEffect(() => {
-    if (!anyWaiting) asked.current = 0;
-    if (!anyWaiting || asked.current >= ASK_AGAIN_MAX) return;
+    // Each time fewer are left, the count of tries starts again: a long list takes longer.
+    if (waiting < fewest.current) asked.current = 0;
+    fewest.current = waiting || Infinity;
+    if (!waiting || asked.current >= ASK_AGAIN_MAX) return;
     const t = setTimeout(() => {
       asked.current += 1;
       if (asked.current < ASK_AGAIN_MAX) router.refresh();
-      else setNotice('We couldn’t get the prices of every stock. Please try again in a few minutes.');
+      else fail('We couldn’t get the prices of every stock. Please try again in a few minutes.');
     }, ASK_AGAIN_MS);
     return () => clearTimeout(t);
-  }, [anyWaiting, data, items, router]);
+  }, [waiting, data, items, router, fail]);
 
   const rows = useMemo(() => (sort === 'rare' ? rarest(items, mode) : items), [items, mode, sort]);
   const has = useMemo(() => new Set(items.map((i) => i.ticker)), [items]);
@@ -139,48 +160,53 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
 
   const commit = useCallback(
     async (change: WatchlistChange, item?: WatchItem | null) => {
-      setNotice(null);
-      if (change.op !== 'add' || item) show(applyChange(live.current, change, item));
+      if (change.op === 'add' && item) pending.current.set(change.ticker, item);
+      if (change.op === 'remove') pending.current.delete(change.ticker);
+      show(applyChange(live.current, change, item));
       const res = await save(change);
+      const mine = change.op === 'add' && pending.current.get(change.ticker) === item;
+      if (mine) pending.current.delete(change.ticker);
       if (!res.ok) {
-        show(saved.current);
-        setToast(null); // "removed · Undo" is not true of a change that did not happen
-        setNotice('We couldn’t save that change. Please check your connection and try again.');
+        show([...saved.current, ...[...pending.current.values()].filter((p) => !saved.current.some((i) => i.ticker === p.ticker))]);
+        // In place of "removed · Undo", which is not true of a change that did not happen.
+        fail('We couldn’t save that change. Please check your connection and try again.');
         return null;
       }
-      const row = res.item ?? item;
-      saved.current = applyChange(saved.current, change, row);
-      if (change.op === 'add' && row) show(applyChange(live.current, change, row));
+      if (change.op === 'add' && !res.item) {
+        // The server would not take it: full, or a stock we do not have.
+        if (mine) show(live.current.filter((i) => i.ticker !== change.ticker));
+      } else {
+        saved.current = applyChange(saved.current, change, res.item ?? item);
+        // Only while it is still on screen: the reader may have taken it off again already.
+        if (change.op === 'add' && live.current.some((i) => i.ticker === change.ticker)) {
+          show(applyChange(live.current, change, res.item));
+        }
+      }
       hold(live.current, res.at);
       return res;
     },
-    [show],
+    [show, fail],
   );
 
-  const add = async (ticker: string) => {
-    if (has.has(ticker) || adding.has(ticker)) return;
-    if (items.length + adding.size >= WATCHLIST_LIMIT) {
-      setNotice(`Your watchlist is full. It holds ${WATCHLIST_LIMIT} stocks. Remove one to add another.`);
-      return;
-    }
+  const add = async (ticker: string, name: string | null, source: 'search' | 'quick_add') => {
+    if (has.has(ticker) || live.current.some((i) => i.ticker === ticker)) return;
+    const symbol = tickerToUrlParts(ticker).symbol;
+    const full = `Your watchlist is full. It holds ${WATCHLIST_LIMIT} stocks. Remove one to add another.`;
+    if (WATCHLIST_LIMIT !== null && items.length >= WATCHLIST_LIMIT) return fail(full);
+    // ⚡ On the list at once; the save and the figures follow (owner, 2027-01-02: "very slow").
+    setSaid(`${symbol} added`);
+    setFresh(ticker);
     setAdding((s) => new Set(s).add(ticker));
-    const res = await commit({ op: 'add', ticker });
+    const res = await commit({ op: 'add', ticker }, newRow(ticker, name));
     setAdding((s) => {
       const n = new Set(s);
       n.delete(ticker);
       return n;
     });
     if (!res) return;
-    const symbol = tickerToUrlParts(ticker).symbol;
-    if (res.result === 'full') {
-      setNotice(`Your watchlist is full. It holds ${WATCHLIST_LIMIT} stocks. Remove one to add another.`);
-    } else if (res.result === 'unknown' || !res.item) {
-      setNotice(`We couldn’t add ${symbol}. Please try again tomorrow.`);
-    } else {
-      setSaid(`${symbol} added`);
-      setFresh(ticker);
-      track('watchlist_add', { ticker });
-    }
+    if (res.result === 'full') fail(full);
+    else if (!res.item) fail(`We couldn’t add ${symbol}. Please try again tomorrow.`);
+    else track('watchlist_add', { ticker, source });
   };
 
   const remove = (ticker: string) => {
@@ -231,7 +257,7 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
   useRowGestures({ list, onMove: move, onSwipe: setSwiped });
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast?.undo) return; // a problem stays until the reader has seen it
     const t = setTimeout(() => setToast(null), UNDO_MS);
     return () => clearTimeout(t);
   }, [toast]);
@@ -249,12 +275,20 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
     const read = () => {
       const t = fromHash();
       setOpen(t && live.current.some((i) => i.ticker === t) ? t : null);
-      if (!t) pushed.current = false;
     };
+    // Pressing the Watchlist tab while a stock is open goes back to the list, as in any app.
+    const tab = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href="/watchlist"]');
+      if (!a || !window.location.hash || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      closeNow.current();
+    };
+    document.addEventListener('click', tab, { capture: true });
     read();
     window.addEventListener('popstate', read);
     window.addEventListener('hashchange', read);
     return () => {
+      document.removeEventListener('click', tab, { capture: true });
       window.removeEventListener('popstate', read);
       window.removeEventListener('hashchange', read);
     };
@@ -269,21 +303,24 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
     if (wide || open) window.history.replaceState(window.history.state, '', url);
     else {
       listScroll.current = window.scrollY;
-      window.history.pushState(window.history.state, '', url);
-      pushed.current = true;
+      window.history.pushState({ ...entry(), wlOver: true, wlY: window.scrollY }, '', url);
     }
     setOpen(ticker);
   };
 
   const close = () => {
-    if (pushed.current) {
-      pushed.current = false;
+    if (window.location.hash && entry().wlOver) {
+      listScroll.current = entry().wlY ?? 0;
       window.history.back();
     } else if (window.location.hash) {
       window.history.replaceState(window.history.state, '', window.location.pathname);
     }
     setOpen(null);
   };
+  const closeNow = useRef(close);
+  useEffect(() => {
+    closeNow.current = close;
+  });
 
   // On a phone or tablet the open stock is a screen of its own: it starts at its top, and
   // going back returns to the same place in the list.
@@ -344,15 +381,7 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
       </p>
 
       <div className="wl-main">
-        <AddStock has={has} adding={adding} onAdd={(t) => void add(t)} query={query} onQuery={setQuery} />
-        {notice && (
-          <div className="req-notice req-notice--error wl-notice" role="alert">
-            <span>{notice}</span>
-            <button type="button" className="req-notice-x" aria-label="Dismiss" onClick={() => setNotice(null)}>
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        )}
+        <AddStock has={has} onAdd={(t, name) => void add(t, name, 'search')} query={query} onQuery={setQuery} />
 
         {query.trim() ? null : empty ? (
           <section className="card wl-empty" data-watch-empty>
@@ -361,8 +390,8 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
             <p>See how far each one has fallen, how often that happens, and how long it took to get back before.</p>
             <div>
               {STARTERS.map((s) => (
-                <button key={s.ticker} type="button" className="tool-btn" disabled={adding.has(s.ticker)} onClick={() => void add(s.ticker)}>
-                  + {s.name}
+                <button key={s.ticker} type="button" className="tool-btn" onClick={() => void add(s.ticker, s.name, 'quick_add')}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" /> {s.name}
                 </button>
               ))}
             </div>
@@ -445,16 +474,16 @@ export function Watchlist({ data, prefs }: { data: WatchlistData; prefs: WatchPr
       )}
 
       {toast && (
-        <div key={toast.id} className="wl-toast" role="status" data-watch-toast>
+        <div key={toast.id} className="wl-toast" role={toast.undo ? 'status' : 'alert'} data-watch-toast>
           <span>{toast.text}</span>
           <button
             type="button"
             onClick={() => {
-              toast.undo();
               setToast(null);
+              toast.undo?.();
             }}
           >
-            Undo
+            {toast.undo ? 'Undo' : 'OK'}
           </button>
         </div>
       )}
